@@ -1,14 +1,17 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { SPECIALTIES } from '../profile/specialties';
 import {
   browserUrl,
   CATALOG,
+  countByKind,
   filterAndGroup,
+  gostGroupId,
   isGost,
   matchesQuery,
   matchesSpecialty,
   specialtiesLabel,
   statusLabel,
+  toOpenableUrl,
   type NormDocument,
 } from './catalog';
 import { GUIDE, parseChecked, serializeChecked, toggleChecked } from './drafting';
@@ -52,9 +55,21 @@ describe('правила каталога', () => {
     expect(matchesQuery(d, 'сейсм')).toBe(false);
     expect(matchesQuery(doc({ title: 'Чертёжные шрифты' }), 'чертежные')).toBe(true);
   });
+
+  it('подгруппы ГОСТов по номеру', () => {
+    expect(gostGroupId({ number: 'ГОСТ 26020-83', section: 'gost' })).toBe('gost-rolled');
+    expect(gostGroupId({ number: 'ГОСТ 21.101-97', section: 'drafting' })).toBe('gost-spds');
+    expect(gostGroupId({ number: 'ГОСТ 2.301-68', section: 'drafting' })).toBe('gost-eskd');
+    expect(gostGroupId({ number: 'ГОСТ 2.316', section: 'drafting' })).toBe('gost-eskd');
+  });
 });
 
 describe('фильтр по реальному каталогу', () => {
+  it('в каталоге 40 документов, из них 10 ГОСТов', () => {
+    expect(CATALOG.documents).toHaveLength(40);
+    expect(CATALOG.documents.filter(isGost)).toHaveLength(10);
+  });
+
   it('РПЗС, нормы: есть СП РК EN 1993-1-1 и общие документы, нет документов только для ТГВ', () => {
     const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: 'rpzs', query: '' });
     const ids = groups.flatMap((g) => g.documents.map((d) => d.id));
@@ -64,17 +79,32 @@ describe('фильтр по реальному каталогу', () => {
     expect(ids.every((id) => !id.startsWith('gost'))).toBe(true);
   });
 
-  it('ГОСТы: только документы с «ГОСТ» в номере', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'gost', specialty: null, query: '' });
-    const docs = groups.flatMap((g) => g.documents);
-    expect(docs.length).toBeGreaterThan(0);
-    expect(docs.every((d) => d.number.startsWith('ГОСТ'))).toBe(true);
+  it('РПЗС, ГОСТы: все 10, по подгруппам 3 + 1 + 6', () => {
+    const groups = filterAndGroup(CATALOG, { kind: 'gost', specialty: 'rpzs', query: '' });
+    expect(groups.map((g) => [g.id, g.documents.length])).toEqual([
+      ['gost-rolled', 3],
+      ['gost-spds', 1],
+      ['gost-eskd', 6],
+    ]);
+    expect(groups.flatMap((g) => g.documents).every((d) => d.number.startsWith('ГОСТ'))).toBe(true);
   });
 
-  it('разделы идут в порядке каталога, пустые убраны', () => {
+  it('ТГВ, ГОСТы: общие ГОСТы по оформлению (all) видны, сортамент — только для РПЗС', () => {
+    const groups = filterAndGroup(CATALOG, { kind: 'gost', specialty: 'tgv', query: '' });
+    expect(groups.map((g) => g.id)).toEqual(['gost-spds', 'gost-eskd']);
+  });
+
+  it('счётчики на переключателе', () => {
+    expect(countByKind(CATALOG, { specialty: 'rpzs', query: '' }).gost).toBe(10);
+    expect(countByKind(CATALOG, { specialty: null, query: '' })).toEqual({ norms: 30, gost: 10 });
+    // Поиск «сейсм» из норм оставляет 0 ГОСТов — экран покажет «Очистить поиск».
+    expect(countByKind(CATALOG, { specialty: null, query: 'сейсм' }).gost).toBe(0);
+  });
+
+  it('разделы норм идут в порядке каталога, пустые убраны', () => {
     const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: 'geo', query: '' });
     const order = CATALOG.sections.map((s) => s.id);
-    const shown = groups.map((g) => g.section.id);
+    const shown = groups.map((g) => g.id);
     expect(shown).toEqual(order.filter((id) => shown.includes(id)));
     expect(groups.every((g) => g.documents.length > 0)).toBe(true);
   });
@@ -87,28 +117,60 @@ describe('фильтр по реальному каталогу', () => {
 
   it('поиск «сейсм» находит документы по сейсмике', () => {
     const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: null, query: 'сейсм' });
-    expect(groups.map((g) => g.section.id)).toEqual(['seismic']);
-  });
-
-  it('ссылки для браузера: русские буквы кодируются, закодированные не трогаем', () => {
-    expect(browserUrl('https://kazniisa.kz/СП-РК.pdf')).toBe(
-      'https://kazniisa.kz/%D0%A1%D0%9F-%D0%A0%D0%9A.pdf',
-    );
-    const encoded = 'https://kbexpert.kz/%D0%93%D0%9E%D0%A1%D0%A2.pdf';
-    expect(browserUrl(encoded)).toBe(encoded);
-    expect(browserUrl('https://prg.kz/document?doc_id=30002445')).toBe(
-      'https://prg.kz/document?doc_id=30002445',
-    );
-  });
-
-  it('все ссылки каталога после обработки — без русских букв и пробелов', () => {
-    for (const d of CATALOG.documents) {
-      expect(browserUrl(d.source)).toMatch(/^[\x21-\x7E]+$/);
-    }
+    expect(groups.map((g) => g.id)).toEqual(['seismic']);
   });
 
   it('подписи специальностей', () => {
     expect(specialtiesLabel(CATALOG, ['rpzs', 'arch'])).toBe('РПЗС, Архитектура');
+  });
+});
+
+describe('ссылки для браузера', () => {
+  it('русские буквы и пробелы кодируются, закодированные ссылки не трогаем', () => {
+    expect(browserUrl('https://kazniisa.kz/СП-РК.pdf')).toBe(
+      'https://kazniisa.kz/%D0%A1%D0%9F-%D0%A0%D0%9A.pdf',
+    );
+    expect(browserUrl('https://a.kz/my file.pdf')).toBe('https://a.kz/my%20file.pdf');
+    const encoded = 'https://kbexpert.kz/%D0%93%D0%9E%D0%A1%D0%A2.pdf';
+    expect(browserUrl(encoded)).toBe(encoded);
+  });
+
+  it.each([
+    ['не ссылка', 'просто текст'],
+    ['другой протокол', 'ftp://files.kz/doc.pdf'],
+    ['нет домена', 'https://'],
+    ['домен без точки', 'https://localhost/doc'],
+    ['пробел в домене', 'https://bad host.kz/doc'],
+  ])('ссылка с ошибкой (%s) — не открываем, покажем сообщение', (_name, url) => {
+    expect(toOpenableUrl(url)).toBeNull();
+  });
+
+  it('ссылка kazniisa.kz с русскими буквами открывается после кодирования', () => {
+    const d = CATALOG.documents.find((x) => x.id === 'sp-2.03-30-2017')!;
+    const url = toOpenableUrl(d.source);
+    expect(url).not.toBeNull();
+    expect(url).toMatch(/^https:\/\/kazniisa\.kz\/.+%D0%A1%D0%9F-%D0%A0%D0%9A-2\.03-30-2017/);
+    expect(decodeURI(url!)).toBe(d.source);
+  });
+
+  it.each(CATALOG.documents.map((d) => [d.id, d.source] as const))(
+    'документ %s: ссылка валидна после кодирования',
+    (_id, source) => {
+      const url = toOpenableUrl(source);
+      expect(url).not.toBeNull();
+      expect(url).toMatch(/^[\x21-\x7E]+$/);
+      const parsed = new URL(url!);
+      expect(['http:', 'https:']).toContain(parsed.protocol);
+      expect(parsed.hostname).toContain('.');
+      // Кодирование не потеряло и не испортило ни одного символа.
+      expect(decodeURI(url!)).toBe(decodeURI(source));
+    },
+  );
+
+  it('все ссылки-источники памятки по оформлению валидны', () => {
+    const sources = GUIDE.topics.flatMap((t) => t.sources ?? []);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const s of sources) expect(toOpenableUrl(s)).not.toBeNull();
   });
 });
 

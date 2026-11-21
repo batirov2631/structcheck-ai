@@ -11,18 +11,18 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   CATALOG,
+  countByKind,
   filterAndGroup,
   NORMS_KIND_LABELS,
+  type DocGroup,
   type NormDocument,
   type NormsKind,
 } from '@/norms/catalog';
 import { useProfile } from '@/profile/profile-context';
 import { getSpecialty } from '@/profile/specialties';
 
-const KIND_OPTIONS = (Object.keys(NORMS_KIND_LABELS) as NormsKind[]).map((value) => ({
-  value,
-  label: NORMS_KIND_LABELS[value],
-}));
+/** Если групп немного, они раскрыты сразу; если много — свёрнуты до нажатия. */
+const OPEN_BY_DEFAULT_MAX_GROUPS = 3;
 
 export default function NormsScreen() {
   const theme = useTheme();
@@ -30,21 +30,45 @@ export default function NormsScreen() {
   const [kind, setKind] = useState<NormsKind>('norms');
   const [onlyMine, setOnlyMine] = useState(true);
   const [query, setQuery] = useState('');
+  // Ручное раскрытие/сворачивание групп: ключ «вид:группа» → раскрыта ли.
+  const [openState, setOpenState] = useState<Record<string, boolean>>({});
 
   if (profile === null) return null;
 
   const mySpecialty = getSpecialty(profile.specialtyId);
-  const groups = filterAndGroup(CATALOG, {
-    kind,
-    specialty: onlyMine ? profile.specialtyId : null,
-    query,
-  });
-  const count = groups.reduce((n, g) => n + g.documents.length, 0);
+  const specialty = onlyMine ? profile.specialtyId : null;
+  const groups = filterAndGroup(CATALOG, { kind, specialty, query });
+  const counts = countByKind(CATALOG, { specialty, query });
+  const isSearching = query.trim() !== '';
 
+  const kindOptions = (Object.keys(NORMS_KIND_LABELS) as NormsKind[]).map((value) => ({
+    value,
+    label: `${NORMS_KIND_LABELS[value]} · ${counts[value]}`,
+  }));
   const filterOptions = [
     { value: 'mine' as const, label: `${mySpecialty.shortName} + общие` },
     { value: 'all' as const, label: 'Все специальности' },
   ];
+
+  const keyOf = (g: DocGroup) => `${kind}:${g.id}`;
+  // Во время поиска всё раскрыто, чтобы найденное было видно сразу.
+  const isOpen = (g: DocGroup) =>
+    isSearching || (openState[keyOf(g)] ?? groups.length <= OPEN_BY_DEFAULT_MAX_GROUPS);
+  const allOpen = groups.every(isOpen);
+
+  function toggleGroup(g: DocGroup) {
+    setOpenState((s) => ({ ...s, [keyOf(g)]: !isOpen(g) }));
+  }
+
+  function setAll(open: boolean) {
+    setOpenState((s) => {
+      const next = { ...s };
+      for (const g of groups) next[keyOf(g)] = open;
+      return next;
+    });
+  }
+
+  const count = groups.reduce((n, g) => n + g.documents.length, 0);
 
   return (
     <ThemedView style={styles.container}>
@@ -73,7 +97,7 @@ export default function NormsScreen() {
           </Pressable>
         )}
 
-        <ChoiceChips options={KIND_OPTIONS} value={kind} onChange={setKind} stretch />
+        <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
 
         <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
           <Ionicons name="search" size={18} color={theme.textSecondary} />
@@ -85,8 +109,16 @@ export default function NormsScreen() {
             placeholderTextColor={theme.textSecondary}
             returnKeyType="search"
             autoCorrect={false}
-            clearButtonMode="while-editing"
           />
+          {isSearching && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Очистить поиск"
+              hitSlop={10}
+              onPress={() => setQuery('')}>
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
+            </Pressable>
+          )}
         </View>
 
         <ChoiceChips
@@ -95,34 +127,65 @@ export default function NormsScreen() {
           onChange={(v) => setOnlyMine(v === 'mine')}
         />
 
-        {onlyMine && profile.specialtyId === 'tpgs' && CATALOG.meta.note && (
+        {onlyMine && profile.specialtyId === 'tpgs' && (
           <ThemedText type="small" themeColor="textSecondary">
             Для ТПГС пока показаны только общие документы: список специальности будет дополнен.
           </ThemedText>
         )}
 
-        <ThemedText type="small" themeColor="textSecondary">
-          Найдено документов: {count}
-        </ThemedText>
+        <View style={styles.summaryRow}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Найдено: {count}
+          </ThemedText>
+          {groups.length > 1 && !isSearching && (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!allOpen)}>
+              <ThemedText type="small" style={{ color: theme.tint }}>
+                {allOpen ? 'Свернуть все' : 'Развернуть все'}
+              </ThemedText>
+            </Pressable>
+          )}
+        </View>
 
         {groups.length === 0 && (
           <ThemedView type="backgroundElement" style={styles.empty}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              Ничего не найдено. Попробуйте другой запрос или «Все специальности».
+              {isSearching
+                ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» ничего не найдено.`
+                : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${mySpecialty.shortName} документов нет.`}
             </ThemedText>
+            {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
+            {onlyMine && <EmptyAction label="Показать все специальности" onPress={() => setOnlyMine(false)} />}
           </ThemedView>
         )}
 
-        {groups.map((g) => (
-          <View key={g.section.id} style={styles.group}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
-              {g.section.name}
-            </ThemedText>
-            {g.documents.map((d) => (
-              <DocumentRow key={d.id} doc={d} />
-            ))}
-          </View>
-        ))}
+        {groups.map((g) => {
+          const open = isOpen(g);
+          return (
+            <View key={g.id} style={styles.group}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
+                onPress={() => toggleGroup(g)}
+                style={({ pressed }) => pressed && styles.pressed}>
+                <ThemedView type="backgroundSelected" style={styles.groupHeader}>
+                  <Ionicons
+                    name={open ? 'chevron-down' : 'chevron-forward'}
+                    size={18}
+                    color={theme.textSecondary}
+                  />
+                  <ThemedText type="smallBold" style={styles.groupTitle}>
+                    {g.name}
+                  </ThemedText>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {g.documents.length}
+                  </ThemedText>
+                </ThemedView>
+              </Pressable>
+              {open && g.documents.map((d) => <DocumentRow key={d.id} doc={d} />)}
+            </View>
+          );
+        })}
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
           «Статус уточняется» — номер найден в источнике, но актуальность редакции ещё нужно сверить
@@ -131,6 +194,20 @@ export default function NormsScreen() {
         </ThemedText>
       </ScrollView>
     </ThemedView>
+  );
+}
+
+function EmptyAction({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.emptyAction, { backgroundColor: theme.tint }, pressed && styles.pressed]}>
+      <ThemedText type="smallBold" style={styles.emptyActionText}>
+        {label}
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -175,16 +252,28 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: Spacing.three },
-  empty: { padding: Spacing.four, borderRadius: 12 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  empty: { padding: Spacing.four, borderRadius: 12, gap: Spacing.three, alignItems: 'center' },
   center: { textAlign: 'center' },
+  emptyAction: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.four, borderRadius: 999 },
+  emptyActionText: { color: '#ffffff' },
   group: { gap: Spacing.two },
-  sectionTitle: { textTransform: 'uppercase', fontSize: 12, letterSpacing: 0.5 },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 12,
+  },
+  groupTitle: { flex: 1 },
   doc: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     padding: Spacing.three,
     borderRadius: 12,
+    marginLeft: Spacing.three,
   },
   footer: { marginTop: Spacing.two },
   pressed: { opacity: 0.6 },

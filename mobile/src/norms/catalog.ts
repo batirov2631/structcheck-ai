@@ -88,22 +88,70 @@ export interface NormsFilter {
   query: string;
 }
 
-export interface SectionGroup {
-  section: NormSection;
+/** Группа документов в списке (раздел каталога или подгруппа ГОСТов). */
+export interface DocGroup {
+  id: string;
+  name: string;
   documents: NormDocument[];
 }
 
-/** Документы по фильтру, сгруппированные по разделам в порядке каталога. Пустые разделы убраны. */
-export function filterAndGroup(catalog: NormsCatalog, filter: NormsFilter): SectionGroup[] {
-  const docs = catalog.documents.filter(
-    (d) =>
-      (filter.kind === 'gost') === isGost(d) &&
-      matchesSpecialty(d, filter.specialty) &&
-      matchesQuery(d, filter.query),
+/**
+ * Подгруппы ГОСТов — по номеру документа, JSON не меняется:
+ * сортамент (раздел «gost»), СПДС (ГОСТ 21.xxx), ЕСКД (ГОСТ 2.xxx), остальные.
+ */
+export const GOST_GROUPS = [
+  { id: 'gost-rolled', name: 'Сортамент и прокат' },
+  { id: 'gost-spds', name: 'СПДС — строительная документация (ГОСТ 21.xxx)' },
+  { id: 'gost-eskd', name: 'ЕСКД — общие правила чертежей (ГОСТ 2.xxx)' },
+  { id: 'gost-other', name: 'Другие ГОСТы' },
+] as const;
+
+export function gostGroupId(doc: Pick<NormDocument, 'number' | 'section'>): string {
+  if (doc.section === 'gost') return 'gost-rolled';
+  const number = doc.number.trim().toUpperCase();
+  if (/^ГОСТ\s+21\./.test(number)) return 'gost-spds';
+  if (/^ГОСТ\s+2\./.test(number)) return 'gost-eskd';
+  return 'gost-other';
+}
+
+/** Документы по фильтру (без учёта «Нормы / ГОСТы»). */
+function filterDocs(catalog: NormsCatalog, filter: Omit<NormsFilter, 'kind'>): NormDocument[] {
+  return catalog.documents.filter(
+    (d) => matchesSpecialty(d, filter.specialty) && matchesQuery(d, filter.query),
   );
-  return catalog.sections
-    .map((section) => ({ section, documents: docs.filter((d) => d.section === section.id) }))
-    .filter((g) => g.documents.length > 0);
+}
+
+/** Сколько документов найдётся в «Нормах» и в «ГОСТах» при текущем фильтре — для подписей на переключателе. */
+export function countByKind(
+  catalog: NormsCatalog,
+  filter: Omit<NormsFilter, 'kind'>,
+): Record<NormsKind, number> {
+  const docs = filterDocs(catalog, filter);
+  const gost = docs.filter(isGost).length;
+  return { norms: docs.length - gost, gost };
+}
+
+/**
+ * Документы по фильтру, сгруппированные: нормы — по разделам каталога,
+ * ГОСТы — по подгруппам GOST_GROUPS. Порядок фиксированный, пустые группы убраны.
+ */
+export function filterAndGroup(catalog: NormsCatalog, filter: NormsFilter): DocGroup[] {
+  const docs = filterDocs(catalog, filter).filter((d) => (filter.kind === 'gost') === isGost(d));
+
+  const groups: DocGroup[] =
+    filter.kind === 'gost'
+      ? GOST_GROUPS.map((g) => ({
+          id: g.id,
+          name: g.name,
+          documents: docs.filter((d) => gostGroupId(d) === g.id),
+        }))
+      : catalog.sections.map((s) => ({
+          id: s.id,
+          name: s.name,
+          documents: docs.filter((d) => d.section === s.id),
+        }));
+
+  return groups.filter((g) => g.documents.length > 0);
 }
 
 /**
@@ -111,7 +159,26 @@ export function filterAndGroup(catalog: NormsCatalog, filter: NormsFilter): Sect
  * уже закодированные ссылки не трогаем, чтобы не закодировать «%» второй раз.
  */
 export function browserUrl(url: string): string {
-  return /[^\x21-\x7E]/.test(url) ? encodeURI(url) : url;
+  const trimmed = url.trim();
+  return /[^\x21-\x7E]/.test(trimmed) ? encodeURI(trimmed) : trimmed;
+}
+
+/**
+ * Готовый к открытию адрес или null, если ссылка записана с ошибкой:
+ * не http/https, нет домена с точкой или после кодирования остались недопустимые символы.
+ */
+export function toOpenableUrl(url: string): string | null {
+  let encoded: string;
+  try {
+    encoded = browserUrl(url);
+  } catch {
+    return null; // encodeURI не смог закодировать (битые символы)
+  }
+  const match = /^https?:\/\/([^/?#\s]+)(?:[/?#][\x21-\x7E]*)?$/i.exec(encoded);
+  if (!match) return null;
+  const host = match[1];
+  if (!/^[a-z0-9.-]+(?::\d+)?$/i.test(host) || !host.includes('.')) return null;
+  return encoded;
 }
 
 export function findDocument(catalog: NormsCatalog, id: string): NormDocument | undefined {
