@@ -1,15 +1,105 @@
 /**
- * Открыть ссылку-источник в браузере (Safari внутри приложения).
- * Это единственное место в разделе норм, где нужен интернет.
- * Если ссылку открыть нельзя — показываем понятное сообщение, а не молчим.
+ * Открыть ссылку-источник. Это единственное место в разделе норм, где нужен интернет.
+ *
+ * 1. Быстро спрашиваем у сайта, что лежит по ссылке (только заголовки, без файла).
+ * 2. Веб-страницу или обычный PDF открываем во встроенном браузере (Safari).
+ * 3. Word (.doc) или файл «как вложение» скачиваем во временную папку и открываем
+ *    в системном просмотрщике iOS — встроенный браузер такие файлы не показывает.
+ * 4. Если ссылку открыть нельзя — показываем понятное сообщение, а не молчим.
  */
 
+import { File, Paths } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
 
 import { toOpenableUrl } from './catalog';
+import { planOpen, type LinkCheck } from './open-plan';
 
-export async function openLink(url: string): Promise<void> {
+const CHECK_TIMEOUT_MS = 8000;
+
+async function request(url: string, method: 'HEAD' | 'GET', headers: Record<string, string>): Promise<LinkCheck> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { method, headers, signal: controller.signal });
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type') ?? '',
+      disposition: res.headers.get('content-disposition') ?? '',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Что отдаёт сайт. Некоторые сайты не любят HEAD — тогда просим только первый байт файла. */
+async function checkLink(url: string): Promise<LinkCheck | 'offline'> {
+  let head: LinkCheck | null = null;
+  try {
+    head = await request(url, 'HEAD', {});
+    if (head.status < 400) return head;
+  } catch {
+    // попробуем GET
+  }
+  try {
+    return await request(url, 'GET', { Range: 'bytes=0-0' });
+  } catch {
+    // Оба запроса не прошли: если и HEAD не ответил — скорее всего, нет интернета.
+    return head ?? 'offline';
+  }
+}
+
+async function openInBrowser(url: string) {
+  try {
+    const result = await WebBrowser.openBrowserAsync(url);
+    if (result.type === WebBrowser.WebBrowserResultType.LOCKED) {
+      Alert.alert('Браузер уже открыт', 'Закройте предыдущую страницу и попробуйте ещё раз.');
+    }
+  } catch {
+    showOffline();
+  }
+}
+
+function showOffline() {
+  Alert.alert(
+    'Не удалось открыть ссылку',
+    'Проверьте подключение к интернету и попробуйте ещё раз. Если не помогает — сайт может быть недоступен.',
+  );
+}
+
+async function openAsFile(url: string, extension: string, mimeType: string, title: string, fileId: string) {
+  try {
+    const safeId = fileId.replace(/[^a-z0-9.-]/gi, '-');
+    const destination = new File(Paths.cache, `${safeId}.${extension}`);
+    const file = await File.downloadFileAsync(url, destination, { idempotent: true });
+    if (!(await file.canPreview({ mimeType }))) {
+      Alert.alert(
+        'Файл скачан, но не открывается',
+        `iPhone не умеет показывать такие файлы (.${extension}). Откройте ссылку на компьютере.`,
+      );
+      return;
+    }
+    await file.preview({ title, mimeType });
+  } catch {
+    Alert.alert(
+      'Не удалось скачать файл',
+      'Проверьте подключение к интернету. Можно попробовать открыть ссылку в браузере.',
+      [
+        { text: 'Закрыть', style: 'cancel' },
+        { text: 'Открыть в браузере', onPress: () => openInBrowser(url) },
+      ],
+    );
+  }
+}
+
+export interface OpenLinkOptions {
+  /** Заголовок в просмотрщике файла, например номер документа. */
+  title?: string;
+  /** Имя временного файла (латиница), например id документа. */
+  fileId?: string;
+}
+
+export async function openLink(url: string, options: OpenLinkOptions = {}): Promise<void> {
   const openable = toOpenableUrl(url);
   if (openable === null) {
     Alert.alert(
@@ -19,15 +109,39 @@ export async function openLink(url: string): Promise<void> {
     return;
   }
 
-  try {
-    const result = await WebBrowser.openBrowserAsync(openable);
-    if (result.type === WebBrowser.WebBrowserResultType.LOCKED) {
-      Alert.alert('Браузер уже открыт', 'Закройте предыдущую страницу и попробуйте ещё раз.');
-    }
-  } catch {
-    Alert.alert(
-      'Не удалось открыть ссылку',
-      'Проверьте подключение к интернету и попробуйте ещё раз. Если не помогает — сайт может быть недоступен.',
-    );
+  const check = await checkLink(openable);
+  if (check === 'offline') {
+    showOffline();
+    return;
+  }
+
+  const plan = planOpen(check, openable);
+  switch (plan.action) {
+    case 'browser':
+      await openInBrowser(openable);
+      return;
+    case 'file':
+      await openAsFile(openable, plan.extension, plan.mimeType, options.title ?? 'Документ', options.fileId ?? 'source');
+      return;
+    case 'not-found':
+      Alert.alert(
+        'Документ по ссылке не найден',
+        `Сайт ответил: страница удалена или перенесена (ошибка ${plan.status}). Ссылку нужно обновить в каталоге норм.`,
+        [
+          { text: 'Закрыть', style: 'cancel' },
+          { text: 'Всё равно открыть', onPress: () => openInBrowser(openable) },
+        ],
+      );
+      return;
+    case 'server-error':
+      Alert.alert(
+        'Сайт сейчас не отвечает',
+        `Ошибка на стороне сайта (${plan.status}). Попробуйте позже.`,
+        [
+          { text: 'Закрыть', style: 'cancel' },
+          { text: 'Попробовать в браузере', onPress: () => openInBrowser(openable) },
+        ],
+      );
+      return;
   }
 }
