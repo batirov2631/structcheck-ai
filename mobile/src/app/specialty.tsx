@@ -1,0 +1,71 @@
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { isRole, ROLE_LABELS } from '@/profile/profile';
+import { useProfile } from '@/profile/profile-context';
+import { SPECIALTIES, type SpecialtyId } from '@/profile/specialties';
+
+export default function SpecialtyScreen() {
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  const { setProfile } = useProfile();
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Сюда попадают только с экрана выбора роли. Если роли нет — возвращаемся туда.
+  if (!isRole(role)) return <Redirect href="/welcome" />;
+
+  async function chooseSpecialty(specialtyId: SpecialtyId) {
+    if (isSaving || !isRole(role)) return;
+    setIsSaving(true);
+    // После сохранения навигатор сам откроет главную (см. _layout.tsx).
+    await setProfile({ role, specialtyId });
+  }
+
+  return (
+    <ThemedView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <ThemedText themeColor="textSecondary">
+          {ROLE_LABELS[role]}. Выберите специальность:
+        </ThemedText>
+
+        {SPECIALTIES.map((s) => (
+          <Pressable
+            key={s.id}
+            accessibilityRole="button"
+            disabled={isSaving}
+            onPress={() => chooseSpecialty(s.id)}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <ThemedView type="backgroundElement" style={styles.row}>
+              <ThemedText type="smallBold" style={styles.rowTitle}>
+                {s.shortName}
+              </ThemedText>
+              {s.fullName !== null && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {s.fullName}
+                </ThemedText>
+              )}
+            </ThemedView>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: {
+    padding: Spacing.four,
+    gap: Spacing.two,
+  },
+  row: {
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 12,
+  },
+  rowTitle: { fontSize: 18, lineHeight: 24 },
+  pressed: { opacity: 0.6 },
+});
