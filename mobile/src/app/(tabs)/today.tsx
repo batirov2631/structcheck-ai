@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ProfileBadge } from '@/components/profile-badge';
 import { GlassFab } from '@/components/glass-fab';
+import { EmptyState } from '@/components/illustrations';
 import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -61,10 +62,13 @@ export default function TodayScreen() {
         {/* Пары */}
         <Section title="Пары">
           {dayLessons.length === 0 ? (
-            <Pressable onPress={() => router.navigate('/schedule')}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Сегодня пар нет. Расписание можно заполнить во вкладке «Расписание».
-              </ThemedText>
+            <Pressable accessibilityRole="button" onPress={() => router.navigate('/schedule')}>
+              <EmptyState
+                art="lessons"
+                compact
+                title="Пар сегодня нет"
+                text="Расписание можно заполнить во вкладке «Расписание»."
+              />
             </Pressable>
           ) : (
             <>
@@ -230,9 +234,12 @@ function DeadlinesSection({ today }: { today: string }) {
   return (
     <Section title="Дедлайны" action={addButton}>
       {deadlines.length === 0 && (
-        <ThemedText type="small" themeColor="textSecondary">
-          Дедлайнов нет. Добавьте кнопкой «+» справа.
-        </ThemedText>
+        <EmptyState
+          art="deadlines"
+          compact
+          title="Дедлайнов нет"
+          text="Добавьте кнопкой «＋ Дедлайн» внизу или «+» справа."
+        />
       )}
 
       {groups.overdue.length > 0 && (

@@ -1,10 +1,11 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/app-background';
+import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
 import { Colors } from '@/constants/theme';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
@@ -81,6 +82,15 @@ function RootNavigator() {
   const isLoading =
     isSettingsLoading || isProfileLoading || isLessonsLoading || isTasksLoading || isPinLoading;
 
+  // Экран загрузки с логотипом показывается один раз, поверх первого экрана.
+  const [splashDone, setSplashDone] = useState(false);
+  const withSplash = (screen: ReactNode) => (
+    <>
+      {screen}
+      {!splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
+    </>
+  );
+
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
   }, [isLoading]);
@@ -88,14 +98,14 @@ function RootNavigator() {
   if (isLoading) return null;
 
   // Код включён и ещё не введён — показываем только экран ввода кода.
-  if (isLocked) return <LockScreen />;
+  if (isLocked) return withSplash(<LockScreen />);
 
   const hasProfile = profile !== null;
 
   // Вкладки и экраны поверх них доступны только с профилем; без профиля
   // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
   // открывает «Изменить роль» из профиля.
-  return (
+  return withSplash(
     <Stack screenOptions={{ ...glassHeader, animation: pushAnimation }}>
       {/* «/» сразу перенаправляет на главную вкладку роли или на «Кто вы?». */}
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -118,6 +128,6 @@ function RootNavigator() {
       <Stack.Screen name="school" options={{ title: 'Школа', ...withBackButton }} />
       <Stack.Screen name="group" options={{ title: 'Группа', ...withBackButton }} />
       <Stack.Screen name="course" options={{ title: 'Курс', ...withBackButton }} />
-    </Stack>
+    </Stack>,
   );
 }

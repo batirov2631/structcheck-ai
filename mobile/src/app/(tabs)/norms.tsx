@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/illustrations';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -158,11 +159,15 @@ export default function NormsScreen() {
 
         {groups.length === 0 && (
           <ThemedView type="backgroundElement" style={styles.empty}>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {isSearching
-                ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» ничего не найдено.`
-                : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`}
-            </ThemedText>
+            <EmptyState
+              art="search"
+              title="Ничего не найдено"
+              text={
+                isSearching
+                  ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
+                  : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`
+              }
+            />
             {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
             {onlyMine && <EmptyAction label="Показать все специальности" onPress={() => setOnlyMine(false)} />}
           </ThemedView>

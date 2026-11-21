@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { GlassFab } from '@/components/glass-fab';
+import { EmptyState } from '@/components/illustrations';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -86,9 +87,11 @@ export default function ScheduleScreen() {
         </ThemedView>
 
         {lessons.length === 0 && (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.emptyHint}>
-            Расписание пустое. Добавьте пару кнопкой «＋ Пара» внизу или «+» у нужного дня.
-          </ThemedText>
+          <EmptyState
+            art="lessons"
+            title="Расписание пустое"
+            text="Добавьте пару кнопкой «＋ Пара» внизу или «+» у нужного дня."
+          />
         )}
 
         {/* Дни выбранной недели */}

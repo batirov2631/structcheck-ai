@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Logo } from '@/components/logo';
 import { PinPad } from '@/components/pin-pad';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -38,9 +39,12 @@ export function LockScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.appName}>
-          StructCheck AI
-        </ThemedText>
+        <View style={styles.brand}>
+          <Logo size={48} />
+          <ThemedText type="small" themeColor="textSecondary" style={styles.appName}>
+            StructCheck AI
+          </ThemedText>
+        </View>
 
         <View style={styles.center}>
           <PinPad title="Введите код" message={message} onComplete={handleComplete} />
@@ -57,7 +61,8 @@ export function LockScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1, alignItems: 'center', paddingHorizontal: Spacing.four },
-  appName: { marginTop: Spacing.three, textAlign: 'center' },
+  brand: { alignItems: 'center', gap: Spacing.one, marginTop: Spacing.three },
+  appName: { textAlign: 'center' },
   center: { flex: 1, justifyContent: 'center' },
   forgot: { padding: Spacing.three },
 });

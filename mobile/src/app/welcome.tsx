@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { withBackButton } from '@/components/header-back-button';
+import { Logo } from '@/components/logo';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -30,7 +31,12 @@ export default function WelcomeScreen() {
       {/* При первом входе идти назад некуда — шапки нет. При смене роли — шапка со стрелкой. */}
       {isEdit && <Stack.Screen options={{ headerShown: true, title: 'Смена роли', ...withBackButton }} />}
       <SafeAreaView style={styles.safeArea}>
-        {!isEdit && <ThemedText type="subtitle">StructCheck AI</ThemedText>}
+        {!isEdit && (
+          <FadeInItem style={styles.brand}>
+            <Logo size={64} />
+            <ThemedText type="subtitle">StructCheck AI</ThemedText>
+          </FadeInItem>
+        )}
         <ThemedText themeColor="textSecondary" style={styles.question}>
           Кто вы?
         </ThemedText>
@@ -62,6 +68,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },
+  brand: { gap: Spacing.three, marginBottom: Spacing.two },
   question: { fontSize: 20, marginBottom: Spacing.two },
   card: {
     padding: Spacing.four,

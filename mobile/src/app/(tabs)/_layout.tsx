@@ -1,19 +1,27 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import type { ComponentType } from 'react';
 import { StyleSheet, type ColorValue } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/glass-surface';
+import {
+  CalcIcon,
+  ChatIcon,
+  HomeIcon,
+  NormsIcon,
+  ProfileIcon,
+  ScheduleIcon,
+  TodayIcon,
+  type SectionIconProps,
+} from '@/components/icons/section-icons';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/profile/profile-context';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function tabIcon(name: IconName) {
-  return ({ color, size }: { color: ColorValue; size: number }) => (
-    <Ionicons name={name} color={color as string} size={size} />
+/** Своя SVG-иконка раздела: линия — цвет вкладки, второй тон — акцент темы (ярче у выбранной). */
+function tabIcon(Icon: ComponentType<SectionIconProps>, accent: string) {
+  return ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+    <Icon color={color as string} accent={accent} focused={focused} />
   );
 }
 
@@ -37,6 +45,7 @@ export default function TabsLayout() {
 
   const onlyStudent = isStudent ? undefined : null;
   const onlySpecialist = isStudent ? null : undefined;
+  const a = theme.accent;
 
   return (
     // Какая вкладка открывается первой, решает адрес: /today у студента, /home у специалиста
@@ -64,28 +73,22 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen
         name="today"
-        options={{ title: 'Сегодня', href: onlyStudent, tabBarIcon: tabIcon('today-outline') }}
+        options={{ title: 'Сегодня', href: onlyStudent, tabBarIcon: tabIcon(TodayIcon, a) }}
       />
       <Tabs.Screen
         name="schedule"
-        options={{ title: 'Расписание', href: onlyStudent, tabBarIcon: tabIcon('calendar-outline') }}
+        options={{ title: 'Расписание', href: onlyStudent, tabBarIcon: tabIcon(ScheduleIcon, a) }}
       />
       <Tabs.Screen
         name="home"
-        options={{ title: 'Главная', href: onlySpecialist, tabBarIcon: tabIcon('home-outline') }}
+        options={{ title: 'Главная', href: onlySpecialist, tabBarIcon: tabIcon(HomeIcon, a) }}
       />
-      <Tabs.Screen
-        name="calc"
-        options={{ title: 'Расчёты', tabBarIcon: tabIcon('calculator-outline') }}
-      />
-      <Tabs.Screen name="norms" options={{ title: 'Нормы', tabBarIcon: tabIcon('book-outline') }} />
-      <Tabs.Screen
-        name="chat"
-        options={{ title: 'ИИ-чат', tabBarIcon: tabIcon('chatbubbles-outline') }}
-      />
+      <Tabs.Screen name="calc" options={{ title: 'Расчёты', tabBarIcon: tabIcon(CalcIcon, a) }} />
+      <Tabs.Screen name="norms" options={{ title: 'Нормы', tabBarIcon: tabIcon(NormsIcon, a) }} />
+      <Tabs.Screen name="chat" options={{ title: 'ИИ-чат', tabBarIcon: tabIcon(ChatIcon, a) }} />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Профиль', tabBarIcon: tabIcon('person-circle-outline') }}
+        options={{ title: 'Профиль', tabBarIcon: tabIcon(ProfileIcon, a) }}
       />
     </Tabs>
   );
