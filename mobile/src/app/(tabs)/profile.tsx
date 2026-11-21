@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -14,6 +15,7 @@ import { checkHealth, normalizeServerUrl } from '@/chat/client';
 import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
+import { ProfileIcon } from '@/components/icons/section-icons';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -33,6 +35,7 @@ const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((valu
 }));
 
 export default function ProfileScreen() {
+  const theme = useTheme();
   const { profile } = useProfile();
   const { hasPin, disablePin } = usePin();
   const { settings, updateSettings } = useSettings();
@@ -54,14 +57,24 @@ export default function ProfileScreen() {
   return (
     <ThemedView style={styles.container}>
       <TabScreenScroll contentContainerStyle={styles.content}>
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="smallBold" style={styles.summary}>
-            {profileSummary(profile)}
-          </ThemedText>
-          <Row label="Роль" value={ROLE_LABELS[profile.role]} />
-          <Row label="Школа" value={group?.school?.name ?? '—'} />
-          <Row label="Группа" value={group?.name ?? profile.groupId} />
-          {profile.role === 'student' && <Row label="Курс" value={courseLabel(profile.course)} />}
+        {/* Шапка: круг с иконкой, крупно «ИДМП · 2 курс», под ней школа и роль. */}
+        <ThemedView
+          type="backgroundElement"
+          style={styles.header}
+          accessible
+          accessibilityLabel={profileSummary(profile)}>
+          <View style={[styles.avatar, { backgroundColor: theme.tint + '26' }]}>
+            <ProfileIcon color={theme.tint} size={36} />
+          </View>
+          <View style={styles.headerText}>
+            <ThemedText type="smallBold" style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit>
+              {group?.name ?? profile.groupId}
+              {profile.role === 'student' ? ` · ${courseLabel(profile.course)}` : ''}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {[group?.school?.name, ROLE_LABELS[profile.role]].filter(Boolean).join(' · ')}
+            </ThemedText>
+          </View>
         </ThemedView>
 
         <ActionRow
@@ -92,10 +105,21 @@ export default function ProfileScreen() {
               От этой даты считаются номера недель в расписании: её неделя (пн–вс) — неделя № 1.
               Для второго семестра поставьте его первый день.
             </ThemedText>
+            <View style={[styles.switchRow, styles.separated, { borderTopColor: theme.border }]}>
+              <ThemedText type="smallBold" style={styles.switchLabel}>
+                Поменять чётность недель
+              </ThemedText>
+              <Switch
+                value={settings.paritySwapped}
+                onValueChange={(paritySwapped) => updateSettings({ paritySwapped })}
+                accessibilityLabel="Поменять чётность недель"
+              />
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              Включите, если номер недели совпадает с порталом вуза, а «чётная / нечётная» — наоборот.
+            </ThemedText>
           </ThemedView>
         )}
-
-        <ServerCard />
 
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText type="smallBold" style={styles.switchLabel}>
@@ -122,8 +146,32 @@ export default function ProfileScreen() {
             код от банковской карты.
           </ThemedText>
         </ThemedView>
+
+        <DeveloperSection />
       </TabScreenScroll>
     </ThemedView>
+  );
+}
+
+/** Свёрнутый раздел внизу профиля: настройки сервера ИИ-чата (нужны только при запуске с ноутбука). */
+function DeveloperSection() {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.devSection}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        hitSlop={8}
+        style={styles.devHeader}>
+        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={16} color={theme.textSecondary} />
+        <ThemedText type="small" themeColor="textSecondary">
+          Для разработчика
+        </ThemedText>
+      </Pressable>
+      {open && <ServerCard />}
+    </View>
   );
 }
 
@@ -255,23 +303,35 @@ function ActionRow({ label, hint, onPress }: { label: string; hint?: string; onP
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText type="smallBold">{value}</ThemedText>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.three },
   card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
-  summary: { fontSize: 16, marginBottom: Spacing.one },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: 16,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerText: { flex: 1, gap: 2 },
+  headerTitle: { fontSize: 22, lineHeight: 28 },
+  separated: {
+    marginTop: Spacing.one,
+    paddingTop: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  devSection: { gap: Spacing.two, marginTop: Spacing.two },
+  devHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start' },
   input: {
     fontSize: 16,
     paddingVertical: Spacing.three,

@@ -24,7 +24,8 @@ export function ChoiceChips<T extends string | number>({
 }: ChoiceChipsProps<T>) {
   const theme = useTheme();
   return (
-    <View style={styles.row}>
+    // Растянутые кнопки — всегда в одну строку (переключатели); обычные чипы переносятся.
+    <View style={[styles.row, stretch && styles.noWrap]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -41,6 +42,9 @@ export function ChoiceChips<T extends string | number>({
             ]}>
             <ThemedText
               type="smallBold"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               style={[styles.label, { color: selected ? '#ffffff' : theme.text }]}>
               {o.label}
             </ThemedText>
@@ -53,6 +57,7 @@ export function ChoiceChips<T extends string | number>({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  noWrap: { flexWrap: 'nowrap' },
   chip: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,

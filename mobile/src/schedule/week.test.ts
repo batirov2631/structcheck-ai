@@ -7,7 +7,7 @@ import {
   mondayOf,
   weekdayIndex,
 } from './dates';
-import { weekInfo, weekNumber, weekParity } from './week';
+import { formatWeekRange, weekInfo, weekNumber, weekParity } from './week';
 
 const START = '2026-08-31'; // понедельник, начало семестра по умолчанию
 
@@ -85,6 +85,27 @@ describe('номер недели от начала семестра 31.08.2026'
     expect(weekInfo(START, '2026-08-25', false).title).toBe(
       'До начала семестра (24.08.2026 — 30.08.2026)',
     );
+  });
+});
+
+describe('подписи плашки недели', () => {
+  it('крупно «Неделя 12 · чётная», мелко «16–22 ноября»', () => {
+    const w = weekInfo(START, '2026-11-18', false);
+    expect(w.headline).toBe('Неделя 12 · чётная');
+    expect(w.rangeLabel).toBe('16–22 ноября');
+  });
+
+  it('неделя на стыке месяцев и лет', () => {
+    expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 ноября – 6 декабря');
+    expect(formatWeekRange('2026-12-28', '2027-01-03')).toBe('28 декабря – 3 января');
+  });
+
+  it('до начала семестра — без номера и чётности', () => {
+    expect(weekInfo(START, '2026-08-25', false).headline).toBe('До начала семестра');
+  });
+
+  it('с поменянной чётностью', () => {
+    expect(weekInfo(START, '2026-11-18', true).headline).toBe('Неделя 12 · нечётная');
   });
 });
 

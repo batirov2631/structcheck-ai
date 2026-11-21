@@ -20,12 +20,12 @@ import {
   type Lesson,
 } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
-import { PARITY_LABELS, weekInfo } from '@/schedule/week';
+import { weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
 
 export default function ScheduleScreen() {
   const theme = useTheme();
-  const { settings, updateSettings } = useSettings();
+  const { settings } = useSettings();
   const { lessons } = useLessons();
 
   const today = todayIso();
@@ -45,12 +45,12 @@ export default function ScheduleScreen() {
               label="Прошлая неделя"
               onPress={() => setWeekOffset((o) => o - 1)}
             />
-            <View style={styles.weekCenter}>
-              <ThemedText type="smallBold" style={styles.weekTitle}>
-                {week.title}
+            <View style={styles.weekCenter} accessibilityLabel={`${week.headline}, ${week.rangeLabel}`}>
+              <ThemedText type="smallBold" style={styles.weekHeadline} numberOfLines={1} adjustsFontSizeToFit>
+                {week.headline}
               </ThemedText>
-              <ThemedText type="small" style={{ color: theme.tint }}>
-                {PARITY_LABELS[week.parity]} неделя
+              <ThemedText type="small" themeColor="textSecondary">
+                {week.rangeLabel}
               </ThemedText>
             </View>
             <ArrowButton
@@ -60,30 +60,17 @@ export default function ScheduleScreen() {
             />
           </View>
 
-          <View style={styles.weekActions}>
-            {weekOffset !== 0 && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setWeekOffset(0)}
-                style={({ pressed }) => [
-                  styles.todayButton,
-                  { backgroundColor: theme.primary },
-                  pressed && styles.pressed,
-                ]}>
-                <ThemedText type="smallBold" style={styles.todayButtonText}>
-                  Сегодня
-                </ThemedText>
-              </Pressable>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => updateSettings({ paritySwapped: !settings.paritySwapped })}
-              hitSlop={8}>
-              <ThemedText type="small" style={{ color: theme.tint }}>
-                Не совпадает? Поменять чётность
-              </ThemedText>
-            </Pressable>
-          </View>
+          {/* «Сегодня» видна всегда (место не прыгает), на текущей неделе — неактивна. */}
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Вернуться к текущей неделе"
+            disabled={weekOffset === 0}
+            onPress={() => setWeekOffset(0)}
+            style={[styles.todayButton, { backgroundColor: theme.primary }]}>
+            <ThemedText type="smallBold" style={styles.todayButtonText}>
+              Сегодня
+            </ThemedText>
+          </PressableScale>
         </ThemedView>
 
         {lessons.length === 0 && (
@@ -207,14 +194,7 @@ const styles = StyleSheet.create({
   weekCard: { padding: Spacing.three, borderRadius: 16, gap: Spacing.two },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   weekCenter: { flex: 1, alignItems: 'center' },
-  weekTitle: { textAlign: 'center' },
-  weekActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-  },
+  weekHeadline: { fontSize: 20, lineHeight: 26, textAlign: 'center' },
   arrow: {
     width: 40,
     height: 40,
@@ -222,7 +202,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  todayButton: { paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 999 },
+  todayButton: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.one + 2,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 999,
+  },
   todayButtonText: { color: '#ffffff' },
   emptyHint: { textAlign: 'center' },
   day: { gap: Spacing.two, padding: Spacing.two },

@@ -16,7 +16,8 @@ type Props = ComponentProps<typeof ScrollView> & {
   withFab?: boolean;
 };
 
-export const FAB_SPACE = 72;
+/** Место под плавающей кнопкой: её высота (~50) + отступ над ней, чтобы «+» у последнего дня был виден. */
+export const FAB_SPACE = 100;
 
 export function TabScreenScroll({ withFab = false, contentContainerStyle, ...rest }: Props) {
   const headerHeight = useHeaderHeight();

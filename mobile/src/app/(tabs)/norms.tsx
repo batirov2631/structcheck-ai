@@ -51,7 +51,8 @@ export default function NormsScreen() {
 
   const kindOptions = (Object.keys(NORMS_KIND_LABELS) as NormsKind[]).map((value) => ({
     value,
-    label: `${NORMS_KIND_LABELS[value]} · ${counts[value]}`,
+    // Короткие подписи — чтобы обе кнопки помещались в одну строку.
+    label: `${value === 'norms' ? 'СП и СН' : 'ГОСТы'} · ${counts[value]}`,
   }));
   const filterOptions = [
     { value: 'mine' as const, label: `${myGroupName} + общие` },
