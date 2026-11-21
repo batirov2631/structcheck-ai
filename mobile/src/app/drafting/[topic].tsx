@@ -1,0 +1,276 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { DisclaimerBanner } from '@/components/disclaimer-banner';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import {
+  findTopic,
+  GUIDE,
+  parseChecked,
+  serializeChecked,
+  toggleChecked,
+  type DraftingTopic,
+} from '@/norms/drafting';
+import { openLink } from '@/norms/open-link';
+
+const CHECKLIST_KEY = 'structcheck.drafting-checklist';
+
+/** Одна тема памятки по оформлению. */
+export default function DraftingTopicScreen() {
+  const { topic: topicId } = useLocalSearchParams<{ topic?: string }>();
+  const topic = topicId ? findTopic(GUIDE, topicId) : undefined;
+
+  if (!topic) {
+    return (
+      <ThemedView style={styles.container}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+          <ThemedText>Тема не найдена.</ThemedText>
+        </ScrollView>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: topic.title }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        <DisclaimerBanner text={GUIDE.meta.disclaimer} />
+
+        {topic.standard && (
+          <ThemedText type="small" themeColor="textSecondary">
+            По: {topic.standard}
+          </ThemedText>
+        )}
+
+        {topic.table && <TopicTable table={topic.table} />}
+        {topic.points && <Points points={topic.points} />}
+        {topic.forms && <Forms forms={topic.forms} />}
+        {topic.fields && <Fields fields={topic.fields} />}
+        {topic.check && <Checklist items={topic.check} />}
+        {topic.sources && <Sources sources={topic.sources} />}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+function TopicTable({ table }: { table: NonNullable<DraftingTopic['table']> }) {
+  const theme = useTheme();
+  return (
+    <ThemedView type="backgroundElement" style={styles.table}>
+      <View style={[styles.tableRow, { borderBottomColor: theme.backgroundSelected }]}>
+        {table.columns.map((c) => (
+          <ThemedText key={c} type="smallBold" style={styles.tableCell}>
+            {c}
+          </ThemedText>
+        ))}
+      </View>
+      {table.rows.map((row, i) => (
+        <View
+          key={i}
+          style={[
+            styles.tableRow,
+            i < table.rows.length - 1 && { borderBottomColor: theme.backgroundSelected },
+          ]}>
+          {row.map((cell, j) => (
+            <ThemedText key={j} type="small" style={styles.tableCell}>
+              {cell}
+            </ThemedText>
+          ))}
+        </View>
+      ))}
+    </ThemedView>
+  );
+}
+
+function Points({ points }: { points: string[] }) {
+  return (
+    <View style={styles.block}>
+      {points.map((p, i) => (
+        <View key={i} style={styles.bullet}>
+          <ThemedText type="small">•</ThemedText>
+          <ThemedText type="small" style={styles.flex}>
+            {p}
+          </ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Forms({ forms }: { forms: NonNullable<DraftingTopic['forms']> }) {
+  return (
+    <View style={styles.block}>
+      <ThemedText type="smallBold" style={styles.blockTitle}>
+        Формы основной надписи
+      </ThemedText>
+      {forms.map((f) => (
+        <ThemedView key={f.form} type="backgroundElement" style={styles.card}>
+          <ThemedText type="smallBold">{f.form}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {f.useFor}
+          </ThemedText>
+        </ThemedView>
+      ))}
+    </View>
+  );
+}
+
+function Fields({ fields }: { fields: NonNullable<DraftingTopic['fields']> }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.block}>
+      <ThemedText type="smallBold" style={styles.blockTitle}>
+        Графы штампа
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.table}>
+        {fields.map((f, i) => (
+          <View
+            key={String(f.n)}
+            style={[
+              styles.fieldRow,
+              i < fields.length - 1 && { borderBottomColor: theme.backgroundSelected },
+            ]}>
+            <ThemedText type="smallBold" style={styles.fieldNumber}>
+              {f.n}
+            </ThemedText>
+            <ThemedText type="small" style={styles.flex}>
+              {f.what}
+            </ThemedText>
+          </View>
+        ))}
+      </ThemedView>
+    </View>
+  );
+}
+
+function Checklist({ items }: { items: string[] }) {
+  const theme = useTheme();
+  const [checked, setChecked] = useState<string[]>([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem(CHECKLIST_KEY)
+      .catch(() => null)
+      .then((raw) => setChecked(parseChecked(raw, items)));
+  }, [items]);
+
+  function save(next: string[]) {
+    setChecked(next);
+    AsyncStorage.setItem(CHECKLIST_KEY, serializeChecked(next)).catch(() => {});
+  }
+
+  function askReset() {
+    Alert.alert('Новый лист?', 'Все галочки будут сняты.', [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Снять галочки', style: 'destructive', onPress: () => save([]) },
+    ]);
+  }
+
+  const doneCount = items.filter((i) => checked.includes(i)).length;
+
+  return (
+    <View style={styles.block}>
+      <ThemedText type="smallBold" style={styles.blockTitle}>
+        Отмечено: {doneCount} из {items.length}
+        {doneCount === items.length ? ' — лист готов к сдаче' : ''}
+      </ThemedText>
+      {items.map((item) => {
+        const isChecked = checked.includes(item);
+        return (
+          <Pressable
+            key={item}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isChecked }}
+            onPress={() => save(toggleChecked(checked, item))}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <ThemedView type="backgroundElement" style={styles.checkRow}>
+              <Ionicons
+                name={isChecked ? 'checkmark-circle' : 'ellipse-outline'}
+                size={26}
+                color={isChecked ? theme.tint : theme.textSecondary}
+              />
+              <ThemedText
+                type="small"
+                themeColor={isChecked ? 'textSecondary' : 'text'}
+                style={styles.flex}>
+                {item}
+              </ThemedText>
+            </ThemedView>
+          </Pressable>
+        );
+      })}
+      {doneCount > 0 && (
+        <Pressable accessibilityRole="button" onPress={askReset} style={styles.resetButton}>
+          <ThemedText type="smallBold" style={{ color: theme.tint }}>
+            Новый лист — снять все галочки
+          </ThemedText>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** 'https://ru.wikisource.org/wiki/...' → 'ru.wikisource.org'. */
+function hostOf(url: string): string {
+  return /^https?:\/\/([^/?#]+)/.exec(url)?.[1] ?? url;
+}
+
+function Sources({ sources }: { sources: string[] }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.block}>
+      <ThemedText type="small" themeColor="textSecondary">
+        Источники (нужен интернет):
+      </ThemedText>
+      {sources.map((s) => (
+        <Pressable key={s} accessibilityRole="link" onPress={() => openLink(s)} hitSlop={6}>
+          <ThemedText type="small" style={{ color: theme.tint }}>
+            {hostOf(s)}
+          </ThemedText>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: Spacing.three, gap: Spacing.four },
+  flex: { flex: 1 },
+  block: { gap: Spacing.two },
+  blockTitle: { fontSize: 16 },
+  card: { padding: Spacing.three, borderRadius: 12, gap: 2 },
+  table: { borderRadius: 12, overflow: 'hidden' },
+  tableRow: {
+    flexDirection: 'row',
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'transparent',
+  },
+  tableCell: { flex: 1 },
+  fieldRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'transparent',
+  },
+  fieldNumber: { width: 44 },
+  bullet: { flexDirection: 'row', gap: Spacing.two },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: 12,
+  },
+  resetButton: { paddingVertical: Spacing.three, alignItems: 'center' },
+  pressed: { opacity: 0.6 },
+});

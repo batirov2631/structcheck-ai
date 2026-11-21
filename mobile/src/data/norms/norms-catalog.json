@@ -1,0 +1,540 @@
+{
+  "meta": {
+    "title": "Каталог основных строительных норм РК для StructCheck AI (черновик)",
+    "compiled": "2026-11-21",
+    "officialSource": "https://new-shop.ksm.kz/egfntd/ntdgo/kds/",
+    "statusRule": "Статус «действует» стоит только там, где он подтверждён источником. «проверить» = номер найден в источнике, но актуальность редакции надо сверить на egfntd / ksm.kz или в каталоге АГСК-1 до показа в приложении.",
+    "specialtyCodes": {
+      "all": "все специальности",
+      "rpzs": "РПЗС",
+      "tgv": "ТГВ",
+      "tpgs": "ТПГС",
+      "arch": "Архитектура",
+      "design": "Дизайн",
+      "geo": "Геодезия"
+    },
+    "note": "Специальность ТПГС пока не привязана ни к одному документу: её профиль не уточнён, привязку должен сделать автор."
+  },
+  "sections": [
+    {
+      "id": "general",
+      "name": "Общие положения и проектная документация"
+    },
+    {
+      "id": "loads",
+      "name": "Основы расчёта и нагрузки"
+    },
+    {
+      "id": "structures",
+      "name": "Несущие конструкции"
+    },
+    {
+      "id": "seismic",
+      "name": "Сейсмика"
+    },
+    {
+      "id": "foundations",
+      "name": "Основания и фундаменты"
+    },
+    {
+      "id": "climate",
+      "name": "Климат, теплотехника, свет, шум"
+    },
+    {
+      "id": "fire",
+      "name": "Пожарная безопасность"
+    },
+    {
+      "id": "buildings",
+      "name": "Здания (жилые, общественные, производственные)"
+    },
+    {
+      "id": "engineering",
+      "name": "Инженерные системы"
+    },
+    {
+      "id": "geodesy",
+      "name": "Геодезия"
+    },
+    {
+      "id": "gost",
+      "name": "ГОСТ: сортамент и прокат"
+    },
+    {
+      "id": "drafting",
+      "name": "Оформление чертежей и документов (СПДС, ЕСКД)"
+    }
+  ],
+  "documents": [
+    {
+      "id": "sn-1.01-01-2011",
+      "number": "СН РК 1.01-01-2011",
+      "title": "Государственные нормативы в области архитектуры, градостроительства и строительства. Основные положения",
+      "section": "general",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://www.gov.kz/uploads/2020/2/17/f61d72990db3b06f5ec8c07cc7daad9d_original.51200.doc"
+    },
+    {
+      "id": "sn-1.02-03-2011",
+      "number": "СН РК 1.02-03-2011",
+      "title": "Порядок разработки, согласования, утверждения и состав проектной документации на строительство",
+      "section": "general",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://www.gov.kz/uploads/2023/5/30/01dcad39d3e571331c9c65064447d0c2_original.1166371.pdf"
+    },
+    {
+      "id": "sp-en-1990",
+      "number": "СП РК EN 1990:2002+A1:2005/2011",
+      "title": "Основы проектирования несущих конструкций",
+      "section": "loads",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "note": "В приказе 2014 г. указан как СН РК EN 1990 с Национальным приложением; точное обозначение СП сверить",
+      "source": "https://cdb.kz/sistema/pravovaya-baza/ob-utverzhdenii-novoy-normativnoy-bazy-stroitelnoy-otrasli/"
+    },
+    {
+      "id": "sp-en-1991-1-1",
+      "number": "СП РК EN 1991-1-1:2002/2011",
+      "title": "Воздействия на несущие конструкции. Часть 1-1. Собственный вес, постоянные и временные нагрузки на здания",
+      "section": "loads",
+      "specialties": [
+        "rpzs",
+        "arch"
+      ],
+      "status": "проверить",
+      "source": "https://bestprofi.com/document/2923781969"
+    },
+    {
+      "id": "sp-en-1993-1-1",
+      "number": "СП РК EN 1993-1-1:2005/2011",
+      "title": "Проектирование стальных конструкций. Часть 1-1. Общие правила и правила для зданий",
+      "section": "structures",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "действует",
+      "inForceFrom": "2015-07-01",
+      "note": "Применяется вместе с Национальным приложением (НП к СП РК EN 1993-1-1). Разработчик КазНИИССА",
+      "source": "https://new-shop.ksm.kz/catalog/SPRK_EN_1993-1-1_2005_2011/"
+    },
+    {
+      "id": "sp-en-1992-1-1",
+      "number": "СП РК EN 1992-1-1:2004/2011",
+      "title": "Проектирование железобетонных конструкций. Часть 1-1. Общие правила и правила для зданий",
+      "section": "structures",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://bestprofi.com/document/2923781969"
+    },
+    {
+      "id": "sn-5.03-07-2013",
+      "number": "СН РК 5.03-07-2013",
+      "title": "Несущие и ограждающие конструкции",
+      "section": "structures",
+      "specialties": [
+        "rpzs",
+        "arch"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/konstrukcii-i-izdeliya/"
+    },
+    {
+      "id": "sn-2.01-01-2013",
+      "number": "СН РК 2.01-01-2013",
+      "title": "Защита строительных конструкций от коррозии",
+      "section": "structures",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sp-2.03-30-2017",
+      "number": "СП РК 2.03-30-2017*",
+      "title": "Строительство в сейсмических зонах",
+      "section": "seismic",
+      "specialties": [
+        "rpzs",
+        "arch"
+      ],
+      "status": "проверить",
+      "note": "Взамен СНиП РК 2.03-30-2006. Звёздочка = с изменениями; на сайте КазНИИСА выложена редакция с изменениями",
+      "source": "https://kazniisa.kz/wp-content/uploads/2023/04/СП-РК-2.03-30-2017-Строительство-в-сейсмических-зонах-изм86-1.pdf"
+    },
+    {
+      "id": "sp-en-1998-1",
+      "number": "СП РК EN 1998-1:2004/2012",
+      "title": "Проектирование сейсмостойких конструкций. Часть 1: Общие правила, сейсмические воздействия и правила для зданий",
+      "section": "seismic",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "note": "В ПАРАГРАФ — редакция с изменениями по состоянию на 20.12.2017",
+      "source": "https://prg.kz/m/amp/document/39656601"
+    },
+    {
+      "id": "sp-2.03-31-2020",
+      "number": "СП РК 2.03-31-2020",
+      "title": "Застройка территории города Алматы с учетом сейсмического микрозонирования",
+      "section": "seismic",
+      "specialties": [
+        "rpzs",
+        "arch"
+      ],
+      "status": "проверить",
+      "note": "В ПАРАГРАФ — с изменениями от 31.07.2024",
+      "source": "https://prg.kz/m/amp/document/38119517/"
+    },
+    {
+      "id": "sn-5.01-01-2013",
+      "number": "СН РК 5.01-01-2013",
+      "title": "Земляные сооружения, основания и фундаменты",
+      "section": "foundations",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/konstrukcii-i-izdeliya/"
+    },
+    {
+      "id": "sn-5.01-02-2013",
+      "number": "СН РК 5.01-02-2013",
+      "title": "Основания зданий и сооружений",
+      "section": "foundations",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/konstrukcii-i-izdeliya/"
+    },
+    {
+      "id": "sn-5.01-03-2013",
+      "number": "СН РК 5.01-03-2013",
+      "title": "Свайные фундаменты",
+      "section": "foundations",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/konstrukcii-i-izdeliya/"
+    },
+    {
+      "id": "sp-2.04-01-2017",
+      "number": "СП РК 2.04-01-2017*",
+      "title": "Строительная климатология",
+      "section": "climate",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://ecoportal.kz/Disscusion/DisHearings/LoadFile/119329"
+    },
+    {
+      "id": "sn-2.04-04-2013",
+      "number": "СН РК 2.04-04-2013",
+      "title": "Строительная теплотехника",
+      "section": "climate",
+      "specialties": [
+        "arch",
+        "tgv"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sn-2.04-07-2022",
+      "number": "СН РК 2.04-07-2022",
+      "title": "Тепловая защита зданий",
+      "section": "climate",
+      "specialties": [
+        "arch",
+        "tgv"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sn-2.04-01-2011",
+      "number": "СН РК 2.04-01-2011",
+      "title": "Естественное и искусственное освещение",
+      "section": "climate",
+      "specialties": [
+        "arch",
+        "design"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sn-2.04-02-2011",
+      "number": "СН РК 2.04-02-2011",
+      "title": "Защита от шума",
+      "section": "climate",
+      "specialties": [
+        "arch"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sn-2.02-01-2023",
+      "number": "СН РК 2.02-01-2023",
+      "title": "Пожарная безопасность зданий и сооружений",
+      "section": "fire",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "note": "В более ранних проектах встречается редакция СН РК 2.02-01-2019; какая действует сейчас — сверить",
+      "source": "https://smeta-kz.com/normativy-rk/obshhie-ntd/"
+    },
+    {
+      "id": "sn-3.02-01-2018",
+      "number": "СН РК 3.02-01-2018",
+      "title": "Здания жилые многоквартирные",
+      "section": "buildings",
+      "specialties": [
+        "arch",
+        "design",
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://zakon.uchet.kz/rus/docs/V1800017157"
+    },
+    {
+      "id": "sn-3.02-02-2018",
+      "number": "СН РК 3.02-02-2018",
+      "title": "Проектирование одноквартирных жилых домов и их инженерных систем",
+      "section": "buildings",
+      "specialties": [
+        "arch",
+        "design"
+      ],
+      "status": "проверить",
+      "source": "https://zakon.uchet.kz/rus/docs/V1800017157"
+    },
+    {
+      "id": "sn-3.02-08-2013",
+      "number": "СН РК 3.02-08-2013*",
+      "title": "Административные и бытовые здания",
+      "section": "buildings",
+      "specialties": [
+        "arch",
+        "design"
+      ],
+      "status": "проверить",
+      "note": "На egfntd выложено издание 2024 г.",
+      "source": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_08_2013.pdf"
+    },
+    {
+      "id": "sn-3.02-27-2019",
+      "number": "СН РК 3.02-27-2019",
+      "title": "Производственные здания",
+      "section": "buildings",
+      "specialties": [
+        "arch",
+        "rpzs"
+      ],
+      "status": "проверить",
+      "source": "https://zakon.uchet.kz/rus/docs/V2000019907"
+    },
+    {
+      "id": "sp-3.06-101-2012",
+      "number": "СП РК 3.06-101-2012",
+      "title": "Проектирование зданий и сооружений с учетом доступности для маломобильных групп населения. Общие положения",
+      "section": "buildings",
+      "specialties": [
+        "arch",
+        "design"
+      ],
+      "status": "проверить",
+      "note": "В ПАРАГРАФ значился действующим на 13.05.2021",
+      "source": "https://www.gov.kz/uploads/2021/5/14/0111e832e36e8e3348a4f8cce36aebf5_original.1102336.doc"
+    },
+    {
+      "id": "sp-4.02-101-2012",
+      "number": "СП РК 4.02-101-2012*",
+      "title": "Отопление, вентиляция и кондиционирование воздуха",
+      "section": "engineering",
+      "specialties": [
+        "tgv"
+      ],
+      "status": "проверить",
+      "note": "Парный СН РК 4.02-01 в источниках встречается с разными годами (2011 и 2014) — номер СН не включён до проверки",
+      "source": "https://ecoportal.kz/Disscusion/DisHearings/LoadFile/119329"
+    },
+    {
+      "id": "sn-4.01-02-2013",
+      "number": "СН РК 4.01-02-2013",
+      "title": "Внутренние санитарно-технические системы",
+      "section": "engineering",
+      "specialties": [
+        "tgv"
+      ],
+      "status": "проверить",
+      "source": "https://ecoportal.kz/Disscusion/DisHearings/LoadFile/126716"
+    },
+    {
+      "id": "sp-4.01-101-2012",
+      "number": "СП РК 4.01-101-2012",
+      "title": "Внутренний водопровод и канализация зданий и сооружений",
+      "section": "engineering",
+      "specialties": [
+        "tgv"
+      ],
+      "status": "проверить",
+      "source": "https://www.gov.kz/uploads/2021/5/14/0111e832e36e8e3348a4f8cce36aebf5_original.1102336.doc"
+    },
+    {
+      "id": "msn-4.03-01-2003",
+      "number": "МСН 4.03-01-2003",
+      "title": "Газораспределительные системы",
+      "section": "engineering",
+      "specialties": [
+        "tgv"
+      ],
+      "status": "проверить",
+      "note": "В ПАРАГРАФ — «Действующий»; допускается параллельно с СН РК 4.03-01-2011 (по разъяснениям Госэкспертизы и КДС 2015 г.)",
+      "source": "https://prg.kz/document?doc_id=30002445"
+    },
+    {
+      "id": "sn-1.03-03-2018",
+      "number": "СН РК 1.03-03-2018",
+      "title": "Геодезические работы в строительстве",
+      "section": "geodesy",
+      "specialties": [
+        "geo"
+      ],
+      "status": "проверить",
+      "source": "https://smeta-kz.com/normativy-rk/organizacionno-metodicheskie-ntd/"
+    },
+    {
+      "id": "gost-26020-83",
+      "number": "ГОСТ 26020-83",
+      "title": "Двутавры стальные горячекатаные с параллельными гранями полок. Сортамент",
+      "section": "gost",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "note": "Межгосударственный стандарт, типы Б/Ш/К (обозначения вида 30Б1). Какой сортамент используют на курсе — уточнить у преподавателя",
+      "source": "https://files.stroyinf.ru/Data2/1/4294852/4294852643.htm"
+    },
+    {
+      "id": "gost-8239-89",
+      "number": "ГОСТ 8239-89",
+      "title": "Двутавры стальные горячекатаные. Сортамент",
+      "section": "gost",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "note": "Двутавры с уклоном полок (обозначения вида №30). Статус в РК не проверен",
+      "source": "https://cchgeu.ru/upload/iblock/818/mu-raschet-prochnosti-prostoy-balki.pdf"
+    },
+    {
+      "id": "gost-27772",
+      "number": "ГОСТ 27772",
+      "title": "Прокат для строительных стальных конструкций",
+      "section": "gost",
+      "specialties": [
+        "rpzs"
+      ],
+      "status": "проверить",
+      "note": "Год редакции не установлен — указать после проверки",
+      "source": "https://rep.bntu.by/bitstream/handle/data/796/Raschet_izgibaemyh_ehlementov_po_TKP_EN.pdf?sequence=1"
+    },
+    {
+      "id": "gost-21.101-97",
+      "number": "ГОСТ 21.101-97",
+      "title": "СПДС. Основные требования к проектной и рабочей документации",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "note": "Межгосударственный стандарт; в казахстанской информационной системе значился «Действующий» на 02.03.2021. Российский ГОСТ Р 21.101-2020 — национальный стандарт РФ, в РК им не заменён",
+      "source": "https://kbexpert.kz/wp-content/uploads/2021/07/%D0%93%D0%9E%D0%A1%D0%A2-21.101-97-%D0%9E%D0%A1%D0%9D%D0%9E%D0%92%D0%9D%D0%AB%D0%95-%D0%A2%D0%A0%D0%95%D0%91%D0%9E%D0%92%D0%90%D0%9D%D0%98%D0%AF-%D0%9A-%D0%9F%D0%A0%D0%9E%D0%95%D0%9A%D0%A2%D0%9D%D0%9E%D0%99-%D0%98-%D0%A0%D0%90%D0%91%D0%9E%D0%A7%D0%95%D0%99-%D0%94%D0%9E%D0%9A%D0%A3%D0%9C%D0%95%D0%9D%D0%A2%D0%90%D0%A6%D0%98%D0%98.pdf"
+    },
+    {
+      "id": "gost-2.301-68",
+      "number": "ГОСТ 2.301-68",
+      "title": "ЕСКД. Форматы",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://ru.wikisource.org/wiki/%D0%93%D0%9E%D0%A1%D0%A2_2.301%E2%80%9468"
+    },
+    {
+      "id": "gost-2.302-68",
+      "number": "ГОСТ 2.302-68",
+      "title": "ЕСКД. Масштабы",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://kbexpert.kz/wp-content/uploads/2021/07/%D0%93%D0%9E%D0%A1%D0%A2-21.101-97-%D0%9E%D0%A1%D0%9D%D0%9E%D0%92%D0%9D%D0%AB%D0%95-%D0%A2%D0%A0%D0%95%D0%91%D0%9E%D0%92%D0%90%D0%9D%D0%98%D0%AF-%D0%9A-%D0%9F%D0%A0%D0%9E%D0%95%D0%9A%D0%A2%D0%9D%D0%9E%D0%99-%D0%98-%D0%A0%D0%90%D0%91%D0%9E%D0%A7%D0%95%D0%99-%D0%94%D0%9E%D0%9A%D0%A3%D0%9C%D0%95%D0%9D%D0%A2%D0%90%D0%A6%D0%98%D0%98.pdf"
+    },
+    {
+      "id": "gost-2.303-68",
+      "number": "ГОСТ 2.303-68",
+      "title": "ЕСКД. Линии",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://kbexpert.kz/wp-content/uploads/2021/07/%D0%93%D0%9E%D0%A1%D0%A2-21.101-97-%D0%9E%D0%A1%D0%9D%D0%9E%D0%92%D0%9D%D0%AB%D0%95-%D0%A2%D0%A0%D0%95%D0%91%D0%9E%D0%92%D0%90%D0%9D%D0%98%D0%AF-%D0%9A-%D0%9F%D0%A0%D0%9E%D0%95%D0%9A%D0%A2%D0%9D%D0%9E%D0%99-%D0%98-%D0%A0%D0%90%D0%91%D0%9E%D0%A7%D0%95%D0%99-%D0%94%D0%9E%D0%9A%D0%A3%D0%9C%D0%95%D0%9D%D0%A2%D0%90%D0%A6%D0%98%D0%98.pdf"
+    },
+    {
+      "id": "gost-2.304-81",
+      "number": "ГОСТ 2.304-81",
+      "title": "ЕСКД. Шрифты чертёжные",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "source": "https://ru.wikisource.org/wiki/%D0%93%D0%9E%D0%A1%D0%A2_2.105%E2%80%9495"
+    },
+    {
+      "id": "gost-2.316",
+      "number": "ГОСТ 2.316",
+      "title": "ЕСКД. Правила нанесения надписей, технических требований и таблиц на графических документах",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "note": "Год редакции уточнить",
+      "source": "https://kbexpert.kz/wp-content/uploads/2021/07/%D0%93%D0%9E%D0%A1%D0%A2-21.101-97-%D0%9E%D0%A1%D0%9D%D0%9E%D0%92%D0%9D%D0%AB%D0%95-%D0%A2%D0%A0%D0%95%D0%91%D0%9E%D0%92%D0%90%D0%9D%D0%98%D0%AF-%D0%9A-%D0%9F%D0%A0%D0%9E%D0%95%D0%9A%D0%A2%D0%9D%D0%9E%D0%99-%D0%98-%D0%A0%D0%90%D0%91%D0%9E%D0%A7%D0%95%D0%99-%D0%94%D0%9E%D0%9A%D0%A3%D0%9C%D0%95%D0%9D%D0%A2%D0%90%D0%A6%D0%98%D0%98.pdf"
+    },
+    {
+      "id": "gost-2.104-2006",
+      "number": "ГОСТ 2.104-2006",
+      "title": "ЕСКД. Основные надписи",
+      "section": "drafting",
+      "specialties": [
+        "all"
+      ],
+      "status": "проверить",
+      "note": "Для машиностроительных чертежей; в строительстве основные надписи — по ГОСТ 21.101",
+      "source": "https://ru.wikisource.org/wiki/%D0%93%D0%9E%D0%A1%D0%A2_2.104%E2%80%942006"
+    }
+  ]
+}

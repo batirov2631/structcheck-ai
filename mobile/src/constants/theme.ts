@@ -18,6 +18,8 @@ export const Colors = {
     tint: '#007AFF',
     /** Ошибки (неверный PIN-код). */
     danger: '#E5484D',
+    /** Метка «действует». */
+    success: '#1F8A3B',
   },
   dark: {
     text: '#ffffff',
@@ -27,6 +29,7 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     tint: '#0A84FF',
     danger: '#FF6369',
+    success: '#3FB950',
   },
 } as const;
 
