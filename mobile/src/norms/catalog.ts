@@ -62,10 +62,18 @@ export function statusLabel(doc: Pick<NormDocument, 'status'>): string {
   return isInForce(doc) ? 'действует' : 'статус уточняется';
 }
 
-/** Документ нужен специальности: в списке есть её код или 'all'. specialty = null — все. */
-export function matchesSpecialty(doc: Pick<NormDocument, 'specialties'>, specialty: string | null): boolean {
-  if (specialty === null) return true;
-  return doc.specialties.includes('all') || doc.specialties.includes(specialty);
+/**
+ * Документ нужен группе: у него код 'all' или один из кодов группы.
+ * codes = null — фильтр выключен («Все специальности»).
+ */
+export function matchesCodes(doc: Pick<NormDocument, 'specialties'>, codes: readonly string[] | null): boolean {
+  if (codes === null) return true;
+  return doc.specialties.includes('all') || doc.specialties.some((c) => codes.includes(c));
+}
+
+/** Есть ли в каталоге документы именно для этих кодов (не считая общих all). */
+export function hasOwnDocuments(catalog: NormsCatalog, codes: readonly string[]): boolean {
+  return catalog.documents.some((d) => d.specialties.some((c) => c !== 'all' && codes.includes(c)));
 }
 
 /** Для поиска: нижний регистр, ё → е, лишние пробелы убраны. */
@@ -83,8 +91,8 @@ export function matchesQuery(doc: Pick<NormDocument, 'number' | 'title'>, query:
 
 export interface NormsFilter {
   kind: NormsKind;
-  /** Код специальности или null — все специальности. */
-  specialty: string | null;
+  /** Коды специальностей группы (см. normCodesForGroup) или null — все специальности. */
+  codes: readonly string[] | null;
   query: string;
 }
 
@@ -117,7 +125,7 @@ export function gostGroupId(doc: Pick<NormDocument, 'number' | 'section'>): stri
 /** Документы по фильтру (без учёта «Нормы / ГОСТы»). */
 function filterDocs(catalog: NormsCatalog, filter: Omit<NormsFilter, 'kind'>): NormDocument[] {
   return catalog.documents.filter(
-    (d) => matchesSpecialty(d, filter.specialty) && matchesQuery(d, filter.query),
+    (d) => matchesCodes(d, filter.codes) && matchesQuery(d, filter.query),
   );
 }
 

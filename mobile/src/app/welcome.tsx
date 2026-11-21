@@ -21,7 +21,7 @@ export default function WelcomeScreen() {
   const isEdit = mode === 'edit';
 
   function chooseRole(role: Role) {
-    router.push({ pathname: '/specialty', params: { role, mode } });
+    router.push({ pathname: '/school', params: { role, mode } });
   }
 
   return (

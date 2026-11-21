@@ -80,7 +80,9 @@ function RootNavigator() {
       </Stack.Protected>
       {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
-      <Stack.Screen name="specialty" options={{ title: 'Специальность', ...withBackButton }} />
+      {/* Школа → Группа → Курс. У «Школы» в режиме regroup стрелки нет (см. school.tsx). */}
+      <Stack.Screen name="school" options={{ title: 'Школа', ...withBackButton }} />
+      <Stack.Screen name="group" options={{ title: 'Группа', ...withBackButton }} />
       <Stack.Screen name="course" options={{ title: 'Курс', ...withBackButton }} />
     </Stack>
   );

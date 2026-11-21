@@ -1,16 +1,17 @@
 import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { hasBeamCalc } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
 
-/** Расчётный модуль — только для конструкций (РПЗС). */
+/** Расчётный модуль — только для группы РПЗС. */
 export default function CalcScreen() {
   const { profile } = useProfile();
 
-  if (profile?.specialtyId !== 'rpzs') {
+  if (!profile || !hasBeamCalc(profile.groupId)) {
     return (
       <PlaceholderScreen
         icon="calculator-outline"
         title="Расчёт пока только для РПЗС"
-        text="Сейчас в приложении есть расчёт несущих конструкций (балки). Расчётные модули для других специальностей могут появиться позже. Нормы вашей специальности — во вкладке «Нормы»."
+        text="Сейчас в приложении есть расчёт несущих конструкций (балки) для группы РПЗС. Расчётные модули для других групп могут появиться позже. Нормы — во вкладке «Нормы»."
       />
     );
   }

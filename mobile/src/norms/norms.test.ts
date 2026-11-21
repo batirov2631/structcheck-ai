@@ -1,14 +1,15 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { SPECIALTIES } from '../profile/specialties';
+import { normCodesForGroup } from '../profile/groups';
 import {
   browserUrl,
   CATALOG,
   countByKind,
   filterAndGroup,
   gostGroupId,
+  hasOwnDocuments,
   isGost,
+  matchesCodes,
   matchesQuery,
-  matchesSpecialty,
   siteName,
   specialtiesLabel,
   statusLabel,
@@ -40,11 +41,14 @@ describe('правила каталога', () => {
     expect(statusLabel({ status: 'проверить' })).toBe('статус уточняется');
   });
 
-  it('специальность: свой код или all', () => {
-    expect(matchesSpecialty(doc({ specialties: ['rpzs'] }), 'rpzs')).toBe(true);
-    expect(matchesSpecialty(doc({ specialties: ['all'] }), 'rpzs')).toBe(true);
-    expect(matchesSpecialty(doc({ specialties: ['tgv'] }), 'rpzs')).toBe(false);
-    expect(matchesSpecialty(doc({ specialties: ['tgv'] }), null)).toBe(true);
+  it('коды группы: свой код или all', () => {
+    expect(matchesCodes(doc({ specialties: ['rpzs'] }), ['rpzs'])).toBe(true);
+    expect(matchesCodes(doc({ specialties: ['all'] }), ['rpzs'])).toBe(true);
+    expect(matchesCodes(doc({ specialties: ['tgv'] }), ['rpzs'])).toBe(false);
+    expect(matchesCodes(doc({ specialties: ['design'] }), ['arch', 'design'])).toBe(true);
+    expect(matchesCodes(doc({ specialties: ['tgv'] }), [])).toBe(false);
+    expect(matchesCodes(doc({ specialties: ['all'] }), [])).toBe(true);
+    expect(matchesCodes(doc({ specialties: ['tgv'] }), null)).toBe(true);
   });
 
   it('поиск по номеру и названию, без учёта регистра и ё', () => {
@@ -71,8 +75,10 @@ describe('фильтр по реальному каталогу', () => {
     expect(CATALOG.documents.filter(isGost)).toHaveLength(10);
   });
 
+  const codes = (groupId: string) => normCodesForGroup(groupId);
+
   it('РПЗС, нормы: есть СП РК EN 1993-1-1 и общие документы, нет документов только для ТГВ', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: 'rpzs', query: '' });
+    const groups = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('rpzs'), query: '' });
     const ids = groups.flatMap((g) => g.documents.map((d) => d.id));
     expect(ids).toContain('sp-en-1993-1-1');
     expect(ids).toContain('sn-1.01-01-2011'); // all
@@ -81,7 +87,7 @@ describe('фильтр по реальному каталогу', () => {
   });
 
   it('РПЗС, ГОСТы: все 10, по подгруппам 3 + 1 + 6', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'gost', specialty: 'rpzs', query: '' });
+    const groups = filterAndGroup(CATALOG, { kind: 'gost', codes: codes('rpzs'), query: '' });
     expect(groups.map((g) => [g.id, g.documents.length])).toEqual([
       ['gost-rolled', 3],
       ['gost-spds', 1],
@@ -91,19 +97,45 @@ describe('фильтр по реальному каталогу', () => {
   });
 
   it('ТГВ, ГОСТы: общие ГОСТы по оформлению (all) видны, сортамент — только для РПЗС', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'gost', specialty: 'tgv', query: '' });
+    const groups = filterAndGroup(CATALOG, { kind: 'gost', codes: codes('tgv'), query: '' });
     expect(groups.map((g) => g.id)).toEqual(['gost-spds', 'gost-eskd']);
   });
 
   it('счётчики на переключателе', () => {
-    expect(countByKind(CATALOG, { specialty: 'rpzs', query: '' }).gost).toBe(10);
-    expect(countByKind(CATALOG, { specialty: null, query: '' })).toEqual({ norms: 30, gost: 10 });
+    expect(countByKind(CATALOG, { codes: codes('rpzs'), query: '' }).gost).toBe(10);
+    expect(countByKind(CATALOG, { codes: null, query: '' })).toEqual({ norms: 30, gost: 10 });
     // Поиск «сейсм» из норм оставляет 0 ГОСТов — экран покажет «Очистить поиск».
-    expect(countByKind(CATALOG, { specialty: null, query: 'сейсм' }).gost).toBe(0);
+    expect(countByKind(CATALOG, { codes: null, query: 'сейсм' }).gost).toBe(0);
+  });
+
+  it('Школа архитектуры и дизайна видит документы arch и design', () => {
+    const ids = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('gd'), query: '' }).flatMap((g) =>
+      g.documents.map((d) => d.id),
+    );
+    expect(ids).toContain('sn-2.04-02-2011'); // arch
+    expect(ids).toContain('sn-3.02-08-2013'); // arch, design
+    expect(ids).not.toContain('sp-en-1993-1-1'); // только rpzs
+  });
+
+  it('группа без своих кодов (например, Кад) видит только документы all', () => {
+    const docs = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('kad'), query: '' }).flatMap(
+      (g) => g.documents,
+    );
+    expect(docs.length).toBeGreaterThan(0);
+    expect(docs.every((d) => d.specialties.includes('all'))).toBe(true);
+  });
+
+  it('«своих норм пока нет» — у ТПГС, групп без кодов и «Другое»; у РПЗС, ТГВ, архитекторов — есть', () => {
+    expect(hasOwnDocuments(CATALOG, codes('rpzs'))).toBe(true);
+    expect(hasOwnDocuments(CATALOG, codes('tgv'))).toBe(true);
+    expect(hasOwnDocuments(CATALOG, codes('ad'))).toBe(true);
+    expect(hasOwnDocuments(CATALOG, codes('tpgs'))).toBe(false); // в каталоге нет документов tpgs
+    expect(hasOwnDocuments(CATALOG, codes('kad'))).toBe(false);
+    expect(hasOwnDocuments(CATALOG, codes('other'))).toBe(false);
   });
 
   it('разделы норм идут в порядке каталога, пустые убраны', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: 'geo', query: '' });
+    const groups = filterAndGroup(CATALOG, { kind: 'norms', codes: ['geo'], query: '' });
     const order = CATALOG.sections.map((s) => s.id);
     const shown = groups.map((g) => g.id);
     expect(shown).toEqual(order.filter((id) => shown.includes(id)));
@@ -111,13 +143,13 @@ describe('фильтр по реальному каталогу', () => {
   });
 
   it('ТПГС пока видит только общие документы (all)', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: 'tpgs', query: '' });
+    const groups = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('tpgs'), query: '' });
     const docs = groups.flatMap((g) => g.documents);
     expect(docs.every((d) => d.specialties.includes('all'))).toBe(true);
   });
 
   it('поиск «сейсм» находит документы по сейсмике', () => {
-    const groups = filterAndGroup(CATALOG, { kind: 'norms', specialty: null, query: 'сейсм' });
+    const groups = filterAndGroup(CATALOG, { kind: 'norms', codes: null, query: 'сейсм' });
     expect(groups.map((g) => g.id)).toEqual(['seismic']);
   });
 
@@ -200,10 +232,11 @@ describe('проверка данных norms-catalog.json (файл не мен
     expect(d.source).toMatch(/^https?:\/\//);
   });
 
-  it('коды специальностей каталога совпадают с кодами приложения', () => {
-    const appCodes = SPECIALTIES.map((s) => s.id).filter((id) => id !== 'other');
-    const catalogCodes = [...codes].filter((c) => c !== 'all');
-    expect([...catalogCodes].sort()).toEqual([...appCodes].sort());
+  it('каждый код каталога (кроме all и пока не привязанного geo) видит хотя бы одна группа', () => {
+    const groupIds = ['rpzs', 'tpgs', 'tgv', 'azhioz', 'gd', 'ad', 'dm'];
+    const reached = new Set(groupIds.flatMap((id) => normCodesForGroup(id)));
+    const expected = [...codes].filter((c) => c !== 'all' && c !== 'geo');
+    for (const c of expected) expect(reached.has(c)).toBe(true);
   });
 });
 

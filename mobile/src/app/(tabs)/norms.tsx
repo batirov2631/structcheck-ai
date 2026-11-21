@@ -13,13 +13,15 @@ import {
   CATALOG,
   countByKind,
   filterAndGroup,
+  hasOwnDocuments,
   NORMS_KIND_LABELS,
   type DocGroup,
   type NormDocument,
   type NormsKind,
 } from '@/norms/catalog';
+import { normCodesForGroup } from '@/profile/groups';
+import { groupName } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
-import { getSpecialty } from '@/profile/specialties';
 
 /** Если групп немного, они раскрыты сразу; если много — свёрнуты до нажатия. */
 const OPEN_BY_DEFAULT_MAX_GROUPS = 3;
@@ -35,10 +37,13 @@ export default function NormsScreen() {
 
   if (profile === null) return null;
 
-  const mySpecialty = getSpecialty(profile.specialtyId);
-  const specialty = onlyMine ? profile.specialtyId : null;
-  const groups = filterAndGroup(CATALOG, { kind, specialty, query });
-  const counts = countByKind(CATALOG, { specialty, query });
+  const myGroupName = groupName(profile);
+  const myCodes = normCodesForGroup(profile.groupId);
+  const codes = onlyMine ? myCodes : null;
+  const groups = filterAndGroup(CATALOG, { kind, codes, query });
+  const counts = countByKind(CATALOG, { codes, query });
+  // Своих документов у группы пока нет (ТПГС, Кад, «Другое»…) — видны только общие (all).
+  const noOwnNorms = !hasOwnDocuments(CATALOG, myCodes);
   const isSearching = query.trim() !== '';
 
   const kindOptions = (Object.keys(NORMS_KIND_LABELS) as NormsKind[]).map((value) => ({
@@ -46,7 +51,7 @@ export default function NormsScreen() {
     label: `${NORMS_KIND_LABELS[value]} · ${counts[value]}`,
   }));
   const filterOptions = [
-    { value: 'mine' as const, label: `${mySpecialty.shortName} + общие` },
+    { value: 'mine' as const, label: `${myGroupName} + общие` },
     { value: 'all' as const, label: 'Все специальности' },
   ];
 
@@ -127,10 +132,14 @@ export default function NormsScreen() {
           onChange={(v) => setOnlyMine(v === 'mine')}
         />
 
-        {onlyMine && profile.specialtyId === 'tpgs' && (
-          <ThemedText type="small" themeColor="textSecondary">
-            Для ТПГС пока показаны только общие документы: список специальности будет дополнен.
-          </ThemedText>
+        {onlyMine && noOwnNorms && (
+          <ThemedView type="backgroundElement" style={styles.notice}>
+            <Ionicons name="time-outline" size={20} color={theme.tint} />
+            <ThemedText type="small" style={styles.flex}>
+              Нормы для вашей группы скоро появятся. Пока показаны общие документы — для всех
+              специальностей.
+            </ThemedText>
+          </ThemedView>
         )}
 
         <View style={styles.summaryRow}>
@@ -151,7 +160,7 @@ export default function NormsScreen() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {isSearching
                 ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» ничего не найдено.`
-                : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${mySpecialty.shortName} документов нет.`}
+                : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`}
             </ThemedText>
             {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
             {onlyMine && <EmptyAction label="Показать все специальности" onPress={() => setOnlyMine(false)} />}
@@ -252,6 +261,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: Spacing.three },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: 12,
+  },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   empty: { padding: Spacing.four, borderRadius: 12, gap: Spacing.three, alignItems: 'center' },
   center: { textAlign: 'center' },

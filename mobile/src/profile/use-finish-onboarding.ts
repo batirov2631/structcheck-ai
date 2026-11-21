@@ -1,25 +1,45 @@
 /**
- * Выбор роли → специальности → курса проходит в двух режимах:
- *  - first: первый запуск, после выбора открывается главная;
- *  - edit:  «Изменить роль» из профиля, после выбора — возврат в профиль.
+ * Выбор Роль → Школа → Группа → Курс проходит в четырёх режимах:
+ *  - first:   первый запуск, после выбора открывается главная;
+ *  - edit:    «Сменить роль» из профиля — всё заново, затем возврат в профиль;
+ *  - group:   «Сменить группу» из профиля — только школа и группа, роль и курс прежние;
+ *  - regroup: старый профиль с группой не из списка — один раз школа и группа
+ *             (роль и курс сохранены), затем главная. Назад идти некуда.
  * Старый профиль заменяется только в самом конце, поэтому «Назад» на любом шаге
  * ничего не теряет.
  */
 
 import { router } from 'expo-router';
 
-import type { Profile, Role } from './profile';
+import type { Course, Profile, Role } from './profile';
+import { isRole } from './profile';
 import { useProfile } from './profile-context';
 
-export type OnboardingMode = 'first' | 'edit';
+export type OnboardingMode = 'first' | 'edit' | 'group' | 'regroup';
+
+export function parseOnboardingMode(value: unknown): OnboardingMode {
+  return value === 'edit' || value === 'group' || value === 'regroup' ? value : 'first';
+}
 
 /** Главная вкладка роли: у студента «Сегодня», у специалиста «Главная». */
 export function homeRouteFor(role: Role): '/today' | '/home' {
   return role === 'student' ? '/today' : '/home';
 }
 
-export function parseOnboardingMode(value: unknown): OnboardingMode {
-  return value === 'edit' ? 'edit' : 'first';
+/** Роль и курс, известные к началу выбора группы (зависят от режима). */
+export function useOnboardingBase(
+  mode: OnboardingMode,
+  roleParam: unknown,
+): { role: Role; course?: Course } | null {
+  const { profile, pendingRegroup } = useProfile();
+  if (mode === 'group') {
+    if (!profile) return null;
+    return profile.role === 'student'
+      ? { role: 'student', course: profile.course }
+      : { role: 'specialist' };
+  }
+  if (mode === 'regroup') return pendingRegroup;
+  return isRole(roleParam) ? { role: roleParam } : null;
 }
 
 export function useFinishOnboarding() {
@@ -27,12 +47,35 @@ export function useFinishOnboarding() {
 
   return async function finish(profile: Profile, mode: OnboardingMode) {
     await setProfile(profile);
-    if (mode === 'edit') {
+    if (mode === 'edit' || mode === 'group') {
       router.dismissTo('/profile');
     } else {
       // Убираем экраны выбора из истории, чтобы «назад» с главной не вёл к ним.
       router.dismissAll();
       router.replace(homeRouteFor(profile.role));
     }
+  };
+}
+
+/**
+ * Группа выбрана: студенту без курса — экран курса, иначе профиль готов.
+ */
+export function useContinueAfterGroup() {
+  const finish = useFinishOnboarding();
+
+  return async function continueAfterGroup(
+    base: { role: Role; course?: Course },
+    groupId: string,
+    mode: OnboardingMode,
+  ) {
+    if (base.role === 'specialist') {
+      await finish({ role: 'specialist', groupId }, mode);
+      return;
+    }
+    if (base.course === undefined) {
+      router.push({ pathname: '/course', params: { groupId, mode } });
+      return;
+    }
+    await finish({ role: 'student', groupId, course: base.course }, mode);
   };
 }

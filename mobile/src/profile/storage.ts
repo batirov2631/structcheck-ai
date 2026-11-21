@@ -4,16 +4,16 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { parseProfile, serializeProfile, type Profile } from './profile';
+import { readProfile, serializeProfile, type Profile, type ProfileLoad } from './profile';
 
 const STORAGE_KEY = 'structcheck.profile';
 
-export async function loadProfile(): Promise<Profile | null> {
+export async function loadProfile(): Promise<ProfileLoad> {
   try {
-    return parseProfile(await AsyncStorage.getItem(STORAGE_KEY));
+    return readProfile(await AsyncStorage.getItem(STORAGE_KEY));
   } catch {
     // Память недоступна — ведём себя как при первом запуске.
-    return null;
+    return { kind: 'none' };
   }
 }
 

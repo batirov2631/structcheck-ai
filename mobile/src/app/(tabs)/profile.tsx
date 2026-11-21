@@ -6,9 +6,9 @@ import { DateTimeField } from '@/components/date-time-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { courseLabel, ROLE_LABELS } from '@/profile/profile';
+import { findGroup } from '@/profile/groups';
+import { courseLabel, profileSummary, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
-import { getSpecialty } from '@/profile/specialties';
 import { dateToIso, formatDate, isoToDate } from '@/schedule/dates';
 import { usePin } from '@/security/pin-context';
 import { THEME_LABELS, type ThemePreference } from '@/settings/settings';
@@ -25,6 +25,7 @@ export default function ProfileScreen() {
   const { settings, updateSettings } = useSettings();
 
   if (profile === null) return null;
+  const group = findGroup(profile.groupId);
 
   function togglePin(next: boolean) {
     if (next) {
@@ -42,19 +43,24 @@ export default function ProfileScreen() {
       {/* automatic: iOS сама отступает под полупрозрачную шапку и safe area */}
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedText type="smallBold" style={styles.summary}>
+            {profileSummary(profile)}
+          </ThemedText>
           <Row label="Роль" value={ROLE_LABELS[profile.role]} />
-          <Row label="Специальность" value={getSpecialty(profile.specialtyId).shortName} />
+          <Row label="Школа" value={group?.school?.name ?? '—'} />
+          <Row label="Группа" value={group?.name ?? profile.groupId} />
           {profile.role === 'student' && <Row label="Курс" value={courseLabel(profile.course)} />}
         </ThemedView>
 
-        <Pressable
-          accessibilityRole="button"
+        <ActionRow
+          label="Сменить группу"
+          onPress={() => router.push({ pathname: '/school', params: { mode: 'group' } })}
+        />
+        <ActionRow
+          label="Сменить роль"
+          hint="Заново: роль, школа, группа и курс"
           onPress={() => router.push({ pathname: '/welcome', params: { mode: 'edit' } })}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold">Изменить роль и специальность</ThemedText>
-          </ThemedView>
-        </Pressable>
+        />
 
         {profile.role === 'student' && (
           <ThemedView type="backgroundElement" style={styles.card}>
@@ -107,6 +113,24 @@ export default function ProfileScreen() {
   );
 }
 
+function ActionRow({ label, hint, onPress }: { label: string; hint?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <ThemedText type="smallBold">{label}</ThemedText>
+        {hint && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {hint}
+          </ThemedText>
+        )}
+      </ThemedView>
+    </Pressable>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -123,6 +147,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three },
   card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
+  summary: { fontSize: 16, marginBottom: Spacing.one },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 16 },
   pressed: { opacity: 0.6 },
