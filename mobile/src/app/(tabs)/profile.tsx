@@ -1,17 +1,28 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
+import { ChoiceChips } from '@/components/choice-chips';
+import { DateTimeField } from '@/components/date-time-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { courseLabel, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { getSpecialty } from '@/profile/specialties';
+import { dateToIso, formatDate, isoToDate } from '@/schedule/dates';
 import { usePin } from '@/security/pin-context';
+import { THEME_LABELS, type ThemePreference } from '@/settings/settings';
+import { useSettings } from '@/settings/settings-context';
+
+const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((value) => ({
+  value,
+  label: THEME_LABELS[value],
+}));
 
 export default function ProfileScreen() {
   const { profile } = useProfile();
   const { hasPin, disablePin } = usePin();
+  const { settings, updateSettings } = useSettings();
 
   if (profile === null) return null;
 
@@ -44,6 +55,39 @@ export default function ProfileScreen() {
             <ThemedText type="smallBold">Изменить роль и специальность</ThemedText>
           </ThemedView>
         </Pressable>
+
+        {profile.role === 'student' && (
+          <ThemedView type="backgroundElement" style={styles.card}>
+            <View style={styles.switchRow}>
+              <ThemedText type="smallBold" style={styles.switchLabel}>
+                Начало семестра
+              </ThemedText>
+              <DateTimeField
+                mode="date"
+                value={isoToDate(settings.semesterStart)}
+                displayValue={formatDate(settings.semesterStart)}
+                onChange={(d) => updateSettings({ semesterStart: dateToIso(d) })}
+                accessibilityLabel="Начало семестра"
+              />
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              От этой даты считаются номера недель в расписании: её неделя (пн–вс) — неделя № 1.
+              Для второго семестра поставьте его первый день.
+            </ThemedText>
+          </ThemedView>
+        )}
+
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedText type="smallBold" style={styles.switchLabel}>
+            Тема
+          </ThemedText>
+          <ChoiceChips
+            options={THEME_OPTIONS}
+            value={settings.theme}
+            onChange={(theme) => updateSettings({ theme })}
+            stretch
+          />
+        </ThemedView>
 
         <ThemedView type="backgroundElement" style={styles.card}>
           <View style={styles.switchRow}>

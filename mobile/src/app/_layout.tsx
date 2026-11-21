@@ -5,29 +5,44 @@ import { useColorScheme } from 'react-native';
 
 import { withBackButton } from '@/components/header-back-button';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
+import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
 import { PinProvider, usePin } from '@/security/pin-context';
+import { SettingsProvider, useSettings } from '@/settings/settings-context';
 
-// Заставка держится, пока профиль и настройка кода читаются из памяти телефона.
+// Заставка держится, пока данные читаются из памяти телефона.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  return (
+    <SettingsProvider>
+      <ProfileProvider>
+        <LessonsProvider>
+          <PinProvider>
+            <ThemedNavigator />
+          </PinProvider>
+        </LessonsProvider>
+      </ProfileProvider>
+    </SettingsProvider>
+  );
+}
+
+/** Тема из настроек (Appearance.setColorScheme) сразу меняет useColorScheme во всём приложении. */
+function ThemedNavigator() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <ProfileProvider>
-        <PinProvider>
-          <RootNavigator />
-        </PinProvider>
-      </ProfileProvider>
+      <RootNavigator />
     </ThemeProvider>
   );
 }
 
 function RootNavigator() {
+  const { isLoading: isSettingsLoading } = useSettings();
   const { profile, isLoading: isProfileLoading } = useProfile();
+  const { isLoading: isLessonsLoading } = useLessons();
   const { isLoading: isPinLoading, isLocked } = usePin();
-  const isLoading = isProfileLoading || isPinLoading;
+  const isLoading = isSettingsLoading || isProfileLoading || isLessonsLoading || isPinLoading;
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
@@ -40,7 +55,7 @@ function RootNavigator() {
 
   const hasProfile = profile !== null;
 
-  // Вкладки и настройка кода доступны только с профилем; без профиля
+  // Вкладки и экраны поверх них доступны только с профилем; без профиля
   // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
   // открывает «Изменить роль» из профиля.
   return (
@@ -50,8 +65,9 @@ function RootNavigator() {
       <Stack.Protected guard={hasProfile}>
         {/* У вкладок своя шапка — без стрелки «Назад», это главные экраны. */}
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Кнопку «Назад» экран настройки кода рисует сам: на шаге 2 она ведёт к шагу 1. */}
+        {/* Кнопку «Назад» эти экраны рисуют сами: она спрашивает подтверждение. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа' }} />
+        <Stack.Screen name="lesson-edit" options={{ title: 'Пара' }} />
       </Stack.Protected>
       {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />

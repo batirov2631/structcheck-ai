@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { Pressable, StyleSheet, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/profile/profile-context';
@@ -42,7 +42,21 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="schedule"
-        options={{ title: 'Расписание', href: onlyStudent, tabBarIcon: tabIcon('calendar-outline') }}
+        options={{
+          title: 'Расписание',
+          href: onlyStudent,
+          tabBarIcon: tabIcon('calendar-outline'),
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Добавить пару"
+              hitSlop={10}
+              onPress={() => router.push('/lesson-edit')}
+              style={styles.headerButton}>
+              <Ionicons name="add" size={28} color={theme.tint} />
+            </Pressable>
+          ),
+        }}
       />
       <Tabs.Screen
         name="home"
@@ -60,3 +74,7 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  headerButton: { paddingHorizontal: 12 },
+});
