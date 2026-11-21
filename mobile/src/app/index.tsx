@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -16,26 +16,29 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText themeColor="textSecondary">Вы вошли как</ThemedText>
-      <ThemedText type="subtitle">
-        {ROLE_LABELS[profile.role]} · {getSpecialty(profile.specialtyId).shortName}
-      </ThemedText>
+      {/* automatic: iOS сама отступает под полупрозрачную шапку и safe area */}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        <ThemedText themeColor="textSecondary">Вы вошли как</ThemedText>
+        <ThemedText type="subtitle">
+          {ROLE_LABELS[profile.role]} · {getSpecialty(profile.specialtyId).shortName}
+        </ThemedText>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={resetProfile}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <ThemedView type="backgroundElement" style={styles.buttonInner}>
-          <ThemedText type="smallBold">Сменить роль</ThemedText>
-        </ThemedView>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={resetProfile}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+          <ThemedView type="backgroundElement" style={styles.buttonInner}>
+            <ThemedText type="smallBold">Сменить роль</ThemedText>
+          </ThemedView>
+        </Pressable>
+      </ScrollView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1 },
+  content: {
     padding: Spacing.four,
     gap: Spacing.two,
   },

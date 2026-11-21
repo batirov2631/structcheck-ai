@@ -26,7 +26,8 @@ export default function SpecialtyScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      {/* automatic: iOS сама отступает под полупрозрачную шапку и safe area */}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ThemedText themeColor="textSecondary">
           {ROLE_LABELS[role]}. Выберите специальность:
         </ThemedText>
