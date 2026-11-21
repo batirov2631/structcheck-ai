@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { DateTimeField } from '@/components/date-time-field';
 import { HeaderBackButton } from '@/components/header-back-button';
+import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -54,11 +55,13 @@ export default function DeadlineEditScreen() {
 
   function save() {
     if (errors.title) {
+      haptic.error();
       setShowErrors(true);
       return;
     }
     if (existing) updateDeadline(existing.id, draft);
     else addDeadline(draft);
+    haptic.success();
     router.back();
   }
 

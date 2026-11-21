@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
 import { HeaderBackButton } from '@/components/header-back-button';
+import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -83,11 +84,13 @@ export default function LessonEditScreen() {
 
   function save() {
     if (hasErrors(errors)) {
+      haptic.error();
       setShowErrors(true);
       return;
     }
     if (existing) updateLesson(existing.id, draft);
     else addLesson(draft);
+    haptic.success();
     router.back();
   }
 

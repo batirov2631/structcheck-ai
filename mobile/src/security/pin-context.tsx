@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { useFavorites } from '@/norms/favorites-context';
 import { useProfile } from '@/profile/profile-context';
 import { useLessons } from '@/schedule/lessons-context';
 import { useSettings } from '@/settings/settings-context';
@@ -35,6 +36,7 @@ export function PinProvider({ children }: { children: ReactNode }) {
   const { resetSettingsInMemory } = useSettings();
   const { resetLessonsInMemory } = useLessons();
   const { resetTasksInMemory } = useTasks();
+  const { resetFavoritesInMemory } = useFavorites();
   const [isLoading, setIsLoading] = useState(true);
   const [hasPin, setHasPin] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
@@ -69,6 +71,7 @@ export function PinProvider({ children }: { children: ReactNode }) {
     resetSettingsInMemory();
     resetLessonsInMemory();
     resetTasksInMemory();
+    resetFavoritesInMemory();
     setHasPin(false);
     setIsLocked(false);
   }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DisclaimerBanner } from '@/components/disclaimer-banner';
+import { haptic } from '@/hooks/haptics';
 import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { SourceButton } from '@/components/source-button';
 import { ThemedText } from '@/components/themed-text';
@@ -186,7 +187,10 @@ function Checklist({ items }: { items: string[] }) {
             <PressableScale
               accessibilityRole="checkbox"
               accessibilityState={{ checked: isChecked }}
-              onPress={() => save(toggleChecked(checked, item))}>
+              onPress={() => {
+                haptic.tick();
+                save(toggleChecked(checked, item));
+              }}>
               <ThemedView type="backgroundElement" style={styles.checkRow}>
                 <AnimatedCheck
                   checked={isChecked}

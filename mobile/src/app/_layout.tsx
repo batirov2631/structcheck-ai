@@ -8,6 +8,7 @@ import { AppBackground } from '@/components/app-background';
 import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
 import { Colors } from '@/constants/theme';
+import { FavoritesProvider } from '@/norms/favorites-context';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
@@ -24,9 +25,11 @@ export default function RootLayout() {
       <ProfileProvider>
         <LessonsProvider>
           <TasksProvider>
-            <PinProvider>
-              <ThemedNavigator />
-            </PinProvider>
+            <FavoritesProvider>
+              <PinProvider>
+                <ThemedNavigator />
+              </PinProvider>
+            </FavoritesProvider>
           </TasksProvider>
         </LessonsProvider>
       </ProfileProvider>

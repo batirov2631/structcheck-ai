@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { historyForRequest, secondsUntilNextSend, sendChat } from '@/chat/client';
 import { groupLabel } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
+import { suggestionsFor } from '@/chat/suggestions';
 import { useServerAddress } from '@/chat/use-server-address';
 
 const MAX_QUESTION = 1000;
@@ -59,8 +60,9 @@ export default function ChatScreen() {
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text: body }]);
   }
 
-  async function send() {
-    const question = text.trim();
+  /** Отправить вопрос из поля ввода или готовый пример (preset). */
+  async function send(preset?: string) {
+    const question = (preset ?? text).trim();
     if (question === '' || isThinking || profile === null || !address.ok) return;
 
     const wait = secondsUntilNextSend(lastSentAt, Date.now());
@@ -72,7 +74,7 @@ export default function ChatScreen() {
 
     const history = historyForRequest(messages);
     add('user', question);
-    setText('');
+    if (preset === undefined) setText('');
     setIsThinking(true);
     setLastSentAt(Date.now());
 
@@ -105,11 +107,11 @@ export default function ChatScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
-          <View style={[styles.banner, { borderColor: theme.tint, backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="information-circle-outline" size={20} color={theme.tint} />
-            <ThemedText type="small" style={styles.flex}>
-              Предварительный ответ, не заменяет проверку инженером. Не пишите личные данные: на
-              бесплатном тарифе Google может использовать вопросы для улучшения своих сервисов.
+          {/* Компактное предупреждение в 1–2 строки. */}
+          <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name="information-circle-outline" size={16} color={theme.tint} />
+            <ThemedText type="small" themeColor="textSecondary" style={styles.bannerText} numberOfLines={2}>
+              Ответ предварительный — сверяйте с нормами. Не пишите личные данные.
             </ThemedText>
           </View>
 
@@ -120,6 +122,9 @@ export default function ChatScreen() {
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {address.message}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Настройки сервера — в Профиле, раздел «Для разработчика» внизу.
               </ThemedText>
               <PressableScale
                 accessibilityRole="button"
@@ -132,10 +137,28 @@ export default function ChatScreen() {
             </ThemedView>
           )}
 
+          {/* Примеры вопросов под группу: нажатие сразу отправляет вопрос. */}
           {hasServer && messages.length === 0 && (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              Задайте вопрос о строительных нормах РК, например: «Чем СП отличается от СН?»
-            </ThemedText>
+            <View style={styles.suggestions}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Спросите о строительных нормах РК, например:
+              </ThemedText>
+              {suggestionsFor(profile.groupId).map((q, i) => (
+                <FadeInItem key={q} index={i}>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityHint="Отправить этот вопрос"
+                    disabled={isThinking}
+                    onPress={() => send(q)}
+                    style={[styles.suggestion, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+                    <Ionicons name="sparkles-outline" size={16} color={theme.tint} />
+                    <ThemedText type="small" style={styles.flex}>
+                      {q}
+                    </ThemedText>
+                  </PressableScale>
+                </FadeInItem>
+              ))}
+            </View>
           )}
 
           {messages.length > 0 && (
@@ -191,7 +214,7 @@ export default function ChatScreen() {
             accessibilityRole="button"
             accessibilityLabel="Отправить"
             disabled={!canSend}
-            onPress={send}
+            onPress={() => send()}
             hitSlop={6}>
             <Ionicons
               name="arrow-up-circle"
@@ -239,10 +262,23 @@ const styles = StyleSheet.create({
   list: { padding: Spacing.three, gap: Spacing.two },
   banner: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  bannerText: { flexShrink: 1, fontSize: 13, lineHeight: 17 },
+  suggestions: { gap: Spacing.two, marginTop: Spacing.two },
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: Spacing.three - 2,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   setup: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   setupButton: {

@@ -8,6 +8,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
+import { haptic } from '@/hooks/haptics';
 import { PinPad } from '@/components/pin-pad';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -21,6 +22,7 @@ export function LockScreen() {
 
   async function handleComplete(pin: string) {
     const ok = await unlock(pin);
+    if (!ok) haptic.error();
     setMessage(ok ? null : 'Неверный код, попробуйте ещё раз');
     return ok;
   }
@@ -28,7 +30,7 @@ export function LockScreen() {
   function askReset() {
     Alert.alert(
       'Сбросить код?',
-      'Будут удалены код и все данные приложения на этом телефоне: профиль, расписание, дела, дедлайны. Отменить это нельзя.',
+      'Будут удалены код и все данные приложения на этом телефоне: профиль, расписание, дела, дедлайны, избранные нормы. Отменить это нельзя.',
       [
         { text: 'Отмена', style: 'cancel' },
         { text: 'Удалить всё', style: 'destructive', onPress: () => resetEverything() },

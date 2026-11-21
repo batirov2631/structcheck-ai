@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ProfileBadge } from '@/components/profile-badge';
 import { GlassFab } from '@/components/glass-fab';
+import { haptic } from '@/hooks/haptics';
 import { EmptyState } from '@/components/illustrations';
 import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
@@ -158,6 +159,7 @@ function TodosSection({ today }: { today: string }) {
   const list = todosForDate(todos, today);
 
   function add() {
+    if (text.trim() !== '') haptic.success();
     addTodo(text, today);
     setText('');
   }
@@ -331,7 +333,10 @@ function CheckButton({ checked, label, onPress }: { checked: boolean; label: str
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       hitSlop={10}
-      onPress={onPress}>
+      onPress={() => {
+        haptic.tick();
+        onPress();
+      }}>
       <AnimatedCheck checked={checked} checkedColor={theme.tint} uncheckedColor={theme.textSecondary} />
     </Pressable>
   );

@@ -22,9 +22,16 @@ import {
   type NormDocument,
   type NormsKind,
 } from '@/norms/catalog';
+import { onlyFavorites } from '@/norms/favorites';
+import { useFavorites } from '@/norms/favorites-context';
+import { haptic } from '@/hooks/haptics';
 import { normCodesForGroup } from '@/profile/groups';
 import { groupName } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
+
+function countIn(groups: DocGroup[]): number {
+  return groups.reduce((n, g) => n + g.documents.length, 0);
+}
 
 /** Если групп немного, они раскрыты сразу; если много — свёрнуты до нажатия. */
 const OPEN_BY_DEFAULT_MAX_GROUPS = 3;
@@ -33,7 +40,9 @@ export default function NormsScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const [kind, setKind] = useState<NormsKind>('norms');
-  const [onlyMine, setOnlyMine] = useState(true);
+  // Фильтр: моя группа + общие / все специальности / только избранные.
+  const [filter, setFilter] = useState<'mine' | 'all' | 'fav'>('mine');
+  const { favorites, isFavorite } = useFavorites();
   const [query, setQuery] = useState('');
   // Ручное раскрытие/сворачивание групп: ключ «вид:группа» → раскрыта ли.
   const [openState, setOpenState] = useState<Record<string, boolean>>({});
@@ -42,9 +51,17 @@ export default function NormsScreen() {
 
   const myGroupName = groupName(profile);
   const myCodes = normCodesForGroup(profile.groupId);
+  const onlyMine = filter === 'mine';
   const codes = onlyMine ? myCodes : null;
-  const groups = filterAndGroup(CATALOG, { kind, codes, query });
-  const counts = countByKind(CATALOG, { codes, query });
+  const allGroups = filterAndGroup(CATALOG, { kind, codes, query });
+  const groups = filter === 'fav' ? onlyFavorites(allGroups, favorites) : allGroups;
+  const counts =
+    filter === 'fav'
+      ? {
+          norms: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'norms', codes, query }), favorites)),
+          gost: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'gost', codes, query }), favorites)),
+        }
+      : countByKind(CATALOG, { codes, query });
   // Своих документов у группы пока нет (ТПГС, Кад, «Другое»…) — видны только общие (all).
   const noOwnNorms = !hasOwnDocuments(CATALOG, myCodes);
   const isSearching = query.trim() !== '';
@@ -56,7 +73,8 @@ export default function NormsScreen() {
   }));
   const filterOptions = [
     { value: 'mine' as const, label: `${myGroupName} + общие` },
-    { value: 'all' as const, label: 'Все специальности' },
+    { value: 'all' as const, label: 'Все' },
+    { value: 'fav' as const, label: `★ Избранные${favorites.length ? ` · ${favorites.length}` : ''}` },
   ];
 
   const keyOf = (g: DocGroup) => `${kind}:${g.id}`;
@@ -129,11 +147,7 @@ export default function NormsScreen() {
           )}
         </View>
 
-        <ChoiceChips
-          options={filterOptions}
-          value={onlyMine ? 'mine' : 'all'}
-          onChange={(v) => setOnlyMine(v === 'mine')}
-        />
+        <ChoiceChips options={filterOptions} value={filter} onChange={(v) => { haptic.tick(); setFilter(v); }} />
 
         {onlyMine && noOwnNorms && (
           <ThemedView type="backgroundElement" style={styles.notice}>
@@ -162,15 +176,17 @@ export default function NormsScreen() {
           <ThemedView type="backgroundElement" style={styles.empty}>
             <EmptyState
               art="search"
-              title="Ничего не найдено"
+              title={filter === 'fav' && !isSearching ? 'В избранном пусто' : 'Ничего не найдено'}
               text={
                 isSearching
                   ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
-                  : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`
+                  : filter === 'fav'
+                    ? 'Откройте документ и нажмите звёздочку ☆ в шапке — он появится здесь.'
+                    : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`
               }
             />
             {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
-            {onlyMine && <EmptyAction label="Показать все специальности" onPress={() => setOnlyMine(false)} />}
+            {filter !== 'all' && <EmptyAction label="Показать все документы" onPress={() => setFilter('all')} />}
           </ThemedView>
         )}
 
@@ -182,8 +198,7 @@ export default function NormsScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
                 accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
-                onPress={() => toggleGroup(g)}
->
+                onPress={() => toggleGroup(g)}>
                 <ThemedView type="backgroundSelected" style={styles.groupHeader}>
                   <Ionicons
                     name={open ? 'chevron-down' : 'chevron-forward'}
@@ -198,7 +213,12 @@ export default function NormsScreen() {
                   </ThemedText>
                 </ThemedView>
               </PressableScale>
-              {open && g.documents.map((d, i) => (<FadeInItem key={d.id} index={i}><DocumentRow doc={d} /></FadeInItem>))}
+              {open &&
+                g.documents.map((d, i) => (
+                  <FadeInItem key={d.id} index={i}>
+                    <DocumentRow doc={d} favorite={isFavorite(d.id)} />
+                  </FadeInItem>
+                ))}
             </View>
           );
         })}
@@ -227,16 +247,21 @@ function EmptyAction({ label, onPress }: { label: string; onPress: () => void })
   );
 }
 
-function DocumentRow({ doc }: { doc: NormDocument }) {
+function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }) {
   const theme = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}
->
+      accessibilityLabel={`${doc.number}${favorite ? ', в избранном' : ''}`}
+      onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}>
       <ThemedView type="backgroundElement" style={styles.doc}>
         <View style={styles.flex}>
-          <ThemedText type="smallBold">{doc.number}</ThemedText>
+          <View style={styles.numberRow}>
+            {favorite && <Ionicons name="star" size={14} color={theme.accent} />}
+            <ThemedText type="smallBold" style={styles.flexShrink}>
+              {doc.number}
+            </ThemedText>
+          </View>
           <ThemedText type="small" themeColor="textSecondary">
             {doc.title}
           </ThemedText>
@@ -252,6 +277,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, gap: 4 },
+  flexShrink: { flexShrink: 1 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   draftingCard: {
     flexDirection: 'row',
     alignItems: 'center',

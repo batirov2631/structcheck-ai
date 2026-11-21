@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { HeaderBackButton } from '@/components/header-back-button';
+import { haptic } from '@/hooks/haptics';
 import { PinPad } from '@/components/pin-pad';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -40,12 +41,14 @@ export default function PinSetupScreen() {
     const result = confirmPin(first, pin);
     if (!result.ok) {
       setFirst(null);
+      haptic.error();
       setMessage('Коды не совпали. Придумайте код заново');
       return false;
     }
 
     try {
       await enablePin(result.pin);
+      haptic.success();
       router.back();
       return true;
     } catch {

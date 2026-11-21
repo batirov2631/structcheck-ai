@@ -1,18 +1,24 @@
-import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SourceButton } from '@/components/source-button';
 import { StatusBadge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
+import { useTheme } from '@/hooks/use-theme';
 import { CATALOG, findDocument, sectionName, specialtiesLabel } from '@/norms/catalog';
+import { useFavorites } from '@/norms/favorites-context';
 import { formatDate, isIsoDate } from '@/schedule/dates';
 
 /** Карточка документа. */
 export default function NormDocumentScreen() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const doc = id ? findDocument(CATALOG, id) : undefined;
+  const { isFavorite, toggle } = useFavorites();
 
   if (!doc) {
     return (
@@ -24,8 +30,32 @@ export default function NormDocumentScreen() {
     );
   }
 
+  const favorite = isFavorite(doc.id);
+
   return (
     <ThemedView style={styles.container}>
+      {/* Звёздочка в шапке: добавить в «Избранное» / убрать. */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+              accessibilityState={{ selected: favorite }}
+              hitSlop={10}
+              onPress={() => {
+                haptic.tick();
+                toggle(doc.id);
+              }}>
+              <Ionicons
+                name={favorite ? 'star' : 'star-outline'}
+                size={24}
+                color={favorite ? theme.accent : theme.tint}
+              />
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <View style={styles.head}>
           <ThemedText type="smallBold" style={styles.number}>
