@@ -6,13 +6,15 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { COURSES, courseLabel, type Course } from '@/profile/profile';
-import { useProfile } from '@/profile/profile-context';
 import { getSpecialty, isSpecialtyId } from '@/profile/specialties';
+import { parseOnboardingMode, useFinishOnboarding } from '@/profile/use-finish-onboarding';
 
 /** Выбор курса — только для студента, после выбора специальности. */
 export default function CourseScreen() {
-  const { specialtyId } = useLocalSearchParams<{ specialtyId?: string }>();
-  const { setProfile } = useProfile();
+  const params = useLocalSearchParams<{ specialtyId?: string; mode?: string }>();
+  const specialtyId = params.specialtyId;
+  const mode = parseOnboardingMode(params.mode);
+  const finish = useFinishOnboarding();
   const [isSaving, setIsSaving] = useState(false);
 
   if (!isSpecialtyId(specialtyId)) return <Redirect href="/welcome" />;
@@ -20,8 +22,7 @@ export default function CourseScreen() {
   async function chooseCourse(course: Course) {
     if (isSaving || !isSpecialtyId(specialtyId)) return;
     setIsSaving(true);
-    // После сохранения навигатор сам откроет главную (см. _layout.tsx).
-    await setProfile({ role: 'student', specialtyId, course });
+    await finish({ role: 'student', specialtyId, course }, mode);
   }
 
   return (

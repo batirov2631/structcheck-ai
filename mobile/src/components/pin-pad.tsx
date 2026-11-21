@@ -1,108 +1,169 @@
 /**
- * Ввод PIN-кода: 4 точки и цифровая клавиатура.
- * Когда введены 4 цифры, вызывает onComplete и очищает поле.
+ * Ввод PIN-кода: заголовок, 4 кружка и своя цифровая клавиатура 3×4
+ * (системная клавиатура iPhone не появляется — полей ввода здесь нет).
+ *
+ * onComplete получает 4 цифры и возвращает true (код принят) или false
+ * (неверно: кружки краснеют и трясутся, поле очищается).
  */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { PIN_LENGTH } from '@/security/pin';
 
 interface PinPadProps {
   title: string;
-  /** Сообщение под заголовком, например «Неверный код». */
+  /** Подсказка или ошибка под кружками, например «Неверный код». */
   message?: string | null;
-  /** Блокировать клавиши, пока идёт проверка. */
-  disabled?: boolean;
-  onComplete: (pin: string) => void;
+  onComplete: (pin: string) => boolean | Promise<boolean>;
 }
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
+type Key = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'del' | 'empty';
 
-export function PinPad({ title, message, disabled = false, onComplete }: PinPadProps) {
+const ROWS: Key[][] = [
+  ['1', '2', '3'],
+  ['4', '5', '6'],
+  ['7', '8', '9'],
+  ['empty', '0', 'del'],
+];
+
+export function PinPad({ title, message, onComplete }: PinPadProps) {
   const theme = useTheme();
   const [digits, setDigits] = useState('');
+  const [isError, setIsError] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [shake] = useState(() => new Animated.Value(0));
 
-  function press(key: (typeof KEYS)[number]) {
-    if (disabled) return;
+  function runShake(done: () => void) {
+    const step = (toValue: number) =>
+      Animated.timing(shake, { toValue, duration: 50, useNativeDriver: true });
+    Animated.sequence([step(12), step(-12), step(9), step(-9), step(4), step(0)]).start(done);
+  }
+
+  async function press(key: Key) {
+    if (isBusy || key === 'empty') return;
+
     if (key === 'del') {
+      setIsError(false);
       setDigits((d) => d.slice(0, -1));
       return;
     }
+
+    if (digits.length >= PIN_LENGTH) return;
     const next = digits + key;
-    if (next.length < PIN_LENGTH) {
-      setDigits(next);
+    setIsError(false);
+    setDigits(next);
+    if (next.length < PIN_LENGTH) return;
+
+    setIsBusy(true);
+    const ok = await onComplete(next);
+    if (ok) {
+      setDigits('');
+      setIsBusy(false);
       return;
     }
-    setDigits('');
-    onComplete(next);
+    setIsError(true);
+    runShake(() => {
+      setDigits('');
+      setIsBusy(false);
+    });
   }
+
+  const dotColor = isError ? theme.danger : theme.text;
 
   return (
     <View style={styles.container}>
-      <ThemedText type="smallBold" style={styles.title}>
-        {title}
-      </ThemedText>
+      <ThemedText style={styles.title}>{title}</ThemedText>
 
-      <View style={styles.dots} accessibilityLabel={`Введено цифр: ${digits.length} из ${PIN_LENGTH}`}>
+      <Animated.View
+        style={[styles.dots, { transform: [{ translateX: shake }] }]}
+        accessibilityLabel={`Введено цифр: ${digits.length} из ${PIN_LENGTH}`}>
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <View
             key={i}
             style={[
               styles.dot,
-              { borderColor: theme.text },
-              i < digits.length && { backgroundColor: theme.text },
+              { borderColor: dotColor },
+              i < digits.length && { backgroundColor: dotColor },
             ]}
           />
         ))}
-      </View>
+      </Animated.View>
 
-      <ThemedText type="small" themeColor="textSecondary" style={styles.message}>
+      <ThemedText
+        type="small"
+        style={[styles.message, { color: isError ? theme.danger : theme.textSecondary }]}>
         {message ?? ' '}
       </ThemedText>
 
-      <View style={styles.keys}>
-        {KEYS.map((key, i) =>
-          key === '' ? (
-            <View key={i} style={styles.key} />
-          ) : (
-            <Pressable
-              key={i}
-              accessibilityRole="button"
-              accessibilityLabel={key === 'del' ? 'Стереть' : key}
-              disabled={disabled}
-              onPress={() => press(key)}
-              style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type={key === 'del' ? 'background' : 'backgroundElement'} style={styles.key}>
-                <ThemedText style={styles.keyText}>{key === 'del' ? '⌫' : key}</ThemedText>
-              </ThemedView>
-            </Pressable>
-          ),
-        )}
+      <View style={styles.keypad}>
+        {ROWS.map((row, r) => (
+          <View key={r} style={styles.row}>
+            {row.map((key) => (
+              <PadKey key={key} keyName={key} onPress={() => press(key)} />
+            ))}
+          </View>
+        ))}
       </View>
     </View>
   );
 }
 
-const KEY_SIZE = 72;
+function PadKey({ keyName, onPress }: { keyName: Key; onPress: () => void }) {
+  const theme = useTheme();
+
+  if (keyName === 'empty') return <View style={styles.key} />;
+
+  if (keyName === 'del') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Стереть"
+        onPress={onPress}
+        style={({ pressed }) => [styles.key, pressed && styles.pressedIcon]}>
+        <Ionicons name="backspace-outline" size={30} color={theme.text} />
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={keyName}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.key,
+        { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
+      ]}>
+      <ThemedText style={styles.keyText}>{keyName}</ThemedText>
+    </Pressable>
+  );
+}
+
+const KEY_SIZE = 76;
+const KEY_GAP = 24;
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', gap: Spacing.three },
-  title: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
-  dots: { flexDirection: 'row', gap: Spacing.three },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
-  message: { textAlign: 'center', minHeight: 20 },
-  keys: {
-    width: KEY_SIZE * 3 + Spacing.four * 2,
+  container: { alignItems: 'center' },
+  title: { fontSize: 20, lineHeight: 28, fontWeight: 600, textAlign: 'center' },
+  dots: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.four,
-    rowGap: Spacing.three,
+    marginTop: Spacing.four,
   },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
+  message: {
+    textAlign: 'center',
+    minHeight: 40,
+    marginTop: Spacing.three,
+    marginBottom: Spacing.three,
+  },
+  keypad: { gap: Spacing.three + 2 },
+  row: { flexDirection: 'row', gap: KEY_GAP },
   key: {
     width: KEY_SIZE,
     height: KEY_SIZE,
@@ -110,6 +171,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyText: { fontSize: 28, lineHeight: 34 },
-  pressed: { opacity: 0.5 },
+  keyText: { fontSize: 32, lineHeight: 38, fontWeight: 400 },
+  pressedIcon: { opacity: 0.4 },
 });

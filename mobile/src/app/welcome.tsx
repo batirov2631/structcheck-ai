@@ -1,11 +1,13 @@
-import { router } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { withBackButton } from '@/components/header-back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { ROLE_LABELS, type Role } from '@/profile/profile';
+import { parseOnboardingMode } from '@/profile/use-finish-onboarding';
 
 const ROLE_HINTS: Record<Role, string> = {
   student: 'Учусь в вузе или колледже',
@@ -15,14 +17,19 @@ const ROLE_HINTS: Record<Role, string> = {
 const ROLES: Role[] = ['student', 'specialist'];
 
 export default function WelcomeScreen() {
+  const mode = parseOnboardingMode(useLocalSearchParams<{ mode?: string }>().mode);
+  const isEdit = mode === 'edit';
+
   function chooseRole(role: Role) {
-    router.push({ pathname: '/specialty', params: { role } });
+    router.push({ pathname: '/specialty', params: { role, mode } });
   }
 
   return (
     <ThemedView style={styles.container}>
+      {/* При первом входе идти назад некуда — шапки нет. При смене роли — шапка со стрелкой. */}
+      {isEdit && <Stack.Screen options={{ headerShown: true, title: 'Смена роли', ...withBackButton }} />}
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="subtitle">StructCheck AI</ThemedText>
+        {!isEdit && <ThemedText type="subtitle">StructCheck AI</ThemedText>}
         <ThemedText themeColor="textSecondary" style={styles.question}>
           Кто вы?
         </ThemedText>

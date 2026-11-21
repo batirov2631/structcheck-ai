@@ -1,9 +1,10 @@
 /**
  * Экран ввода кода при запуске. Показывается вместо всего приложения, пока код не введён.
+ * Кнопки «Назад» здесь нет: уйти можно только введя код или сбросив его.
  */
 
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PinPad } from '@/components/pin-pad';
@@ -16,13 +17,11 @@ import { usePin } from './pin-context';
 export function LockScreen() {
   const { unlock, resetEverything } = usePin();
   const [message, setMessage] = useState<string | null>(null);
-  const [isChecking, setIsChecking] = useState(false);
 
   async function handleComplete(pin: string) {
-    setIsChecking(true);
     const ok = await unlock(pin);
-    setIsChecking(false);
-    if (!ok) setMessage('Неверный код, попробуйте ещё раз');
+    setMessage(ok ? null : 'Неверный код, попробуйте ещё раз');
+    return ok;
   }
 
   function askReset() {
@@ -39,16 +38,13 @@ export function LockScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="subtitle" style={styles.appName}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.appName}>
           StructCheck AI
         </ThemedText>
 
-        <PinPad
-          title="Введите код"
-          message={message}
-          disabled={isChecking}
-          onComplete={handleComplete}
-        />
+        <View style={styles.center}>
+          <PinPad title="Введите код" message={message} onComplete={handleComplete} />
+        </View>
 
         <Pressable accessibilityRole="button" onPress={askReset} style={styles.forgot}>
           <ThemedText type="linkPrimary">Забыли код? Сбросить</ThemedText>
@@ -60,13 +56,8 @@ export function LockScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safeArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.four,
-    paddingHorizontal: Spacing.four,
-  },
-  appName: { textAlign: 'center' },
-  forgot: { padding: Spacing.two },
+  safeArea: { flex: 1, alignItems: 'center', paddingHorizontal: Spacing.four },
+  appName: { marginTop: Spacing.three, textAlign: 'center' },
+  center: { flex: 1, justifyContent: 'center' },
+  forgot: { padding: Spacing.three },
 });

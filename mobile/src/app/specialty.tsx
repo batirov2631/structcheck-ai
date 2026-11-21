@@ -6,12 +6,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { isRole, ROLE_LABELS } from '@/profile/profile';
-import { useProfile } from '@/profile/profile-context';
 import { SPECIALTIES, type SpecialtyId } from '@/profile/specialties';
+import { parseOnboardingMode, useFinishOnboarding } from '@/profile/use-finish-onboarding';
 
 export default function SpecialtyScreen() {
-  const { role } = useLocalSearchParams<{ role?: string }>();
-  const { setProfile } = useProfile();
+  const params = useLocalSearchParams<{ role?: string; mode?: string }>();
+  const role = params.role;
+  const mode = parseOnboardingMode(params.mode);
+  const finish = useFinishOnboarding();
   const [isSaving, setIsSaving] = useState(false);
 
   // Сюда попадают только с экрана выбора роли. Если роли нет — возвращаемся туда.
@@ -22,13 +24,13 @@ export default function SpecialtyScreen() {
 
     // Студенту дальше нужно выбрать курс.
     if (role === 'student') {
-      router.push({ pathname: '/course', params: { specialtyId } });
+      router.push({ pathname: '/course', params: { specialtyId, mode } });
       return;
     }
 
-    // Специалист: профиль готов. После сохранения навигатор сам откроет главную.
+    // Специалист: профиль готов.
     setIsSaving(true);
-    await setProfile({ role: 'specialist', specialtyId });
+    await finish({ role: 'specialist', specialtyId }, mode);
   }
 
   return (

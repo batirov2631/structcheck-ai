@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { withBackButton } from '@/components/header-back-button';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LockScreen } from '@/security/lock-screen';
 import { PinProvider, usePin } from '@/security/pin-context';
@@ -39,20 +40,21 @@ function RootNavigator() {
 
   const hasProfile = profile !== null;
 
-  // Stack.Protected сам переключает экраны: нет профиля — открыт выбор роли,
-  // профиль выбран — открыта главная, и «назад» к выбору роли не ведёт.
+  // Главная, профиль и настройка кода доступны только с профилем; без профиля
+  // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
+  // открывает «Изменить роль» из профиля.
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Назад' }}>
+    <Stack>
       <Stack.Protected guard={hasProfile}>
         <Stack.Screen name="index" options={{ title: 'StructCheck AI' }} />
-        <Stack.Screen name="profile" options={{ title: 'Профиль' }} />
+        <Stack.Screen name="profile" options={{ title: 'Профиль', ...withBackButton }} />
+        {/* Кнопку «Назад» экран настройки кода рисует сам: на шаге 2 она ведёт к шагу 1. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа' }} />
       </Stack.Protected>
-      <Stack.Protected guard={!hasProfile}>
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="specialty" options={{ title: 'Специальность' }} />
-        <Stack.Screen name="course" options={{ title: 'Курс' }} />
-      </Stack.Protected>
+      {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
+      <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      <Stack.Screen name="specialty" options={{ title: 'Специальность', ...withBackButton }} />
+      <Stack.Screen name="course" options={{ title: 'Курс', ...withBackButton }} />
     </Stack>
   );
 }

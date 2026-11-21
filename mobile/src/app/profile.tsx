@@ -10,7 +10,7 @@ import { getSpecialty } from '@/profile/specialties';
 import { usePin } from '@/security/pin-context';
 
 export default function ProfileScreen() {
-  const { profile, resetProfile } = useProfile();
+  const { profile } = useProfile();
   const { hasPin, disablePin } = usePin();
 
   if (profile === null) return null;
@@ -38,7 +38,7 @@ export default function ProfileScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={resetProfile}
+          onPress={() => router.push({ pathname: '/welcome', params: { mode: 'edit' } })}
           style={({ pressed }) => pressed && styles.pressed}>
           <ThemedView type="backgroundElement" style={styles.card}>
             <ThemedText type="smallBold">Изменить роль и специальность</ThemedText>
