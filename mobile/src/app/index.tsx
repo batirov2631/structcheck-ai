@@ -1,15 +1,15 @@
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { ROLE_LABELS } from '@/profile/profile';
+import { profileSummary } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
-import { getSpecialty } from '@/profile/specialties';
 
-/** Временная главная: показывает выбранный профиль. Настоящая главная будет позже. */
+/** Временная главная: показывает выбранный профиль. На этапе 2 появятся вкладки. */
 export default function HomeScreen() {
-  const { profile, resetProfile } = useProfile();
+  const { profile } = useProfile();
 
   // Без профиля навигатор сюда не пускает; проверка нужна для TypeScript.
   if (profile === null) return null;
@@ -19,16 +19,16 @@ export default function HomeScreen() {
       {/* automatic: iOS сама отступает под полупрозрачную шапку и safe area */}
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ThemedText themeColor="textSecondary">Вы вошли как</ThemedText>
-        <ThemedText type="subtitle">
-          {ROLE_LABELS[profile.role]} · {getSpecialty(profile.specialtyId).shortName}
+        <ThemedText type="smallBold" style={styles.summary}>
+          {profileSummary(profile)}
         </ThemedText>
 
         <Pressable
           accessibilityRole="button"
-          onPress={resetProfile}
+          onPress={() => router.push('/profile')}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <ThemedView type="backgroundElement" style={styles.buttonInner}>
-            <ThemedText type="smallBold">Сменить роль</ThemedText>
+            <ThemedText type="smallBold">Профиль</ThemedText>
           </ThemedView>
         </Pressable>
       </ScrollView>
@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.two,
   },
+  summary: { fontSize: 24, lineHeight: 32 },
   button: { marginTop: Spacing.four, alignSelf: 'flex-start' },
   buttonInner: {
     paddingVertical: Spacing.three,

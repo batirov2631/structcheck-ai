@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
@@ -18,10 +18,17 @@ export default function SpecialtyScreen() {
   if (!isRole(role)) return <Redirect href="/welcome" />;
 
   async function chooseSpecialty(specialtyId: SpecialtyId) {
-    if (isSaving || !isRole(role)) return;
+    if (isSaving) return;
+
+    // Студенту дальше нужно выбрать курс.
+    if (role === 'student') {
+      router.push({ pathname: '/course', params: { specialtyId } });
+      return;
+    }
+
+    // Специалист: профиль готов. После сохранения навигатор сам откроет главную.
     setIsSaving(true);
-    // После сохранения навигатор сам откроет главную (см. _layout.tsx).
-    await setProfile({ role, specialtyId });
+    await setProfile({ role: 'specialist', specialtyId });
   }
 
   return (

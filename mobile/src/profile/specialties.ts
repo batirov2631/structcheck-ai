@@ -5,7 +5,8 @@
  *   { id: 'rpzs', shortName: 'РПЗС', fullName: 'Полное название как в КазГАСА' },
  * Оно появится на экране выбора под сокращением.
  *
- * Поле id не меняйте: по нему выбор хранится на телефоне.
+ * Поле id не меняйте: по нему выбор хранится на телефоне, и он совпадает
+ * с кодами специальностей в norms-catalog.json (meta.specialtyCodes).
  */
 
 export interface Specialty {
@@ -21,9 +22,9 @@ export const SPECIALTIES = [
   { id: 'tgv', shortName: 'ТГВ', fullName: null },
   { id: 'tpgs', shortName: 'ТПГС', fullName: null },
   { id: 'rpzs', shortName: 'РПЗС', fullName: null },
-  { id: 'architecture', shortName: 'Архитектура', fullName: null },
+  { id: 'arch', shortName: 'Архитектура', fullName: null },
   { id: 'design', shortName: 'Дизайн', fullName: null },
-  { id: 'geodesy', shortName: 'Геодезия', fullName: null },
+  { id: 'geo', shortName: 'Геодезия', fullName: null },
   { id: 'other', shortName: 'Другое', fullName: null },
 ] as const satisfies readonly Specialty[];
 
