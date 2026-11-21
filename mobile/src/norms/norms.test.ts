@@ -9,6 +9,7 @@ import {
   isGost,
   matchesQuery,
   matchesSpecialty,
+  siteName,
   specialtiesLabel,
   statusLabel,
   toOpenableUrl,
@@ -133,6 +134,12 @@ describe('ссылки для браузера', () => {
     expect(browserUrl('https://a.kz/my file.pdf')).toBe('https://a.kz/my%20file.pdf');
     const encoded = 'https://kbexpert.kz/%D0%93%D0%9E%D0%A1%D0%A2.pdf';
     expect(browserUrl(encoded)).toBe(encoded);
+  });
+
+  it('название сайта для кнопки', () => {
+    expect(siteName('https://www.gov.kz/uploads/2020/x.doc')).toBe('gov.kz');
+    expect(siteName('https://ru.wikisource.org/wiki/ГОСТ')).toBe('ru.wikisource.org');
+    expect(siteName('https://prg.kz/document?doc_id=1')).toBe('prg.kz');
   });
 
   it.each([

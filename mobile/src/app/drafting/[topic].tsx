@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DisclaimerBanner } from '@/components/disclaimer-banner';
+import { SourceButton } from '@/components/source-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -17,7 +18,6 @@ import {
   toggleChecked,
   type DraftingTopic,
 } from '@/norms/drafting';
-import { openLink } from '@/norms/open-link';
 
 const CHECKLIST_KEY = 'structcheck.drafting-checklist';
 
@@ -53,7 +53,7 @@ export default function DraftingTopicScreen() {
         {topic.forms && <Forms forms={topic.forms} />}
         {topic.fields && <Fields fields={topic.fields} />}
         {topic.check && <Checklist items={topic.check} />}
-        {topic.sources && <Sources sources={topic.sources} />}
+        {topic.sources && <Sources sources={topic.sources} topicTitle={topic.title} />}
       </ScrollView>
     </ThemedView>
   );
@@ -215,24 +215,23 @@ function Checklist({ items }: { items: string[] }) {
   );
 }
 
-/** 'https://ru.wikisource.org/wiki/...' → 'ru.wikisource.org'. */
-function hostOf(url: string): string {
-  return /^https?:\/\/([^/?#]+)/.exec(url)?.[1] ?? url;
-}
-
-function Sources({ sources }: { sources: string[] }) {
-  const theme = useTheme();
+function Sources({ sources, topicTitle }: { sources: string[]; topicTitle: string }) {
   return (
     <View style={styles.block}>
-      <ThemedText type="small" themeColor="textSecondary">
-        Источники (нужен интернет):
+      <ThemedText type="smallBold" style={styles.blockTitle}>
+        {sources.length === 1 ? 'Источник' : 'Источники'}
       </ThemedText>
-      {sources.map((s) => (
-        <Pressable key={s} accessibilityRole="link" onPress={() => openLink(s)} hitSlop={6}>
-          <ThemedText type="small" style={{ color: theme.tint }}>
-            {hostOf(s)}
-          </ThemedText>
-        </Pressable>
+      <ThemedText type="small" themeColor="textSecondary">
+        Нужен интернет.
+      </ThemedText>
+      {sources.map((s, i) => (
+        <SourceButton
+          key={s}
+          url={s}
+          label={sources.length === 1 ? 'Открыть источник' : `Открыть источник ${i + 1}`}
+          title={topicTitle}
+          fileId={`drafting-${i + 1}`}
+        />
       ))}
     </View>
   );

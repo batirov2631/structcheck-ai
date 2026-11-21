@@ -1,23 +1,18 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { SourceButton } from '@/components/source-button';
 import { StatusBadge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { CATALOG, findDocument, sectionName, specialtiesLabel } from '@/norms/catalog';
-import { openLink } from '@/norms/open-link';
 import { formatDate, isIsoDate } from '@/schedule/dates';
 
 /** Карточка документа. */
 export default function NormDocumentScreen() {
-  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const doc = id ? findDocument(CATALOG, id) : undefined;
-  const [isOpening, setIsOpening] = useState(false);
 
   if (!doc) {
     return (
@@ -60,35 +55,10 @@ export default function NormDocumentScreen() {
           </ThemedView>
         )}
 
-        <Pressable
-          accessibilityRole="link"
-          accessibilityState={{ busy: isOpening }}
-          disabled={isOpening}
-          onPress={async () => {
-            setIsOpening(true);
-            try {
-              await openLink(doc.source, { title: doc.number, fileId: doc.id });
-            } finally {
-              setIsOpening(false);
-            }
-          }}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.tint },
-            (pressed || isOpening) && styles.pressed,
-          ]}>
-          {isOpening ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Ionicons name="open-outline" size={20} color="#ffffff" />
-          )}
-          <ThemedText type="smallBold" style={styles.buttonText}>
-            {isOpening ? 'Открываю…' : 'Открыть источник'}
-          </ThemedText>
-        </Pressable>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.url} selectable>
-          {doc.source}
+        <ThemedText type="smallBold" style={styles.sourceTitle}>
+          Источник
         </ThemedText>
+        <SourceButton url={doc.source} variant="primary" title={doc.number} fileId={doc.id} />
         <ThemedText type="small" themeColor="textSecondary">
           Нужен интернет. Файлы Word и «скачиваемые» PDF откроются в просмотрщике iPhone. Перед
           использованием сверьте редакцию в официальном каталоге (ksm.kz).
@@ -120,15 +90,5 @@ const styles = StyleSheet.create({
   card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   row: { gap: 2 },
   rowValue: { fontWeight: 600 },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-    borderRadius: 12,
-  },
-  buttonText: { color: '#ffffff', fontSize: 16 },
-  url: { fontSize: 12 },
-  pressed: { opacity: 0.6 },
+  sourceTitle: { fontSize: 16, marginTop: Spacing.two },
 });

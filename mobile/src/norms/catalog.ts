@@ -181,6 +181,12 @@ export function toOpenableUrl(url: string): string | null {
   return encoded;
 }
 
+/** Название сайта для подписи на кнопке: 'https://www.gov.kz/uploads/…' → 'gov.kz'. */
+export function siteName(url: string): string {
+  const host = /^https?:\/\/([^/?#]+)/i.exec(url.trim())?.[1];
+  return host ? host.replace(/^www\./i, '') : url;
+}
+
 export function findDocument(catalog: NormsCatalog, id: string): NormDocument | undefined {
   return catalog.documents.find((d) => d.id === id);
 }
