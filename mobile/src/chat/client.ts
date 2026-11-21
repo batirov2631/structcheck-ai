@@ -25,9 +25,9 @@ export function normalizeServerUrl(input: string): UrlCheck {
 }
 
 export const UNREACHABLE_MESSAGE =
-  'Сервер не отвечает. Проверьте: ноутбук включён; в папке server запущено npm start; ' +
-  'телефон и ноутбук в одной сети (Wi-Fi или раздача с iPhone); адрес в Профиле совпадает с тем, ' +
-  'что напечатал сервер.';
+  'Сервер ИИ не отвечает. Проверьте: ноутбук включён; запущено npm run dev (в окне есть строки ' +
+  '[server]); телефон и ноутбук в одной сети (Wi-Fi или раздача с iPhone); Windows разрешила ' +
+  'Node.js доступ в частной сети. Если адрес вписан вручную — он совпадает с тем, что напечатал сервер.';
 
 export interface ChatTurn {
   role: 'user' | 'assistant';

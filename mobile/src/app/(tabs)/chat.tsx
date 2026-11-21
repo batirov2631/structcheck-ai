@@ -20,7 +20,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { historyForRequest, secondsUntilNextSend, sendChat } from '@/chat/client';
 import { groupLabel } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
-import { useSettings } from '@/settings/settings-context';
+import { useServerAddress } from '@/chat/use-server-address';
 
 const MAX_QUESTION = 1000;
 
@@ -38,7 +38,7 @@ export default function ChatScreen() {
   const theme = useTheme();
   const headerHeight = useHeaderHeight();
   const { profile } = useProfile();
-  const { settings } = useSettings();
+  const address = useServerAddress();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
@@ -47,7 +47,7 @@ export default function ChatScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   if (profile === null) return null;
-  const hasServer = settings.serverUrl !== '';
+  const hasServer = address.ok;
 
   function add(role: Message['role'], body: string) {
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text: body }]);
@@ -55,7 +55,7 @@ export default function ChatScreen() {
 
   async function send() {
     const question = text.trim();
-    if (question === '' || isThinking || profile === null) return;
+    if (question === '' || isThinking || profile === null || !address.ok) return;
 
     const wait = secondsUntilNextSend(lastSentAt, Date.now());
     if (wait > 0) {
@@ -70,7 +70,7 @@ export default function ChatScreen() {
     setIsThinking(true);
     setLastSentAt(Date.now());
 
-    const result = await sendChat(settings.serverUrl, {
+    const result = await sendChat(address.url, {
       question,
       role: profile.role,
       group: groupLabel(profile.groupId),
@@ -104,11 +104,13 @@ export default function ChatScreen() {
             </ThemedText>
           </View>
 
-          {!hasServer && (
+          {!address.ok && (
             <ThemedView type="backgroundElement" style={styles.setup}>
-              <ThemedText type="smallBold">Сервер ИИ-чата не указан</ThemedText>
+              <ThemedText type="smallBold">
+                {address.reason === 'tunnel' ? 'Автоадрес не работает с --tunnel' : 'Адрес сервера ИИ не найден'}
+              </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                Запустите сервер на ноутбуке (в папке server: npm start) и впишите его адрес в Профиле.
+                {address.message}
               </ThemedText>
               <Pressable
                 accessibilityRole="button"

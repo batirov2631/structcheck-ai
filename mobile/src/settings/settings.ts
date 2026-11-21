@@ -20,7 +20,9 @@ export interface Settings {
   /** «Не совпадает? Поменять чётность» — чётные и нечётные недели меняются местами. */
   paritySwapped: boolean;
   theme: ThemePreference;
-  /** Адрес локального сервера ИИ-чата, например 'http://192.168.1.34:8787'. Пусто — не задан. */
+  /** «Авто» — адрес сервера ИИ по адресу Expo; «Вручную» — serverUrl. */
+  serverMode: 'auto' | 'manual';
+  /** Адрес сервера ИИ-чата для режима «Вручную», например 'http://192.168.1.34:8787'. */
   serverUrl: string;
 }
 
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   semesterStart: '2026-08-31',
   paritySwapped: false,
   theme: 'system',
+  serverMode: 'auto',
   serverUrl: '',
 };
 
@@ -63,7 +66,8 @@ export function parseSettings(raw: string | null): Settings {
     paritySwapped:
       typeof data.paritySwapped === 'boolean' ? data.paritySwapped : DEFAULT_SETTINGS.paritySwapped,
     theme: isTheme(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
-    // Поля могло не быть в старых настройках — тогда пусто, остальное сохраняется.
+    // Полей могло не быть в старых настройках — тогда «Авто» и пустой адрес, остальное сохраняется.
+    serverMode: data.serverMode === 'manual' ? 'manual' : DEFAULT_SETTINGS.serverMode,
     serverUrl:
       typeof data.serverUrl === 'string' && data.serverUrl.length <= 200
         ? data.serverUrl

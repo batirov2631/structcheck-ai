@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { checkHealth, normalizeServerUrl } from '@/chat/client';
+import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { ThemedText } from '@/components/themed-text';
@@ -127,25 +128,47 @@ export default function ProfileScreen() {
   );
 }
 
-/** Адрес локального сервера ИИ-чата и проверка связи. */
+const SERVER_MODE_OPTIONS = [
+  { value: 'auto' as const, label: 'Авто' },
+  { value: 'manual' as const, label: 'Вручную' },
+];
+
+/** Адрес локального сервера ИИ-чата: «Авто» (по адресу Expo) или «Вручную», и проверка связи. */
 function ServerCard() {
   const theme = useTheme();
   const { settings, updateSettings } = useSettings();
+  const address = useServerAddress();
   const [draft, setDraft] = useState(settings.serverUrl);
   const [status, setStatus] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const isAuto = settings.serverMode === 'auto';
 
-  async function saveAndCheck() {
-    const normalized = normalizeServerUrl(draft);
-    if (!normalized.ok) {
-      setStatus({ tone: 'error', text: normalized.error });
-      return;
+  function setMode(mode: 'auto' | 'manual') {
+    setStatus(null);
+    updateSettings({ serverMode: mode });
+  }
+
+  async function check() {
+    let url: string;
+    if (isAuto) {
+      if (!address.ok) {
+        setStatus({ tone: 'error', text: address.message });
+        return;
+      }
+      url = address.url;
+    } else {
+      const normalized = normalizeServerUrl(draft);
+      if (!normalized.ok) {
+        setStatus({ tone: 'error', text: normalized.error });
+        return;
+      }
+      url = normalized.url;
+      setDraft(url);
+      updateSettings({ serverUrl: url });
     }
-    setDraft(normalized.url);
-    updateSettings({ serverUrl: normalized.url });
     setIsChecking(true);
     setStatus(null);
-    const health = await checkHealth(normalized.url);
+    const health = await checkHealth(url);
     setIsChecking(false);
     if (!health.ok) setStatus({ tone: 'error', text: health.message });
     else if (!health.hasKey) {
@@ -164,26 +187,41 @@ function ServerCard() {
       <ThemedText type="smallBold" style={styles.switchLabel}>
         Сервер ИИ-чата
       </ThemedText>
-      <TextInput
-        style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
-        value={draft}
-        onChangeText={setDraft}
-        placeholder="http://192.168.1.34:8787"
-        placeholderTextColor={theme.textSecondary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        returnKeyType="done"
-        onSubmitEditing={saveAndCheck}
-      />
+      <ChoiceChips options={SERVER_MODE_OPTIONS} value={settings.serverMode} onChange={setMode} stretch />
+
+      {isAuto ? (
+        address.ok ? (
+          <ThemedText type="small">
+            Адрес найден автоматически: <ThemedText type="smallBold">{address.url}</ThemedText>
+          </ThemedText>
+        ) : (
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            {address.message}
+          </ThemedText>
+        )
+      ) : (
+        <TextInput
+          style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="http://192.168.1.34:8787"
+          placeholderTextColor={theme.textSecondary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          returnKeyType="done"
+          onSubmitEditing={check}
+        />
+      )}
+
       <Pressable
         accessibilityRole="button"
         disabled={isChecking}
-        onPress={saveAndCheck}
+        onPress={check}
         style={({ pressed }) => [styles.checkButton, { backgroundColor: theme.tint }, (pressed || isChecking) && styles.pressed]}>
         {isChecking && <ActivityIndicator color="#ffffff" />}
         <ThemedText type="smallBold" style={styles.white}>
-          {isChecking ? 'Проверяю…' : 'Сохранить и проверить связь'}
+          {isChecking ? 'Проверяю…' : isAuto ? 'Проверить связь' : 'Сохранить и проверить связь'}
         </ThemedText>
       </Pressable>
       {status && (
@@ -192,8 +230,9 @@ function ServerCard() {
         </ThemedText>
       )}
       <ThemedText type="small" themeColor="textSecondary">
-        Адрес печатает сервер при запуске (npm start в папке server). Или на ноутбуке: ipconfig →
-        «IPv4-адрес», порт 8787. Телефон и ноутбук должны быть в одной сети.
+        {isAuto
+          ? '«Авто»: IP ноутбука берётся из адреса, с которого Expo Go открыл приложение, порт 8787. Работает при запуске npm run dev без --tunnel.'
+          : 'Адрес печатает сервер при запуске (строки [server]). Или на ноутбуке: ipconfig → «IPv4-адрес», порт 8787.'}
       </ThemedText>
     </ThemedView>
   );

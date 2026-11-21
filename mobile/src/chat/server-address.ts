@@ -1,0 +1,63 @@
+/**
+ * Адрес сервера ИИ-чата.
+ *  - «Авто» (по умолчанию): IP ноутбука берём из адреса, с которого Expo Go загрузил
+ *    приложение (Constants.expoConfig.hostUri, например '172.20.10.2:8081'), порт — 8787.
+ *    Сервер ИИ и Expo запущены на одном ноутбуке (npm run dev), поэтому IP совпадает.
+ *  - «Вручную»: адрес из Профиля — запасной вариант.
+ * Чистые функции — их проверяют тесты.
+ */
+
+import { DEFAULT_PORT, normalizeServerUrl } from './client';
+
+export type ServerMode = 'auto' | 'manual';
+
+export type ServerAddress =
+  | { ok: true; url: string; source: ServerMode }
+  | { ok: false; reason: 'not-dev' | 'tunnel' | 'no-manual' | 'bad-manual'; message: string };
+
+export const NOT_DEV_MESSAGE =
+  'Автоадрес работает, только когда приложение открыто через Expo с ноутбука (npm run dev). ' +
+  'Выберите «Вручную» и впишите адрес, который напечатал сервер.';
+
+export const TUNNEL_MESSAGE =
+  'Приложение запущено через --tunnel (интернет-туннель): так телефон не видит ноутбук напрямую, ' +
+  'и автоадрес не работает. Запустите без --tunnel (телефон и ноутбук в одной сети, например ' +
+  'раздача с iPhone) или выберите «Вручную» и впишите адрес сервера.';
+
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+/** '172.20.10.2:8081' → 'http://172.20.10.2:8787'. Туннель (*.exp.direct, ngrok) — понятная ошибка. */
+export function serverUrlFromHostUri(hostUri: string | null | undefined, port = DEFAULT_PORT): ServerAddress {
+  const raw = (hostUri ?? '').trim();
+  if (raw === '') return { ok: false, reason: 'not-dev', message: NOT_DEV_MESSAGE };
+
+  const host = raw.replace(/^[a-z]+:\/\//i, '').split(/[/:?#]/)[0].toLowerCase();
+  if (/(^|\.)exp\.direct$|ngrok/.test(host)) {
+    return { ok: false, reason: 'tunnel', message: TUNNEL_MESSAGE };
+  }
+  const ip = IPV4.exec(host);
+  if (ip && ip.slice(1).every((n) => Number(n) <= 255)) {
+    return { ok: true, url: `http://${host}:${port}`, source: 'auto' };
+  }
+  if (host === 'localhost' || /^[a-z0-9-]+(\.local)?$/.test(host)) {
+    // localhost — симулятор на этом же компьютере; имя-хост в локальной сети тоже подойдёт.
+    return { ok: true, url: `http://${host}:${port}`, source: 'auto' };
+  }
+  return { ok: false, reason: 'tunnel', message: TUNNEL_MESSAGE };
+}
+
+/** Итоговый адрес по настройке: «Авто» или «Вручную». */
+export function resolveServerAddress(
+  mode: ServerMode,
+  manualUrl: string,
+  hostUri: string | null | undefined,
+): ServerAddress {
+  if (mode === 'auto') return serverUrlFromHostUri(hostUri);
+  if (manualUrl.trim() === '') {
+    return { ok: false, reason: 'no-manual', message: 'Впишите адрес сервера в Профиле (или выберите «Авто»).' };
+  }
+  const n = normalizeServerUrl(manualUrl);
+  return n.ok
+    ? { ok: true, url: n.url, source: 'manual' }
+    : { ok: false, reason: 'bad-manual', message: `Адрес в Профиле: ${n.error}` };
+}

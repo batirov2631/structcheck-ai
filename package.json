@@ -1,0 +1,10 @@
+{
+  "name": "structcheck-ai",
+  "private": true,
+  "description": "StructCheck AI: приложение (mobile/) и локальный сервер ИИ-чата (server/)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "setup": "npm --prefix mobile install && npm --prefix server install",
+    "test": "npm --prefix mobile test && npm --prefix server test"
+  }
+}
