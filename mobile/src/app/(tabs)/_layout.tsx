@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { StyleSheet, type ColorValue } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/glass-surface';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
@@ -30,6 +31,7 @@ const glassBackground = () => <GlassSurface style={StyleSheet.absoluteFill} />;
 export default function TabsLayout() {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const reducedMotion = useReducedMotion();
   const { profile } = useProfile();
   const isStudent = profile?.role === 'student';
 
@@ -57,6 +59,8 @@ export default function TabsLayout() {
           elevation: 0,
         },
         sceneStyle: { backgroundColor: 'transparent' },
+        // Короткое растворение при смене вкладки; при «Уменьшении движения» — сразу.
+        animation: reducedMotion ? 'none' : 'fade',
       }}>
       <Tabs.Screen
         name="today"

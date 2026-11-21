@@ -36,8 +36,8 @@ export default function GroupScreen() {
       <Stack.Screen options={{ title: 'Группа' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ThemedText themeColor="textSecondary">{school.name}. Выберите группу:</ThemedText>
-        {school.groups.map((g) => (
-          <ChoiceRow key={g.id} title={g.name} disabled={isSaving} onPress={() => chooseGroup(g.id)} />
+        {school.groups.map((g, i) => (
+          <ChoiceRow key={g.id} index={i} title={g.name} disabled={isSaving} onPress={() => chooseGroup(g.id)} />
         ))}
       </ScrollView>
     </ThemedView>

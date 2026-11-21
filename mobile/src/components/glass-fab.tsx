@@ -4,9 +4,10 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
+import { PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
@@ -23,18 +24,19 @@ export function GlassFab({ label, icon = 'add', onPress, accessibilityLabel }: G
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={({ pressed }) => [styles.wrap, { bottom: tabBarHeight + Spacing.three }, pressed && styles.pressed]}>
+      scaleTo={0.94}
+      style={[styles.wrap, { bottom: tabBarHeight + Spacing.three }]}>
       <GlassSurface interactive bordered style={styles.fab}>
         <Ionicons name={icon} size={22} color={theme.tint} />
         <ThemedText type="smallBold" style={[styles.label, { color: theme.tint }]}>
           {label}
         </ThemedText>
       </GlassSurface>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -57,5 +59,4 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   label: { fontSize: 16 },
-  pressed: { opacity: 0.7 },
 });

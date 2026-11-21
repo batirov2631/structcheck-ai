@@ -50,9 +50,10 @@ export default function SchoolScreen() {
           <ThemedText themeColor="textSecondary">{ROLE_LABELS[base.role]}. Выберите школу:</ThemedText>
         )}
 
-        {SCHOOLS.map((s) => (
+        {SCHOOLS.map((s, i) => (
           <ChoiceRow
             key={s.id}
+            index={i}
             title={s.name}
             subtitle={s.groups.map((g) => g.name).join(', ')}
             disabled={isSaving}
@@ -65,6 +66,7 @@ export default function SchoolScreen() {
           />
         ))}
         <ChoiceRow
+          index={SCHOOLS.length}
           title={OTHER_GROUP.name}
           subtitle="Моей школы или группы нет в списке"
           disabled={isSaving}

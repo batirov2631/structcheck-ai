@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ProfileBadge } from '@/components/profile-badge';
 import { GlassFab } from '@/components/glass-fab';
+import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -68,7 +69,9 @@ export default function TodayScreen() {
           ) : (
             <>
               {dayLessons.map((l, i) => (
-                <LessonRow key={l.id} lesson={l} status={statuses[i]} nowMin={nowMin} />
+                <FadeInItem key={l.id} index={i}>
+                  <LessonRow lesson={l} status={statuses[i]} nowMin={nowMin} />
+                </FadeInItem>
               ))}
               {statuses.every((s) => s === 'past') && (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -162,22 +165,25 @@ function TodosSection({ today }: { today: string }) {
           Пока ничего. Добавьте первое дело ниже.
         </ThemedText>
       )}
-      {list.map((t) => (
-        <ThemedView key={t.id} type="backgroundElement" style={styles.row}>
-          <CheckButton checked={t.done} label={t.title} onPress={() => toggleTodo(t.id)} />
-          <ThemedText
-            style={[styles.rowText, t.done && styles.doneText]}
-            themeColor={t.done ? 'textSecondary' : 'text'}>
-            {t.title}
-          </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Удалить: ${t.title}`}
-            hitSlop={10}
-            onPress={() => removeTodo(t.id)}>
-            <Ionicons name="trash-outline" size={20} color={theme.textSecondary} />
-          </Pressable>
-        </ThemedView>
+      {/* Выполненное дело плавно уезжает вниз, удалённое — гаснет (FadeInItem: layout/exiting). */}
+      {list.map((t, i) => (
+        <FadeInItem key={t.id} index={i}>
+          <ThemedView type="backgroundElement" style={styles.row}>
+            <CheckButton checked={t.done} label={t.title} onPress={() => toggleTodo(t.id)} />
+            <ThemedText
+              style={[styles.rowText, t.done && styles.doneText]}
+              themeColor={t.done ? 'textSecondary' : 'text'}>
+              {t.title}
+            </ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Удалить: ${t.title}`}
+              hitSlop={10}
+              onPress={() => removeTodo(t.id)}>
+              <Ionicons name="trash-outline" size={20} color={theme.textSecondary} />
+            </Pressable>
+          </ThemedView>
+        </FadeInItem>
       ))}
 
       <View style={styles.addRow}>
@@ -191,19 +197,15 @@ function TodosSection({ today }: { today: string }) {
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
         />
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           onPress={add}
           disabled={text.trim() === ''}
-          style={({ pressed }) => [
-            styles.addButton,
-            { backgroundColor: theme.primary },
-            (pressed || text.trim() === '') && styles.pressed,
-          ]}>
+          style={[styles.addButton, { backgroundColor: theme.primary }]}>
           <ThemedText type="smallBold" style={styles.addButtonText}>
             Добавить
           </ThemedText>
-        </Pressable>
+        </PressableScale>
       </View>
     </Section>
   );
@@ -238,8 +240,10 @@ function DeadlinesSection({ today }: { today: string }) {
           <ThemedText type="smallBold" style={{ color: theme.danger }}>
             Просрочено
           </ThemedText>
-          {groups.overdue.map((d) => (
-            <DeadlineRow key={d.id} deadline={d} today={today} />
+          {groups.overdue.map((d, i) => (
+            <FadeInItem key={d.id} index={i}>
+              <DeadlineRow deadline={d} today={today} />
+            </FadeInItem>
           ))}
         </>
       )}
@@ -249,8 +253,10 @@ function DeadlinesSection({ today }: { today: string }) {
           <ThemedText type="smallBold" themeColor="textSecondary">
             Ближайшие
           </ThemedText>
-          {groups.upcoming.map((d) => (
-            <DeadlineRow key={d.id} deadline={d} today={today} />
+          {groups.upcoming.map((d, i) => (
+            <FadeInItem key={d.id} index={i}>
+              <DeadlineRow deadline={d} today={today} />
+            </FadeInItem>
           ))}
         </>
       )}
@@ -262,7 +268,12 @@ function DeadlinesSection({ today }: { today: string }) {
               {showDone ? 'Скрыть сданные' : `Сдано (${groups.done.length}) — показать`}
             </ThemedText>
           </Pressable>
-          {showDone && groups.done.map((d) => <DeadlineRow key={d.id} deadline={d} today={today} />)}
+          {showDone &&
+            groups.done.map((d, i) => (
+              <FadeInItem key={d.id} index={i}>
+                <DeadlineRow deadline={d} today={today} />
+              </FadeInItem>
+            ))}
         </>
       )}
     </Section>
@@ -277,10 +288,9 @@ function DeadlineRow({ deadline, today }: { deadline: Deadline; today: string })
   const when = deadline.done ? 'сдано' : daysLeftLabel(daysLeft);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/deadline-edit', params: { id: deadline.id } })}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => router.push({ pathname: '/deadline-edit', params: { id: deadline.id } })}>
       <ThemedView type="backgroundElement" style={[styles.row, deadline.done && styles.past]}>
         <CheckButton
           checked={deadline.done}
@@ -302,7 +312,7 @@ function DeadlineRow({ deadline, today }: { deadline: Deadline; today: string })
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
       </ThemedView>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -315,11 +325,7 @@ function CheckButton({ checked, label, onPress }: { checked: boolean; label: str
       accessibilityLabel={label}
       hitSlop={10}
       onPress={onPress}>
-      <Ionicons
-        name={checked ? 'checkmark-circle' : 'ellipse-outline'}
-        size={26}
-        color={checked ? theme.tint : theme.textSecondary}
-      />
+      <AnimatedCheck checked={checked} checkedColor={theme.tint} uncheckedColor={theme.textSecondary} />
     </Pressable>
   );
 }

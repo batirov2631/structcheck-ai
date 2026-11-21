@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -54,8 +55,10 @@ function Topics({ groups }: { groups: TopicGroup[] }) {
           <ThemedText type="smallBold" themeColor="textSecondary" style={styles.topicTitle}>
             {g.topic.name}
           </ThemedText>
-          {g.calcs.map((c) => (
-            <CalcCard key={c.id} calc={c} />
+          {g.calcs.map((c, i) => (
+            <FadeInItem key={c.id} index={i}>
+              <CalcCard calc={c} />
+            </FadeInItem>
           ))}
         </View>
       ))}
@@ -66,10 +69,9 @@ function Topics({ groups }: { groups: TopicGroup[] }) {
 function CalcCard({ calc }: { calc: CalculatorDef }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/calc/[id]', params: { id: calc.id } })}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => router.push({ pathname: '/calc/[id]', params: { id: calc.id } })}>
       <ThemedView type="backgroundElement" style={styles.card}>
         <View style={styles.flex}>
           <ThemedText type="smallBold" style={styles.cardTitle}>
@@ -81,7 +83,7 @@ function CalcCard({ calc }: { calc: CalculatorDef }) {
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
       </ThemedView>
-    </Pressable>
+    </PressableScale>
   );
 }
 

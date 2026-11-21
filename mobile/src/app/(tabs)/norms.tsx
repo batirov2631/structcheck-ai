@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { StatusBadge } from '@/components/status-badge';
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -83,10 +84,10 @@ export default function NormsScreen() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
         {profile.role === 'student' && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             onPress={() => router.push('/drafting')}
-            style={({ pressed }) => pressed && styles.pressed}>
+>
             <ThemedView type="backgroundElement" style={styles.draftingCard}>
               <Ionicons name="document-text-outline" size={28} color={theme.tint} />
               <View style={styles.flex}>
@@ -99,7 +100,7 @@ export default function NormsScreen() {
               </View>
               <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
             </ThemedView>
-          </Pressable>
+          </PressableScale>
         )}
 
         <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
@@ -171,12 +172,12 @@ export default function NormsScreen() {
           const open = isOpen(g);
           return (
             <View key={g.id} style={styles.group}>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
                 accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
                 onPress={() => toggleGroup(g)}
-                style={({ pressed }) => pressed && styles.pressed}>
+>
                 <ThemedView type="backgroundSelected" style={styles.groupHeader}>
                   <Ionicons
                     name={open ? 'chevron-down' : 'chevron-forward'}
@@ -190,8 +191,8 @@ export default function NormsScreen() {
                     {g.documents.length}
                   </ThemedText>
                 </ThemedView>
-              </Pressable>
-              {open && g.documents.map((d) => <DocumentRow key={d.id} doc={d} />)}
+              </PressableScale>
+              {open && g.documents.map((d, i) => (<FadeInItem key={d.id} index={i}><DocumentRow doc={d} /></FadeInItem>))}
             </View>
           );
         })}
@@ -209,24 +210,24 @@ export default function NormsScreen() {
 function EmptyAction({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.emptyAction, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+      style={[styles.emptyAction, { backgroundColor: theme.primary }]}>
       <ThemedText type="smallBold" style={styles.emptyActionText}>
         {label}
       </ThemedText>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 function DocumentRow({ doc }: { doc: NormDocument }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}
-      style={({ pressed }) => pressed && styles.pressed}>
+>
       <ThemedView type="backgroundElement" style={styles.doc}>
         <View style={styles.flex}>
           <ThemedText type="smallBold">{doc.number}</ThemedText>
@@ -237,7 +238,7 @@ function DocumentRow({ doc }: { doc: NormDocument }) {
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
       </ThemedView>
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/app-background';
 import { withBackButton } from '@/components/header-back-button';
@@ -68,6 +69,10 @@ const glassHeader = {
 } as const;
 
 function RootNavigator() {
+  // «Уменьшение движения» в iPhone — переходы между экранами без анимации.
+  const reducedMotion = useReducedMotion();
+  const pushAnimation = reducedMotion ? ('none' as const) : ('default' as const);
+  const formAnimation = reducedMotion ? ('none' as const) : ('slide_from_bottom' as const);
   const { isLoading: isSettingsLoading } = useSettings();
   const { profile, isLoading: isProfileLoading } = useProfile();
   const { isLoading: isLessonsLoading } = useLessons();
@@ -91,16 +96,17 @@ function RootNavigator() {
   // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
   // открывает «Изменить роль» из профиля.
   return (
-    <Stack screenOptions={glassHeader}>
+    <Stack screenOptions={{ ...glassHeader, animation: pushAnimation }}>
       {/* «/» сразу перенаправляет на главную вкладку роли или на «Кто вы?». */}
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Protected guard={hasProfile}>
         {/* У вкладок своя шапка — без стрелки «Назад», это главные экраны. */}
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Кнопку «Назад» эти экраны рисуют сами: она спрашивает подтверждение. */}
-        <Stack.Screen name="pin-setup" options={{ title: 'Код для входа' }} />
-        <Stack.Screen name="lesson-edit" options={{ title: 'Пара' }} />
-        <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн' }} />
+        {/* Формы выезжают снизу — так видно, что это «создать/изменить», а не переход дальше. */}
+        <Stack.Screen name="pin-setup" options={{ title: 'Код для входа', animation: formAnimation }} />
+        <Stack.Screen name="lesson-edit" options={{ title: 'Пара', animation: formAnimation }} />
+        <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', animation: formAnimation }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
         <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', ...withBackButton }} />

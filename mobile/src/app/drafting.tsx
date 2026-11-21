@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DisclaimerBanner } from '@/components/disclaimer-banner';
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -34,31 +35,31 @@ export default function DraftingScreen() {
           {GUIDE.meta.basis}
         </ThemedText>
 
-        {GUIDE.topics.map((t) => (
-          <Pressable
-            key={t.id}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/drafting/[topic]', params: { topic: t.id } })}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <ThemedView type="backgroundElement" style={styles.row}>
-              <Ionicons
-                name={t.check ? 'checkbox-outline' : 'document-text-outline'}
-                size={24}
-                color={theme.tint}
-              />
-              <View style={styles.flex}>
-                <ThemedText type="smallBold" style={styles.rowTitle}>
-                  {t.title}
-                </ThemedText>
-                {t.standard && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t.standard}
+        {GUIDE.topics.map((t, i) => (
+          <FadeInItem key={t.id} index={i}>
+            <PressableScale
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/drafting/[topic]', params: { topic: t.id } })}>
+              <ThemedView type="backgroundElement" style={styles.row}>
+                <Ionicons
+                  name={t.check ? 'checkbox-outline' : 'document-text-outline'}
+                  size={24}
+                  color={theme.tint}
+                />
+                <View style={styles.flex}>
+                  <ThemedText type="smallBold" style={styles.rowTitle}>
+                    {t.title}
                   </ThemedText>
-                )}
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-            </ThemedView>
-          </Pressable>
+                  {t.standard && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t.standard}
+                    </ThemedText>
+                  )}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+              </ThemedView>
+            </PressableScale>
+          </FadeInItem>
         ))}
       </ScrollView>
     </ThemedView>

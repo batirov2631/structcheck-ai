@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DisclaimerBanner } from '@/components/disclaimer-banner';
+import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { SourceButton } from '@/components/source-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -179,29 +179,29 @@ function Checklist({ items }: { items: string[] }) {
         Отмечено: {doneCount} из {items.length}
         {doneCount === items.length ? ' — лист готов к сдаче' : ''}
       </ThemedText>
-      {items.map((item) => {
+      {items.map((item, i) => {
         const isChecked = checked.includes(item);
         return (
-          <Pressable
-            key={item}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: isChecked }}
-            onPress={() => save(toggleChecked(checked, item))}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <ThemedView type="backgroundElement" style={styles.checkRow}>
-              <Ionicons
-                name={isChecked ? 'checkmark-circle' : 'ellipse-outline'}
-                size={26}
-                color={isChecked ? theme.tint : theme.textSecondary}
-              />
-              <ThemedText
-                type="small"
-                themeColor={isChecked ? 'textSecondary' : 'text'}
-                style={styles.flex}>
-                {item}
-              </ThemedText>
-            </ThemedView>
-          </Pressable>
+          <FadeInItem key={item} index={i}>
+            <PressableScale
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isChecked }}
+              onPress={() => save(toggleChecked(checked, item))}>
+              <ThemedView type="backgroundElement" style={styles.checkRow}>
+                <AnimatedCheck
+                  checked={isChecked}
+                  checkedColor={theme.tint}
+                  uncheckedColor={theme.textSecondary}
+                />
+                <ThemedText
+                  type="small"
+                  themeColor={isChecked ? 'textSecondary' : 'text'}
+                  style={styles.flex}>
+                  {item}
+                </ThemedText>
+              </ThemedView>
+            </PressableScale>
+          </FadeInItem>
         );
       })}
       {doneCount > 0 && (

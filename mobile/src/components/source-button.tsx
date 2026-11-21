@@ -8,8 +8,9 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,18 +46,17 @@ export function SourceButton({
   }
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="link"
       accessibilityLabel={`${label}: ${siteName(url)}`}
       accessibilityState={{ busy: isOpening }}
       disabled={isOpening}
       onPress={open}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         isPrimary
           ? { backgroundColor: theme.primary }
           : { backgroundColor: theme.backgroundElement, borderColor: theme.tint, borderWidth: 1 },
-        (pressed || isOpening) && styles.pressed,
       ]}>
       {isOpening ? (
         <ActivityIndicator color={fg} />
@@ -75,7 +75,7 @@ export function SourceButton({
         </ThemedText>
       </View>
       {!isPrimary && <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -91,5 +91,4 @@ const styles = StyleSheet.create({
   texts: { flex: 1 },
   label: { fontSize: 16 },
   site: { fontSize: 13, lineHeight: 18 },
-  pressed: { opacity: 0.6 },
 });

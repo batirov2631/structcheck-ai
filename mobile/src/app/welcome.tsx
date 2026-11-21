@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { withBackButton } from '@/components/header-back-button';
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -34,21 +35,19 @@ export default function WelcomeScreen() {
           Кто вы?
         </ThemedText>
 
-        {ROLES.map((role) => (
-          <Pressable
-            key={role}
-            accessibilityRole="button"
-            onPress={() => chooseRole(role)}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <ThemedView type="backgroundElement" style={styles.card}>
-              <ThemedText type="smallBold" style={styles.cardTitle}>
-                {ROLE_LABELS[role]}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {ROLE_HINTS[role]}
-              </ThemedText>
-            </ThemedView>
-          </Pressable>
+        {ROLES.map((role, i) => (
+          <FadeInItem key={role} index={i + 1}>
+            <PressableScale accessibilityRole="button" onPress={() => chooseRole(role)}>
+              <ThemedView type="backgroundElement" style={styles.card}>
+                <ThemedText type="smallBold" style={styles.cardTitle}>
+                  {ROLE_LABELS[role]}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {ROLE_HINTS[role]}
+                </ThemedText>
+              </ThemedView>
+            </PressableScale>
+          </FadeInItem>
         ))}
       </SafeAreaView>
     </ThemedView>
@@ -70,5 +69,4 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   cardTitle: { fontSize: 20, lineHeight: 28 },
-  pressed: { opacity: 0.6 },
 });

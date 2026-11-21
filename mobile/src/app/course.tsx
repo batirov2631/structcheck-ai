@@ -33,9 +33,10 @@ export default function CourseScreen() {
         <ThemedText themeColor="textSecondary">
           Студент · {groupLabel(groupId)}. Выберите курс:
         </ThemedText>
-        {COURSES.map((course) => (
+        {COURSES.map((course, i) => (
           <ChoiceRow
             key={String(course)}
+            index={i}
             title={courseLabel(course)}
             disabled={isSaving}
             onPress={() => chooseCourse(course)}

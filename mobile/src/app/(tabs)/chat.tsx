@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -120,14 +121,14 @@ export default function ChatScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {address.message}
               </ThemedText>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 onPress={() => router.navigate('/profile')}
-                style={({ pressed }) => [styles.setupButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+                style={[styles.setupButton, { backgroundColor: theme.primary }]}>
                 <ThemedText type="smallBold" style={styles.white}>
                   Открыть Профиль
                 </ThemedText>
-              </Pressable>
+              </PressableScale>
             </ThemedView>
           )}
 
@@ -150,7 +151,7 @@ export default function ChatScreen() {
           )}
 
           {messages.map((m) => (
-            <Bubble key={m.id} message={m} />
+            <FadeInItem key={m.id}><Bubble message={m} /></FadeInItem>
           ))}
 
           {isThinking && (

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { GlassFab } from '@/components/glass-fab';
+import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -98,9 +99,11 @@ export default function ScheduleScreen() {
           // Пустые выходные не показываем, чтобы не загромождать экран.
           if (weekday >= 5 && dayLessons.length === 0 && !isToday) return null;
 
+          // key — дата: при переходе на другую неделю дни плавно появляются заново.
           return (
-            <View
-              key={weekday}
+            <FadeInItem
+              key={date}
+              index={weekday}
               style={[
                 styles.day,
                 isToday && { borderColor: theme.tint, borderWidth: 2, borderRadius: 16 },
@@ -135,7 +138,7 @@ export default function ScheduleScreen() {
               ) : (
                 dayLessons.map((l) => <LessonCard key={l.id} lesson={l} />)
               )}
-            </View>
+            </FadeInItem>
           );
         })}
       </TabScreenScroll>
@@ -150,10 +153,9 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
     .join(' · ');
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/lesson-edit', params: { id: lesson.id } })}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => router.push({ pathname: '/lesson-edit', params: { id: lesson.id } })}>
       <ThemedView type="backgroundElement" style={styles.lesson}>
         <ThemedText type="small" themeColor="textSecondary">
           {formatTime(lesson.startMin)}–{formatTime(lesson.endMin)}
@@ -166,7 +168,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
           {details}
         </ThemedText>
       </ThemedView>
-    </Pressable>
+    </PressableScale>
   );
 }
 
