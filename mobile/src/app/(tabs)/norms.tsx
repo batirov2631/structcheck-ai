@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { StatusBadge } from '@/components/status-badge';
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -77,8 +78,7 @@ export default function NormsScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+      <TabScreenScroll
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
@@ -201,7 +201,7 @@ export default function NormsScreen() {
           в официальном каталоге (ksm.kz). Список работает без интернета; интернет нужен только для
           кнопки «Открыть источник».
         </ThemedText>
-      </ScrollView>
+      </TabScreenScroll>
     </ThemedView>
   );
 }
@@ -212,7 +212,7 @@ function EmptyAction({ label, onPress }: { label: string; onPress: () => void })
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.emptyAction, { backgroundColor: theme.tint }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.emptyAction, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
       <ThemedText type="smallBold" style={styles.emptyActionText}>
         {label}
       </ThemedText>

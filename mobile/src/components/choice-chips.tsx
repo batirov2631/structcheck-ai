@@ -36,7 +36,7 @@ export function ChoiceChips<T extends string | number>({
             style={({ pressed }) => [
               styles.chip,
               stretch && styles.stretch,
-              { backgroundColor: selected ? theme.tint : theme.backgroundSelected },
+              { backgroundColor: selected ? theme.primary : theme.backgroundSelected },
               pressed && styles.pressed,
             ]}>
             <ThemedText

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -20,7 +21,7 @@ export default function CalcCatalogScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <TabScreenScroll contentContainerStyle={styles.content}>
         {forGroup.length > 0 && (
           <>
             <ThemedText type="smallBold" style={styles.blockTitle}>
@@ -40,7 +41,7 @@ export default function CalcCatalogScreen() {
           когда будут проверенные тексты документов. Все результаты — предварительные, не заменяют
           проверку инженером.
         </ThemedText>
-      </ScrollView>
+      </TabScreenScroll>
     </ThemedView>
   );
 }

@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { GlassFab } from '@/components/glass-fab';
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -32,7 +34,7 @@ export default function ScheduleScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <TabScreenScroll withFab contentContainerStyle={styles.content}>
         {/* Плашка недели */}
         <ThemedView type="backgroundElement" style={styles.weekCard}>
           <View style={styles.weekRow}>
@@ -63,7 +65,7 @@ export default function ScheduleScreen() {
                 onPress={() => setWeekOffset(0)}
                 style={({ pressed }) => [
                   styles.todayButton,
-                  { backgroundColor: theme.tint },
+                  { backgroundColor: theme.primary },
                   pressed && styles.pressed,
                 ]}>
                 <ThemedText type="smallBold" style={styles.todayButtonText}>
@@ -84,7 +86,7 @@ export default function ScheduleScreen() {
 
         {lessons.length === 0 && (
           <ThemedText type="small" themeColor="textSecondary" style={styles.emptyHint}>
-            Расписание пустое. Добавьте пару кнопкой «+» вверху справа или «+» у нужного дня.
+            Расписание пустое. Добавьте пару кнопкой «＋ Пара» внизу или «+» у нужного дня.
           </ThemedText>
         )}
 
@@ -108,7 +110,7 @@ export default function ScheduleScreen() {
                   {dayName}, {formatDayMonth(date)}
                 </ThemedText>
                 {isToday && (
-                  <View style={[styles.todayBadge, { backgroundColor: theme.tint }]}>
+                  <View style={[styles.todayBadge, { backgroundColor: theme.primary }]}>
                     <ThemedText type="small" style={styles.todayBadgeText}>
                       Сегодня
                     </ThemedText>
@@ -136,7 +138,8 @@ export default function ScheduleScreen() {
             </View>
           );
         })}
-      </ScrollView>
+      </TabScreenScroll>
+      <GlassFab label="Пара" accessibilityLabel="Добавить пару" onPress={() => router.push('/lesson-edit')} />
     </ThemedView>
   );
 }

@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, type ColorValue } from 'react-native';
+import { StyleSheet, type ColorValue } from 'react-native';
 
+import { GlassSurface } from '@/components/glass-surface';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/profile/profile-context';
 
@@ -14,14 +16,20 @@ function tabIcon(name: IconName) {
   );
 }
 
+/** Стекло во всю ширину: под шапкой и под нижней панелью. */
+const glassBackground = () => <GlassSurface style={StyleSheet.absoluteFill} />;
+
 /**
  * Нижние вкладки.
- *  Студент:    Сегодня, Расписание, Расчёт, Нормы, Профиль.
- *  Специалист: Главная, Расчёт, Нормы, Профиль.
+ *  Студент:    Сегодня, Расписание, Расчёты, Нормы, ИИ-чат, Профиль.
+ *  Специалист: Главная, Расчёты, Нормы, ИИ-чат, Профиль.
  * Чужие для роли вкладки скрыты (href: null).
+ * Шапка и панель — стеклянные и «плавают» над содержимым (экраны вкладок
+ * добавляют отступы через components/tab-screen-scroll.tsx).
  */
 export default function TabsLayout() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const { profile } = useProfile();
   const isStudent = profile?.role === 'student';
 
@@ -35,6 +43,20 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: theme.tint,
         tabBarInactiveTintColor: theme.textSecondary,
+        headerTransparent: true,
+        headerBackground: glassBackground,
+        headerShadowVisible: false,
+        headerTitleStyle: { color: theme.text },
+        tabBarBackground: glassBackground,
+        tabBarStyle: {
+          position: 'absolute',
+          height: tabBarHeight,
+          backgroundColor: 'transparent',
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.border,
+          elevation: 0,
+        },
+        sceneStyle: { backgroundColor: 'transparent' },
       }}>
       <Tabs.Screen
         name="today"
@@ -42,21 +64,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="schedule"
-        options={{
-          title: 'Расписание',
-          href: onlyStudent,
-          tabBarIcon: tabIcon('calendar-outline'),
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Добавить пару"
-              hitSlop={10}
-              onPress={() => router.push('/lesson-edit')}
-              style={styles.headerButton}>
-              <Ionicons name="add" size={28} color={theme.tint} />
-            </Pressable>
-          ),
-        }}
+        options={{ title: 'Расписание', href: onlyStudent, tabBarIcon: tabIcon('calendar-outline') }}
       />
       <Tabs.Screen
         name="home"
@@ -78,7 +86,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  headerButton: { paddingHorizontal: 12 },
-});

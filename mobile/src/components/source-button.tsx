@@ -54,7 +54,7 @@ export function SourceButton({
       style={({ pressed }) => [
         styles.button,
         isPrimary
-          ? { backgroundColor: theme.tint }
+          ? { backgroundColor: theme.primary }
           : { backgroundColor: theme.backgroundElement, borderColor: theme.tint, borderWidth: 1 },
         (pressed || isOpening) && styles.pressed,
       ]}>

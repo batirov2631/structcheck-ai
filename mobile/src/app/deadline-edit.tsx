@@ -151,7 +151,7 @@ export default function DeadlineEditScreen() {
                   style={({ pressed }) => [
                     styles.chip,
                     {
-                      backgroundColor: draft.subject === s ? theme.tint : theme.backgroundSelected,
+                      backgroundColor: draft.subject === s ? theme.primary : theme.backgroundSelected,
                     },
                     pressed && styles.pressed,
                   ]}>
@@ -169,7 +169,7 @@ export default function DeadlineEditScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={save}
-          style={({ pressed }) => [styles.saveButton, { backgroundColor: theme.tint }, pressed && styles.pressed]}>
+          style={({ pressed }) => [styles.saveButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
           <ThemedText type="smallBold" style={styles.saveButtonText}>
             Сохранить
           </ThemedText>

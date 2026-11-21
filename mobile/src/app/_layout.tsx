@@ -3,7 +3,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { AppBackground } from '@/components/app-background';
 import { withBackButton } from '@/components/header-back-button';
+import { Colors } from '@/constants/theme';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
@@ -30,15 +32,40 @@ export default function RootLayout() {
   );
 }
 
-/** Тема из настроек (Appearance.setColorScheme) сразу меняет useColorScheme во всём приложении. */
+/**
+ * Тема из настроек (Appearance.setColorScheme) сразу меняет useColorScheme во всём приложении.
+ * Фон навигации прозрачный — под ним градиент (AppBackground), его видно сквозь стекло.
+ */
 function ThemedNavigator() {
-  const colorScheme = useColorScheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: 'transparent',
+      card: Colors[scheme].glassFallback,
+      primary: Colors[scheme].tint,
+      text: Colors[scheme].text,
+      border: Colors[scheme].border,
+    },
+  };
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <RootNavigator />
+    <ThemeProvider value={navTheme}>
+      <AppBackground>
+        <RootNavigator />
+      </AppBackground>
     </ThemeProvider>
   );
 }
+
+/** Шапки обычных экранов: системные, прозрачные с размытием (на iOS 26 — «жидкое стекло»). */
+const glassHeader = {
+  headerTransparent: true,
+  headerBlurEffect: 'systemChromeMaterial',
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
 
 function RootNavigator() {
   const { isLoading: isSettingsLoading } = useSettings();
@@ -64,7 +91,7 @@ function RootNavigator() {
   // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
   // открывает «Изменить роль» из профиля.
   return (
-    <Stack>
+    <Stack screenOptions={glassHeader}>
       {/* «/» сразу перенаправляет на главную вкладку роли или на «Кто вы?». */}
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Protected guard={hasProfile}>

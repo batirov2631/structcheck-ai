@@ -4,8 +4,9 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -23,7 +24,7 @@ export function PlaceholderScreen({ icon, title, text, header }: PlaceholderScre
   const theme = useTheme();
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <TabScreenScroll contentContainerStyle={styles.content}>
         {header}
         <ThemedView type="backgroundElement" style={styles.card}>
           <Ionicons name={icon} size={40} color={theme.textSecondary} />
@@ -34,7 +35,7 @@ export function PlaceholderScreen({ icon, title, text, header }: PlaceholderScre
             {text}
           </ThemedText>
         </ThemedView>
-      </ScrollView>
+      </TabScreenScroll>
     </ThemedView>
   );
 }

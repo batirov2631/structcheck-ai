@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   TextInput,
@@ -15,6 +14,7 @@ import { checkHealth, normalizeServerUrl } from '@/chat/client';
 import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -53,8 +53,7 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* automatic: iOS сама отступает под полупрозрачную шапку и safe area */}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <TabScreenScroll contentContainerStyle={styles.content}>
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText type="smallBold" style={styles.summary}>
             {profileSummary(profile)}
@@ -123,7 +122,7 @@ export default function ProfileScreen() {
             код от банковской карты.
           </ThemedText>
         </ThemedView>
-      </ScrollView>
+      </TabScreenScroll>
     </ThemedView>
   );
 }
@@ -218,7 +217,7 @@ function ServerCard() {
         accessibilityRole="button"
         disabled={isChecking}
         onPress={check}
-        style={({ pressed }) => [styles.checkButton, { backgroundColor: theme.tint }, (pressed || isChecking) && styles.pressed]}>
+        style={({ pressed }) => [styles.checkButton, { backgroundColor: theme.primary }, (pressed || isChecking) && styles.pressed]}>
         {isChecking && <ActivityIndicator color="#ffffff" />}
         <ThemedText type="smallBold" style={styles.white}>
           {isChecking ? 'Проверяю…' : isAuto ? 'Проверить связь' : 'Сохранить и проверить связь'}

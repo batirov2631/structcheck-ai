@@ -13,9 +13,12 @@ import {
   View,
 } from 'react-native';
 
+import { GlassSurface } from '@/components/glass-surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { historyForRequest, secondsUntilNextSend, sendChat } from '@/chat/client';
 import { groupLabel } from '@/profile/groups';
@@ -45,6 +48,8 @@ export default function ChatScreen() {
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tabBarHeight = useTabBarHeight();
+  const keyboardShown = useKeyboardShown();
 
   if (profile === null) return null;
   const hasServer = address.ok;
@@ -85,14 +90,17 @@ export default function ChatScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {/* Экран начинается под прозрачной шапкой (с самого верха), поэтому смещение клавиатуры — 0. */}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={headerHeight}>
+        keyboardVerticalOffset={0}>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={styles.list}
+          contentInsetAdjustmentBehavior="never"
+          scrollIndicatorInsets={{ top: headerHeight }}
+          contentContainerStyle={[styles.list, { paddingTop: headerHeight + Spacing.three }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
@@ -115,7 +123,7 @@ export default function ChatScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.navigate('/profile')}
-                style={({ pressed }) => [styles.setupButton, { backgroundColor: theme.tint }, pressed && styles.pressed]}>
+                style={({ pressed }) => [styles.setupButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
                 <ThemedText type="smallBold" style={styles.white}>
                   Открыть Профиль
                 </ThemedText>
@@ -162,7 +170,12 @@ export default function ChatScreen() {
             {hint}
           </ThemedText>
         )}
-        <View style={[styles.inputBar, { borderTopColor: theme.backgroundSelected, backgroundColor: theme.background }]}>
+        {/* Поле ввода на стекле: без клавиатуры — над нижней панелью, с клавиатурой — над ней. */}
+        <GlassSurface
+          style={[
+            styles.inputBar,
+            { borderTopColor: theme.border, paddingBottom: (keyboardShown ? 0 : tabBarHeight) + Spacing.two },
+          ]}>
           <TextInput
             style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
             value={text}
@@ -182,10 +195,10 @@ export default function ChatScreen() {
             <Ionicons
               name="arrow-up-circle"
               size={38}
-              color={canSend ? theme.tint : theme.backgroundSelected}
+              color={canSend ? theme.primary : theme.backgroundSelected}
             />
           </Pressable>
-        </View>
+        </GlassSurface>
       </KeyboardAvoidingView>
     </ThemedView>
   );
@@ -195,7 +208,7 @@ function Bubble({ message }: { message: Message }) {
   const theme = useTheme();
   if (message.role === 'user') {
     return (
-      <View style={[styles.bubble, styles.right, { backgroundColor: theme.tint }]}>
+      <View style={[styles.bubble, styles.right, { backgroundColor: theme.primary }]}>
         <ThemedText style={styles.white} selectable>
           {message.text}
         </ThemedText>

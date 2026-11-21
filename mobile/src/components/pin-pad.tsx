@@ -10,6 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { GlassSurface } from '@/components/glass-surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -135,11 +136,11 @@ function PadKey({ keyName, onPress }: { keyName: Key; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={keyName}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.key,
-        { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
-      ]}>
-      <ThemedText style={styles.keyText}>{keyName}</ThemedText>
+      style={({ pressed }) => [styles.key, pressed && styles.pressedKey]}>
+      {/* Круглая стеклянная кнопка (на iOS 26 — «жидкое стекло», реагирует на касание). */}
+      <GlassSurface interactive bordered style={styles.keyGlass}>
+        <ThemedText style={styles.keyText}>{keyName}</ThemedText>
+      </GlassSurface>
     </Pressable>
   );
 }
@@ -171,6 +172,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  keyGlass: {
+    width: KEY_SIZE,
+    height: KEY_SIZE,
+    borderRadius: KEY_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressedKey: { opacity: 0.6 },
   keyText: { fontSize: 32, lineHeight: 38, fontWeight: 400 },
   pressedIcon: { opacity: 0.4 },
 });

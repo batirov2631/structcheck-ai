@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ProfileBadge } from '@/components/profile-badge';
+import { GlassFab } from '@/components/glass-fab';
+import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -39,8 +41,8 @@ export default function TodayScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+      <TabScreenScroll
+        withFab
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}>
@@ -79,7 +81,12 @@ export default function TodayScreen() {
 
         <TodosSection today={today} />
         <DeadlinesSection today={today} />
-      </ScrollView>
+      </TabScreenScroll>
+      <GlassFab
+        label="Дедлайн"
+        accessibilityLabel="Добавить дедлайн"
+        onPress={() => router.push('/deadline-edit')}
+      />
     </ThemedView>
   );
 }
@@ -190,7 +197,7 @@ function TodosSection({ today }: { today: string }) {
           disabled={text.trim() === ''}
           style={({ pressed }) => [
             styles.addButton,
-            { backgroundColor: theme.tint },
+            { backgroundColor: theme.primary },
             (pressed || text.trim() === '') && styles.pressed,
           ]}>
           <ThemedText type="smallBold" style={styles.addButtonText}>
