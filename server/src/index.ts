@@ -1,0 +1,53 @@
+/**
+ * Запуск локального сервера ИИ-чата: npm start (из папки server).
+ * Настройки — в server/.env (образец — .env.example).
+ */
+
+import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
+
+import { createHandler } from './app.ts';
+import { createCache } from './cache.ts';
+import { loadConfig } from './config.ts';
+import { callGemini } from './gemini.ts';
+import { createRateLimiter } from './rate-limit.ts';
+
+const loaded = loadConfig(process.env);
+if (!loaded.ok) {
+  console.error('Сервер не запущен — исправьте server/.env:');
+  for (const e of loaded.errors) console.error(`  • ${e}`);
+  process.exit(1);
+}
+const { config } = loaded;
+
+const handler = createHandler({
+  config,
+  limiter: createRateLimiter(config.perMinute, config.perDay),
+  cache: createCache(),
+  callGemini,
+});
+
+/** IPv4-адреса ноутбука в локальной сети — их вписывают в приложение. */
+function lanAddresses(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === 'IPv4' && !a.internal)
+    .map((a) => a!.address);
+}
+
+createServer(handler).listen(config.port, '0.0.0.0', () => {
+  console.log('Сервер ИИ-чата запущен.');
+  console.log(`Модель: ${config.model}`);
+  console.log(`Лимит: ${config.perMinute} вопросов в минуту, ${config.perDay} в день`);
+  if (config.apiKey === '') {
+    console.log('ВНИМАНИЕ: ключ Gemini не задан. Впишите GEMINI_API_KEY в server/.env и перезапустите (Ctrl+C, затем npm start).');
+  }
+  const ips = lanAddresses();
+  if (ips.length === 0) {
+    console.log('Сеть не найдена: подключите ноутбук к Wi-Fi.');
+  } else {
+    console.log('Адрес для приложения (Профиль → Сервер ИИ-чата):');
+    for (const ip of ips) console.log(`  http://${ip}:${config.port}`);
+  }
+  console.log('Остановить: Ctrl+C');
+});

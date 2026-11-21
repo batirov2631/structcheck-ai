@@ -1,11 +1,23 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  TextInput,
+  View,
+} from 'react-native';
 
+import { checkHealth, normalizeServerUrl } from '@/chat/client';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { findGroup } from '@/profile/groups';
 import { courseLabel, profileSummary, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
@@ -83,6 +95,8 @@ export default function ProfileScreen() {
           </ThemedView>
         )}
 
+        <ServerCard />
+
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText type="smallBold" style={styles.switchLabel}>
             Тема
@@ -109,6 +123,78 @@ export default function ProfileScreen() {
           </ThemedText>
         </ThemedView>
       </ScrollView>
+    </ThemedView>
+  );
+}
+
+/** Адрес локального сервера ИИ-чата и проверка связи. */
+function ServerCard() {
+  const theme = useTheme();
+  const { settings, updateSettings } = useSettings();
+  const [draft, setDraft] = useState(settings.serverUrl);
+  const [status, setStatus] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+
+  async function saveAndCheck() {
+    const normalized = normalizeServerUrl(draft);
+    if (!normalized.ok) {
+      setStatus({ tone: 'error', text: normalized.error });
+      return;
+    }
+    setDraft(normalized.url);
+    updateSettings({ serverUrl: normalized.url });
+    setIsChecking(true);
+    setStatus(null);
+    const health = await checkHealth(normalized.url);
+    setIsChecking(false);
+    if (!health.ok) setStatus({ tone: 'error', text: health.message });
+    else if (!health.hasKey) {
+      setStatus({
+        tone: 'warn',
+        text: `Сервер работает (модель ${health.model}), но ключ Gemini не задан. Впишите GEMINI_API_KEY в server/.env и перезапустите сервер.`,
+      });
+    } else setStatus({ tone: 'ok', text: `✓ Сервер работает. Модель: ${health.model}` });
+  }
+
+  const statusColor =
+    status?.tone === 'ok' ? theme.success : status?.tone === 'warn' ? theme.tint : theme.danger;
+
+  return (
+    <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedText type="smallBold" style={styles.switchLabel}>
+        Сервер ИИ-чата
+      </ThemedText>
+      <TextInput
+        style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
+        value={draft}
+        onChangeText={setDraft}
+        placeholder="http://192.168.1.34:8787"
+        placeholderTextColor={theme.textSecondary}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        returnKeyType="done"
+        onSubmitEditing={saveAndCheck}
+      />
+      <Pressable
+        accessibilityRole="button"
+        disabled={isChecking}
+        onPress={saveAndCheck}
+        style={({ pressed }) => [styles.checkButton, { backgroundColor: theme.tint }, (pressed || isChecking) && styles.pressed]}>
+        {isChecking && <ActivityIndicator color="#ffffff" />}
+        <ThemedText type="smallBold" style={styles.white}>
+          {isChecking ? 'Проверяю…' : 'Сохранить и проверить связь'}
+        </ThemedText>
+      </Pressable>
+      {status && (
+        <ThemedText type="small" style={{ color: statusColor }}>
+          {status.text}
+        </ThemedText>
+      )}
+      <ThemedText type="small" themeColor="textSecondary">
+        Адрес печатает сервер при запуске (npm start в папке server). Или на ноутбуке: ipconfig →
+        «IPv4-адрес», порт 8787. Телефон и ноутбук должны быть в одной сети.
+      </ThemedText>
     </ThemedView>
   );
 }
@@ -148,6 +234,21 @@ const styles = StyleSheet.create({
   card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   summary: { fontSize: 16, marginBottom: Spacing.one },
+  input: {
+    fontSize: 16,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 10,
+  },
+  checkButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+    borderRadius: 10,
+  },
+  white: { color: '#ffffff' },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 16 },
   pressed: { opacity: 0.6 },

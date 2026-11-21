@@ -20,12 +20,15 @@ export interface Settings {
   /** «Не совпадает? Поменять чётность» — чётные и нечётные недели меняются местами. */
   paritySwapped: boolean;
   theme: ThemePreference;
+  /** Адрес локального сервера ИИ-чата, например 'http://192.168.1.34:8787'. Пусто — не задан. */
+  serverUrl: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   semesterStart: '2026-08-31',
   paritySwapped: false,
   theme: 'system',
+  serverUrl: '',
 };
 
 const SETTINGS_FORMAT_VERSION = 1;
@@ -60,5 +63,10 @@ export function parseSettings(raw: string | null): Settings {
     paritySwapped:
       typeof data.paritySwapped === 'boolean' ? data.paritySwapped : DEFAULT_SETTINGS.paritySwapped,
     theme: isTheme(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
+    // Поля могло не быть в старых настройках — тогда пусто, остальное сохраняется.
+    serverUrl:
+      typeof data.serverUrl === 'string' && data.serverUrl.length <= 200
+        ? data.serverUrl
+        : DEFAULT_SETTINGS.serverUrl,
   };
 }

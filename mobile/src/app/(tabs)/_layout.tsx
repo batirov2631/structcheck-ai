@@ -68,6 +68,10 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="norms" options={{ title: 'Нормы', tabBarIcon: tabIcon('book-outline') }} />
       <Tabs.Screen
+        name="chat"
+        options={{ title: 'ИИ-чат', tabBarIcon: tabIcon('chatbubbles-outline') }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{ title: 'Профиль', tabBarIcon: tabIcon('person-circle-outline') }}
       />

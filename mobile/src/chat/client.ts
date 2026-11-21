@@ -1,0 +1,149 @@
+/**
+ * Связь приложения с локальным сервером ИИ-чата (папка server/).
+ * Ключ Gemini здесь не нужен и не хранится — он только на ноутбуке, в server/.env.
+ * fetch передаётся параметром, чтобы тесты не ходили в сеть.
+ */
+
+export const DEFAULT_PORT = 8787;
+
+export type UrlCheck = { ok: true; url: string } | { ok: false; error: string };
+
+/**
+ * Адрес из поля ввода → правильный адрес сервера.
+ * '192.168.1.34' → 'http://192.168.1.34:8787'; 'http://192.168.1.34:8787/' → без «/» в конце.
+ */
+export function normalizeServerUrl(input: string): UrlCheck {
+  let url = input.trim();
+  if (url === '') return { ok: false, error: 'Введите адрес сервера' };
+  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+  url = url.replace(/\/+$/, '');
+  const m = /^(https?):\/\/([a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(url);
+  if (!m) return { ok: false, error: 'Адрес вида http://192.168.1.34:8787' };
+  const port = m[3] ? Number(m[3]) : DEFAULT_PORT;
+  if (port < 1 || port > 65535) return { ok: false, error: 'Порт — число от 1 до 65535' };
+  return { ok: true, url: `${m[1].toLowerCase()}://${m[2]}:${port}` };
+}
+
+export const UNREACHABLE_MESSAGE =
+  'Сервер не отвечает. Проверьте: ноутбук включён; в папке server запущено npm start; ' +
+  'телефон и ноутбук в одной сети (Wi-Fi или раздача с iPhone); адрес в Профиле совпадает с тем, ' +
+  'что напечатал сервер.';
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface ChatPayload {
+  question: string;
+  role: 'student' | 'specialist';
+  /** Например «Школа строительства · РПЗС». Личные данные не отправляем. */
+  group: string;
+  history: ChatTurn[];
+}
+
+export type ChatOutcome =
+  | { ok: true; answer: string; cached: boolean }
+  | { ok: false; kind: 'unreachable' | 'timeout' | 'server'; code?: string; message: string };
+
+async function request(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<{ res: Response } | { failure: 'unreachable' | 'timeout' }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return { res: await fetchFn(url, { ...init, signal: controller.signal }) };
+  } catch (e) {
+    return { failure: (e as Error)?.name === 'AbortError' ? 'timeout' : 'unreachable' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function sendChat(
+  serverUrl: string,
+  payload: ChatPayload,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = 45_000,
+): Promise<ChatOutcome> {
+  const r = await request(
+    fetchFn,
+    `${serverUrl}/api/chat`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) },
+    timeoutMs,
+  );
+  if ('failure' in r) {
+    return r.failure === 'timeout'
+      ? { ok: false, kind: 'timeout', message: 'Ответ идёт слишком долго. Попробуйте ещё раз.' }
+      : { ok: false, kind: 'unreachable', message: UNREACHABLE_MESSAGE };
+  }
+
+  let data: unknown = null;
+  try {
+    data = await r.res.json();
+  } catch {
+    // не JSON — ниже общая ошибка
+  }
+
+  if (r.res.ok) {
+    const d = data as { answer?: unknown; cached?: unknown } | null;
+    if (typeof d?.answer === 'string' && d.answer.trim() !== '') {
+      return { ok: true, answer: d.answer, cached: d.cached === true };
+    }
+    return { ok: false, kind: 'server', message: 'Сервер прислал пустой ответ. Попробуйте ещё раз.' };
+  }
+
+  const err = (data as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+  return {
+    ok: false,
+    kind: 'server',
+    code: typeof err?.code === 'string' ? err.code : undefined,
+    message:
+      typeof err?.message === 'string'
+        ? err.message
+        : `Сервер ответил ошибкой ${r.res.status}. Это точно сервер StructCheck? Проверьте адрес.`,
+  };
+}
+
+export type HealthOutcome =
+  | { ok: true; model: string; hasKey: boolean }
+  | { ok: false; message: string };
+
+/** «Проверить связь» в Профиле. */
+export async function checkHealth(serverUrl: string, fetchFn: typeof fetch = fetch): Promise<HealthOutcome> {
+  const r = await request(fetchFn, `${serverUrl}/api/health`, { method: 'GET' }, 5000);
+  if ('failure' in r) return { ok: false, message: UNREACHABLE_MESSAGE };
+  try {
+    const d = (await r.res.json()) as { ok?: unknown; model?: unknown; hasKey?: unknown };
+    if (r.res.ok && d.ok === true && typeof d.model === 'string') {
+      return { ok: true, model: d.model, hasKey: d.hasKey === true };
+    }
+  } catch {
+    // не JSON
+  }
+  return { ok: false, message: 'По этому адресу отвечает что-то другое, не сервер StructCheck. Проверьте адрес и порт.' };
+}
+
+/** Пауза между вопросами в приложении (вторая защита бесплатного лимита). */
+export const MIN_INTERVAL_MS = 3000;
+
+/** Сколько секунд ещё ждать до следующего вопроса (0 — можно). */
+export function secondsUntilNextSend(lastSentAt: number | null, now: number): number {
+  if (lastSentAt === null) return 0;
+  const left = lastSentAt + MIN_INTERVAL_MS - now;
+  return left > 0 ? Math.ceil(left / 1000) : 0;
+}
+
+/** Последние реплики для контекста (ошибки не отправляем). */
+export function historyForRequest(
+  messages: readonly { role: 'user' | 'assistant' | 'error'; text: string }[],
+  max = 6,
+): ChatTurn[] {
+  return messages
+    .filter((m): m is { role: 'user' | 'assistant'; text: string } => m.role !== 'error')
+    .slice(-max)
+    .map((m) => ({ role: m.role, text: m.text }));
+}
