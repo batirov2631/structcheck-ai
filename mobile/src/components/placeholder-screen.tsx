@@ -1,0 +1,53 @@
+/**
+ * Временный экран-заглушка для вкладок, которые ещё не сделаны.
+ */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps, ReactNode } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+interface PlaceholderScreenProps {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  text: string;
+  /** Дополнительный блок над заглушкой, например строка профиля. */
+  header?: ReactNode;
+}
+
+export function PlaceholderScreen({ icon, title, text, header }: PlaceholderScreenProps) {
+  const theme = useTheme();
+  return (
+    <ThemedView style={styles.container}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        {header}
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <Ionicons name={icon} size={40} color={theme.textSecondary} />
+          <ThemedText type="smallBold" style={styles.title}>
+            {title}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
+            {text}
+          </ThemedText>
+        </ThemedView>
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: Spacing.four, gap: Spacing.three },
+  card: {
+    padding: Spacing.four,
+    borderRadius: 16,
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  title: { fontSize: 18, lineHeight: 24, textAlign: 'center' },
+  text: { textAlign: 'center' },
+});

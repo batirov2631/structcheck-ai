@@ -40,14 +40,16 @@ function RootNavigator() {
 
   const hasProfile = profile !== null;
 
-  // Главная, профиль и настройка кода доступны только с профилем; без профиля
+  // Вкладки и настройка кода доступны только с профилем; без профиля
   // приложение само открывает «Кто вы?». Экраны выбора доступны всегда: их же
   // открывает «Изменить роль» из профиля.
   return (
     <Stack>
+      {/* «/» сразу перенаправляет на главную вкладку роли или на «Кто вы?». */}
+      <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Protected guard={hasProfile}>
-        <Stack.Screen name="index" options={{ title: 'StructCheck AI' }} />
-        <Stack.Screen name="profile" options={{ title: 'Профиль', ...withBackButton }} />
+        {/* У вкладок своя шапка — без стрелки «Назад», это главные экраны. */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Кнопку «Назад» экран настройки кода рисует сам: на шаге 2 она ведёт к шагу 1. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа' }} />
       </Stack.Protected>
