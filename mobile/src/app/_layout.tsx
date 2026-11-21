@@ -9,6 +9,7 @@ import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
 import { PinProvider, usePin } from '@/security/pin-context';
 import { SettingsProvider, useSettings } from '@/settings/settings-context';
+import { TasksProvider, useTasks } from '@/today/tasks-context';
 
 // Заставка держится, пока данные читаются из памяти телефона.
 SplashScreen.preventAutoHideAsync();
@@ -18,9 +19,11 @@ export default function RootLayout() {
     <SettingsProvider>
       <ProfileProvider>
         <LessonsProvider>
-          <PinProvider>
-            <ThemedNavigator />
-          </PinProvider>
+          <TasksProvider>
+            <PinProvider>
+              <ThemedNavigator />
+            </PinProvider>
+          </TasksProvider>
         </LessonsProvider>
       </ProfileProvider>
     </SettingsProvider>
@@ -41,8 +44,10 @@ function RootNavigator() {
   const { isLoading: isSettingsLoading } = useSettings();
   const { profile, isLoading: isProfileLoading } = useProfile();
   const { isLoading: isLessonsLoading } = useLessons();
+  const { isLoading: isTasksLoading } = useTasks();
   const { isLoading: isPinLoading, isLocked } = usePin();
-  const isLoading = isSettingsLoading || isProfileLoading || isLessonsLoading || isPinLoading;
+  const isLoading =
+    isSettingsLoading || isProfileLoading || isLessonsLoading || isTasksLoading || isPinLoading;
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
@@ -68,6 +73,7 @@ function RootNavigator() {
         {/* Кнопку «Назад» эти экраны рисуют сами: она спрашивает подтверждение. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа' }} />
         <Stack.Screen name="lesson-edit" options={{ title: 'Пара' }} />
+        <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн' }} />
       </Stack.Protected>
       {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />

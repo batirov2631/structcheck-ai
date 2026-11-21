@@ -1,0 +1,11 @@
+import { useEffect, useState } from 'react';
+
+/** Текущее время, обновляется раз в 30 секунд — чтобы «сейчас идёт» и «через N мин» не устаревали. */
+export function useNow(intervalMs = 30_000): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}

@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useProfile } from '@/profile/profile-context';
 import { useLessons } from '@/schedule/lessons-context';
 import { useSettings } from '@/settings/settings-context';
+import { useTasks } from '@/today/tasks-context';
 
 import { checkPin, deletePin, hasPin as loadHasPin, savePin } from './pin-storage';
 import { resetAllAppData } from './reset-all-data';
@@ -33,6 +34,7 @@ export function PinProvider({ children }: { children: ReactNode }) {
   const { resetProfile } = useProfile();
   const { resetSettingsInMemory } = useSettings();
   const { resetLessonsInMemory } = useLessons();
+  const { resetTasksInMemory } = useTasks();
   const [isLoading, setIsLoading] = useState(true);
   const [hasPin, setHasPin] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
@@ -66,6 +68,7 @@ export function PinProvider({ children }: { children: ReactNode }) {
     await resetProfile();
     resetSettingsInMemory();
     resetLessonsInMemory();
+    resetTasksInMemory();
     setHasPin(false);
     setIsLocked(false);
   }
