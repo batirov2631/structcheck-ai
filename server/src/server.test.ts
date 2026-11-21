@@ -17,8 +17,15 @@ describe('настройки .env', () => {
     const r = loadConfig({ GEMINI_API_KEY: ' abc ', GEMINI_MODEL: 'gemini-3.8-flash' });
     assert.deepEqual(r, {
       ok: true,
-      config: { apiKey: 'abc', model: 'gemini-3.8-flash', port: 8787, perMinute: 5, perDay: 100 },
+      config: { apiKey: 'abc', model: 'gemini-3.8-flash', fallbackModel: '', port: 8787, perMinute: 5, perDay: 100 },
     });
+  });
+
+  it('запасная модель — из GEMINI_FALLBACK_MODEL; та же, что основная, — не считается', () => {
+    const r = loadConfig({ GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite' });
+    assert.equal((r as { config: Config }).config.fallbackModel, 'gemini-3.5-flash-lite');
+    const same = loadConfig({ GEMINI_MODEL: 'm-1', GEMINI_FALLBACK_MODEL: 'm-1' });
+    assert.equal((same as { config: Config }).config.fallbackModel, '');
   });
 
   it('без модели сервер не запускается и говорит почему', () => {
@@ -144,6 +151,7 @@ describe('ответ Gemini', () => {
 
   it('HTTP-ошибки', () => {
     assert.equal(classifyHttpError(429, ''), 'GOOGLE_LIMIT');
+    assert.equal(classifyHttpError(503, '{"error":{"status":"UNAVAILABLE"}}'), 'OVERLOADED');
     assert.equal(classifyHttpError(403, ''), 'BAD_KEY');
     assert.equal(classifyHttpError(400, '{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}'), 'BAD_KEY');
     assert.equal(classifyHttpError(404, ''), 'BAD_MODEL');
@@ -203,7 +211,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   let base = '';
   let geminiCalls = 0;
   let nextResult: GeminiResult = { ok: true, text: 'Ответ модели.' };
-  const config: Config = { apiKey: 'KEY', model: 'gemini-test', port: 0, perMinute: 2, perDay: 100 };
+  const config: Config = { apiKey: 'KEY', model: 'gemini-test', fallbackModel: '', port: 0, perMinute: 2, perDay: 100 };
   const logs: string[] = [];
 
   before(async () => {
@@ -230,7 +238,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   it('/api/health: работает, модель, ключ задан', async () => {
     const res = await fetch(`${base}/api/health`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, model: 'gemini-test', hasKey: true });
+    assert.deepEqual(await res.json(), { ok: true, model: 'gemini-test', fallbackModel: null, hasKey: true });
   });
 
   it('ответ на вопрос + предупреждение; повтор того же вопроса — из кэша, без запроса к Gemini', async () => {
@@ -286,11 +294,70 @@ describe('HTTP-сервер (Gemini подменён)', () => {
     const s = createServer(handler);
     await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
     const b = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
-    assert.deepEqual(await (await fetch(`${b}/api/health`)).json(), { ok: true, model: 'gemini-test', hasKey: false });
+    assert.deepEqual(await (await fetch(`${b}/api/health`)).json(), {
+      ok: true,
+      model: 'gemini-test',
+      fallbackModel: null,
+      hasKey: false,
+    });
     const res = await fetch(`${b}/api/chat`, { method: 'POST', body: JSON.stringify({ question: 'в', role: 'student' }) });
     assert.equal(res.status, 503);
     assert.equal(((await res.json()) as { error: { code: string } }).error.code, 'NO_KEY');
     await new Promise<void>((r) => s.close(() => r()));
+  });
+
+  /** Отдельный сервер с запасной моделью; fake отвечает по названию модели. */
+  async function withFallback(primary: GeminiResult, fallback: GeminiResult) {
+    const calls: string[] = [];
+    const handler = createHandler({
+      config: { ...config, model: 'main', fallbackModel: 'lite' },
+      limiter: createRateLimiter(10, 10),
+      cache: createCache(),
+      callGemini: async (req) => {
+        calls.push(`${req.model}:${req.timeoutMs}`);
+        return req.model === 'main' ? primary : fallback;
+      },
+      log: () => {},
+    });
+    const s = createServer(handler);
+    await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+    const res = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ question: 'в', role: 'student', group: '' }),
+    });
+    const body = (await res.json()) as { answer?: string; model?: string; error?: { code: string } };
+    await new Promise<void>((r) => s.close(() => r()));
+    return { status: res.status, body, calls };
+  }
+
+  it('основная модель перегружена (503) → отвечает запасная', async () => {
+    const r = await withFallback({ ok: false, code: 'OVERLOADED' }, { ok: true, text: 'Привет' });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.model, 'lite');
+    assert.deepEqual(r.calls, ['main:20000', 'lite:30000']);
+  });
+
+  it('основная молчит (таймаут) → отвечает запасная', async () => {
+    const r = await withFallback({ ok: false, code: 'TIMEOUT' }, { ok: true, text: 'Привет' });
+    assert.equal(r.body.model, 'lite');
+  });
+
+  it('основная ответила — запасную не трогаем', async () => {
+    const r = await withFallback({ ok: true, text: 'Привет' }, { ok: true, text: 'не должно' });
+    assert.equal(r.body.model, 'main');
+    assert.deepEqual(r.calls, ['main:20000']);
+  });
+
+  it('неверный ключ — запасная не поможет, сразу ошибка', async () => {
+    const r = await withFallback({ ok: false, code: 'BAD_KEY' }, { ok: true, text: 'не должно' });
+    assert.equal(r.status, 502);
+    assert.equal(r.calls.length, 1);
+  });
+
+  it('обе перегружены → понятное «Gemini перегружен»', async () => {
+    const r = await withFallback({ ok: false, code: 'OVERLOADED' }, { ok: false, code: 'OVERLOADED' });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error?.code, 'OVERLOADED');
   });
 
   it('плохой запрос → 400; неизвестный адрес → 404', async () => {

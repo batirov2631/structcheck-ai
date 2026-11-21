@@ -38,6 +38,11 @@ function lanAddresses(): string[] {
 createServer(handler).listen(config.port, '0.0.0.0', () => {
   console.log('Сервер ИИ-чата запущен.');
   console.log(`Модель: ${config.model}`);
+  console.log(
+    config.fallbackModel
+      ? `Запасная модель (если основная перегружена): ${config.fallbackModel}`
+      : 'Запасная модель не задана (GEMINI_FALLBACK_MODEL в .env).',
+  );
   console.log(`Лимит: ${config.perMinute} вопросов в минуту, ${config.perDay} в день`);
   if (config.apiKey === '') {
     console.log('ВНИМАНИЕ: ключ Gemini не задан. Впишите GEMINI_API_KEY в server/.env и перезапустите (Ctrl+C, затем npm start).');

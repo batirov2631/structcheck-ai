@@ -7,6 +7,8 @@
 export interface Config {
   apiKey: string;
   model: string;
+  /** Запасная модель на случай, если основная перегружена. Пусто — без запасной. */
+  fallbackModel: string;
   port: number;
   perMinute: number;
   perDay: number;
@@ -30,6 +32,11 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
     errors.push(`GEMINI_MODEL выглядит странно: «${model}». Пример: gemini-3.8-flash`);
   }
 
+  const fallbackModel = (env.GEMINI_FALLBACK_MODEL ?? '').trim();
+  if (fallbackModel !== '' && !/^[a-z0-9.-]+$/i.test(fallbackModel)) {
+    errors.push(`GEMINI_FALLBACK_MODEL выглядит странно: «${fallbackModel}». Пример: gemini-3.5-flash-lite`);
+  }
+
   const port = positiveInt(env.PORT, 8787);
   if (port === null || port > 65535) errors.push('PORT должен быть числом от 1 до 65535.');
 
@@ -45,6 +52,7 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
     config: {
       apiKey: (env.GEMINI_API_KEY ?? '').trim(),
       model,
+      fallbackModel: fallbackModel === model ? '' : fallbackModel,
       port: port as number,
       perMinute: perMinute as number,
       perDay: perDay as number,

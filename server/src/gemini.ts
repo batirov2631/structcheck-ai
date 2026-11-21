@@ -8,6 +8,7 @@ export type GeminiErrorCode =
   | 'BAD_KEY'
   | 'BAD_MODEL'
   | 'GOOGLE_LIMIT'
+  | 'OVERLOADED'
   | 'BLOCKED'
   | 'EMPTY'
   | 'GOOGLE_ERROR'
@@ -50,6 +51,8 @@ export function parseGeminiResponse(data: unknown): GeminiResult {
 /** HTTP-ошибка Gemini → наш код. */
 export function classifyHttpError(status: number, body: string): GeminiErrorCode {
   if (status === 429) return 'GOOGLE_LIMIT';
+  // 503 UNAVAILABLE: «This model is currently experiencing high demand» — модель перегружена.
+  if (status === 503) return 'OVERLOADED';
   if (status === 401 || status === 403) return 'BAD_KEY';
   if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(body)) return 'BAD_KEY';
   if (status === 404) return 'BAD_MODEL';

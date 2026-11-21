@@ -25,10 +25,21 @@ export interface AppDeps {
 
 const MAX_BODY_BYTES = 32 * 1024;
 
+/** При каких ошибках основной модели пробуем запасную (ключ и фильтр от смены модели не исправятся). */
+const RETRY_WITH_FALLBACK: GeminiErrorCode[] = ['OVERLOADED', 'TIMEOUT', 'GOOGLE_ERROR', 'BAD_MODEL', 'EMPTY'];
+/** Если есть запасная модель, основную ждём недолго, чтобы общий ответ уложился в минуту. */
+const PRIMARY_TIMEOUT_WITH_FALLBACK_MS = 20_000;
+const FALLBACK_TIMEOUT_MS = 30_000;
+const SINGLE_TIMEOUT_MS = 45_000;
+
 const GEMINI_ERRORS: Record<GeminiErrorCode, { status: number; message: string }> = {
   BAD_KEY: { status: 502, message: 'Ключ Gemini не подходит. Проверьте GEMINI_API_KEY в server/.env и перезапустите сервер.' },
   BAD_MODEL: { status: 502, message: 'Модель Gemini не найдена. Проверьте GEMINI_MODEL в server/.env.' },
   GOOGLE_LIMIT: { status: 503, message: 'Исчерпан бесплатный лимит Google. Подождите немного или попробуйте завтра.' },
+  OVERLOADED: {
+    status: 503,
+    message: 'Gemini сейчас перегружен (на бесплатном тарифе так бывает). Попробуйте через минуту.',
+  },
   BLOCKED: { status: 422, message: 'Gemini не стал отвечать на этот вопрос (сработал фильтр). Переформулируйте вопрос.' },
   EMPTY: { status: 502, message: 'Gemini вернул пустой ответ. Попробуйте ещё раз.' },
   GOOGLE_ERROR: { status: 502, message: 'Ошибка на стороне Google. Попробуйте позже.' },
@@ -83,7 +94,12 @@ export function createHandler(deps: AppDeps) {
     }
 
     if (req.method === 'GET' && path === '/api/health') {
-      send(res, 200, { ok: true, model: deps.config.model, hasKey: deps.config.apiKey !== '' });
+      send(res, 200, {
+        ok: true,
+        model: deps.config.model,
+        fallbackModel: deps.config.fallbackModel || null,
+        hasKey: deps.config.apiKey !== '',
+      });
       return 200;
     }
 
@@ -138,12 +154,24 @@ export function createHandler(deps: AppDeps) {
       return 429;
     }
 
-    const result = await deps.callGemini({
+    const request = {
       apiKey: deps.config.apiKey,
-      model: deps.config.model,
       systemPrompt: buildSystemPrompt(role, group),
       contents: buildContents(history, question),
+    };
+    const { fallbackModel } = deps.config;
+
+    // Основная модель; если она перегружена или молчит — сразу запасная.
+    let usedModel = deps.config.model;
+    let result = await deps.callGemini({
+      ...request,
+      model: usedModel,
+      timeoutMs: fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS,
     });
+    if (!result.ok && fallbackModel && RETRY_WITH_FALLBACK.includes(result.code)) {
+      usedModel = fallbackModel;
+      result = await deps.callGemini({ ...request, model: usedModel, timeoutMs: FALLBACK_TIMEOUT_MS });
+    }
 
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
@@ -153,7 +181,7 @@ export function createHandler(deps: AppDeps) {
 
     const answer = ensureDisclaimer(result.text);
     if (key) deps.cache.set(key, answer);
-    send(res, 200, { answer, cached: false });
+    send(res, 200, { answer, cached: false, model: usedModel });
     return 200;
   }
 
