@@ -75,6 +75,7 @@ function RootNavigator() {
         <Stack.Screen name="lesson-edit" options={{ title: 'Пара' }} />
         <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн' }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
+        <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
         <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
       </Stack.Protected>

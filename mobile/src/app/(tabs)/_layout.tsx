@@ -64,7 +64,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="calc"
-        options={{ title: 'Расчёт', tabBarIcon: tabIcon('calculator-outline') }}
+        options={{ title: 'Расчёты', tabBarIcon: tabIcon('calculator-outline') }}
       />
       <Tabs.Screen name="norms" options={{ title: 'Нормы', tabBarIcon: tabIcon('book-outline') }} />
       <Tabs.Screen

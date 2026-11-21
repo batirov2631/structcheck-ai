@@ -1,26 +1,104 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
-import { hasBeamCalc } from '@/profile/groups';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { catalogFor, type TopicGroup } from '@/calculators/registry';
+import type { CalculatorDef } from '@/calculators/types';
+import { groupName } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 
-/** Расчётный модуль — только для группы РПЗС. */
-export default function CalcScreen() {
+/** Каталог калькуляторов: сначала для группы пользователя, ниже — общие. */
+export default function CalcCatalogScreen() {
   const { profile } = useProfile();
+  if (profile === null) return null;
 
-  if (!profile || !hasBeamCalc(profile.groupId)) {
-    return (
-      <PlaceholderScreen
-        icon="calculator-outline"
-        title="Расчёт пока только для РПЗС"
-        text="Сейчас в приложении есть расчёт несущих конструкций (балки) для группы РПЗС. Расчётные модули для других групп могут появиться позже. Нормы — во вкладке «Нормы»."
-      />
-    );
-  }
+  const { forGroup, general } = catalogFor(profile.groupId);
 
   return (
-    <PlaceholderScreen
-      icon="calculator-outline"
-      title="Расчёт балки"
-      text="Здесь появится экран ввода данных балки и результат. Расчётное ядро (реакции, момент, прогиб) уже готово и проверено тестами; проверки по СП РК EN добавим, когда будет пример от преподавателя."
-    />
+    <ThemedView style={styles.container}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        {forGroup.length > 0 && (
+          <>
+            <ThemedText type="smallBold" style={styles.blockTitle}>
+              Для группы {groupName(profile)}
+            </ThemedText>
+            <Topics groups={forGroup} />
+          </>
+        )}
+
+        <ThemedText type="smallBold" style={styles.blockTitle}>
+          Общие
+        </ThemedText>
+        <Topics groups={general} />
+
+        <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
+          Здесь расчёты без норм: сопромат, геометрия, перевод единиц. Расчёты по нормам РК появятся,
+          когда будут проверенные тексты документов. Все результаты — предварительные, не заменяют
+          проверку инженером.
+        </ThemedText>
+      </ScrollView>
+    </ThemedView>
   );
 }
+
+function Topics({ groups }: { groups: TopicGroup[] }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <View key={g.topic.id} style={styles.topic}>
+          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.topicTitle}>
+            {g.topic.name}
+          </ThemedText>
+          {g.calcs.map((c) => (
+            <CalcCard key={c.id} calc={c} />
+          ))}
+        </View>
+      ))}
+    </>
+  );
+}
+
+function CalcCard({ calc }: { calc: CalculatorDef }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/calc/[id]', params: { id: calc.id } })}
+      style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View style={styles.flex}>
+          <ThemedText type="smallBold" style={styles.cardTitle}>
+            {calc.title}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {calc.description}
+          </ThemedText>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      </ThemedView>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: Spacing.three, gap: Spacing.three },
+  blockTitle: { fontSize: 20, lineHeight: 28 },
+  topic: { gap: Spacing.two },
+  topicTitle: { textTransform: 'uppercase', fontSize: 12, letterSpacing: 0.5 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: 12,
+  },
+  cardTitle: { fontSize: 16 },
+  flex: { flex: 1, gap: 2 },
+  footer: { marginTop: Spacing.two },
+  pressed: { opacity: 0.6 },
+});
