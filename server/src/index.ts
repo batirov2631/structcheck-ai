@@ -6,14 +6,10 @@
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 
-import { join } from 'node:path';
-
 import { createHandler } from './app.ts';
 import { createCache } from './cache.ts';
 import { loadConfig } from './config.ts';
 import { callGemini } from './gemini.ts';
-import { createFileSummaryStore, embedQuery } from './norms-ai.ts';
-import { loadNormsIndex, type NormsIndex } from './norms-index.ts';
 import { createRateLimiter } from './rate-limit.ts';
 
 const loaded = loadConfig(process.env);
@@ -24,24 +20,11 @@ if (!loaded.ok) {
 }
 const { config } = loaded;
 
-// Индекс норм для «Кратко о документе» и «Спросить ИИ про документ» (npm run index:norms в корне).
-let normsIndex: NormsIndex | null = null;
-try {
-  normsIndex = loadNormsIndex();
-} catch (e) {
-  console.error(`Индекс норм не загружен: ${(e as Error).message}`);
-}
-const embedModel = (process.env.GEMINI_EMBED_MODEL ?? '').trim();
-const index = normsIndex;
-
 const handler = createHandler({
   config,
   limiter: createRateLimiter(config.perMinute, config.perDay),
   cache: createCache(),
   callGemini,
-  normsIndex,
-  embedQuery: index && embedModel && config.apiKey ? (q: string) => embedQuery(config.apiKey, embedModel, index.dims, q) : undefined,
-  summaries: createFileSummaryStore(join(import.meta.dirname, '..', 'data', 'summaries.json')),
 });
 
 /** IPv4-адреса ноутбука в локальной сети — их вписывают в приложение. */
@@ -61,11 +44,6 @@ createServer(handler).listen(config.port, '0.0.0.0', () => {
       : 'Запасная модель не задана (GEMINI_FALLBACK_MODEL в .env).',
   );
   console.log(`Лимит: ${config.perMinute} вопросов в минуту, ${config.perDay} в день`);
-  console.log(
-    index
-      ? `ИИ по нормам: ${index.documents.length} документов, ${index.fragments.length} фрагментов (индекс от ${index.built})${embedModel ? '' : ' — НЕ задан GEMINI_EMBED_MODEL'}`
-      : 'ИИ по нормам выключен: нет индекса (npm run index:norms в корне проекта).',
-  );
   if (config.apiKey === '') {
     console.log('ВНИМАНИЕ: ключ Gemini не задан. Впишите GEMINI_API_KEY в server/.env и перезапустите (Ctrl+C, затем npm start).');
   }
