@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Тестовые эскизы для проверки распознавания по фото (scripts/extract-live.ts).
+     Нарисованы вручную в SVG; PNG делаются скриншотом этой страницы (см. scripts/make-sketches.ps1). -->
+<html><head><meta charset="utf-8"><style>
+  body { margin: 0; background: #fff; font-family: "Segoe Print", "Comic Sans MS", system-ui, sans-serif; }
+  svg { display: block; }
+</style></head><body>
+<script>
+const params = new URLSearchParams(location.search);
+const kind = params.get('k');
+const ink = '#1d2b4f';
+function beam(span, load) {
+  const arrows = Array.from({ length: 9 }, (_, i) => {
+    const x = 120 + i * 82.5;
+    return `<line x1="${x}" y1="140" x2="${x}" y2="215" stroke="${ink}" stroke-width="3"/><path d="M${x - 9} 202 L${x} 218 L${x + 9} 202" fill="none" stroke="${ink}" stroke-width="3"/>`;
+  }).join('');
+  return `
+  <svg width="1000" height="560" viewBox="0 0 1000 560">
+    <text x="60" y="70" font-size="30" fill="${ink}">Задача 3. Шарнирно опёртая балка</text>
+    <line x1="120" y1="140" x2="780" y2="140" stroke="${ink}" stroke-width="3"/>
+    ${arrows}
+    <text x="380" y="122" font-size="34" fill="#b4232b">q = ${load}</text>
+    <rect x="100" y="222" width="700" height="26" fill="#dfe6f3" stroke="${ink}" stroke-width="3"/>
+    <path d="M120 248 L95 300 H145 Z" fill="none" stroke="${ink}" stroke-width="3"/>
+    <path d="M780 248 L755 292 H805 Z" fill="none" stroke="${ink}" stroke-width="3"/>
+    <circle cx="768" cy="298" r="6" fill="none" stroke="${ink}" stroke-width="3"/>
+    <circle cx="792" cy="298" r="6" fill="none" stroke="${ink}" stroke-width="3"/>
+    <line x1="80" y1="306" x2="160" y2="306" stroke="${ink}" stroke-width="3"/>
+    <line x1="740" y1="306" x2="820" y2="306" stroke="${ink}" stroke-width="3"/>
+    <line x1="120" y1="360" x2="780" y2="360" stroke="${ink}" stroke-width="2"/>
+    <line x1="120" y1="335" x2="120" y2="385" stroke="${ink}" stroke-width="2"/>
+    <line x1="780" y1="335" x2="780" y2="385" stroke="${ink}" stroke-width="2"/>
+    <path d="M135 352 L120 360 L135 368 M765 352 L780 360 L765 368" fill="none" stroke="${ink}" stroke-width="2"/>
+    <text x="390" y="350" font-size="34" fill="${ink}">L = ${span}</text>
+    <text x="60" y="460" font-size="26" fill="${ink}">Найти: реакции опор, M max, Q max, прогиб.</text>
+  </svg>`;
+}
+function slab() {
+  return `
+  <svg width="1000" height="560" viewBox="0 0 1000 560">
+    <text x="60" y="70" font-size="30" fill="${ink}">Монолитная плита перекрытия</text>
+    <path d="M200 150 L700 150 L800 230 L300 230 Z" fill="#dfe6f3" stroke="${ink}" stroke-width="3"/>
+    <path d="M300 230 L300 256 L800 256 L800 230" fill="#c9d4ea" stroke="${ink}" stroke-width="3"/>
+    <path d="M700 150 L700 176 L800 256" fill="none" stroke="${ink}" stroke-width="3"/>
+    <line x1="300" y1="300" x2="800" y2="300" stroke="${ink}" stroke-width="2"/>
+    <path d="M315 292 L300 300 L315 308 M785 292 L800 300 L785 308" fill="none" stroke="${ink}" stroke-width="2"/>
+    <text x="510" y="340" font-size="34" fill="${ink}">6 м</text>
+    <line x1="840" y1="256" x2="740" y2="176" stroke="${ink}" stroke-width="2"/>
+    <text x="830" y="200" font-size="34" fill="${ink}">4 м</text>
+    <text x="60" y="440" font-size="30" fill="#b4232b">Толщина плиты t = 200 мм</text>
+    <text x="60" y="490" font-size="26" fill="${ink}">Найти объём бетона.</text>
+  </svg>`;
+}
+document.write(kind === 'slab' ? slab() : kind === 'beam2' ? beam('6000 мм', '1 тс/м') : beam('6 м', '10 кН/м'));
+</script></body></html>

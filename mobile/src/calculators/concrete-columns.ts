@@ -1,5 +1,6 @@
 /** Объём бетона для столбчатых фундаментов: a × b × h × количество. */
 
+import { COUNT, LENGTH_TO_M } from './photo-units';
 import type { CalculatorDef } from './types';
 
 export const concreteColumns: CalculatorDef = {
@@ -9,10 +10,10 @@ export const concreteColumns: CalculatorDef = {
   description: 'V = a · b · h · количество',
   formula: 'V₁ = a · b · h · V = V₁ · n',
   fields: [
-    { kind: 'number', key: 'a', label: 'Длина подошвы a', unit: 'м' },
-    { kind: 'number', key: 'b', label: 'Ширина подошвы b', unit: 'м' },
-    { kind: 'number', key: 'h', label: 'Высота h', unit: 'м' },
-    { kind: 'number', key: 'n', label: 'Количество n', unit: 'шт', integer: true, initial: '1' },
+    { kind: 'number', key: 'a', label: 'Длина подошвы a', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 'b', label: 'Ширина подошвы b', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 'h', label: 'Высота h', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 'n', label: 'Количество n', unit: 'шт', integer: true, initial: '1', photoUnits: COUNT, photoDefaultUnit: 'шт' },
   ],
   outputs: [
     { key: 'V1', label: 'Объём одного V₁', unit: 'м³', digits: 3 },

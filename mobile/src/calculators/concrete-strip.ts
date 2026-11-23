@@ -1,5 +1,6 @@
 /** Объём бетона для ленточного фундамента: длина ленты × ширина × высота. */
 
+import { LENGTH_TO_M } from './photo-units';
 import type { CalculatorDef } from './types';
 
 export const concreteStrip: CalculatorDef = {
@@ -15,9 +16,10 @@ export const concreteStrip: CalculatorDef = {
       label: 'Общая длина ленты L',
       unit: 'м',
       hint: 'Сумма длин всех участков (по оси). Для коробки 10 × 8 м: 2·(10 + 8) = 36 м',
+      photoUnits: LENGTH_TO_M,
     },
-    { kind: 'number', key: 'b', label: 'Ширина ленты b', unit: 'м' },
-    { kind: 'number', key: 'h', label: 'Высота ленты h', unit: 'м' },
+    { kind: 'number', key: 'b', label: 'Ширина ленты b', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 'h', label: 'Высота ленты h', unit: 'м', photoUnits: LENGTH_TO_M },
   ],
   outputs: [{ key: 'V', label: 'Объём бетона V', unit: 'м³', digits: 3 }],
   compute: ({ L, b, h }) => ({ V: (L as number) * (b as number) * (h as number) }),

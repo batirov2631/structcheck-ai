@@ -37,7 +37,15 @@
         }
       ],
       "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Камера нужна, чтобы сфотографировать эскиз и заполнить расчёт по фото.",
+          "photosPermission": "Доступ к фото нужен, чтобы выбрать снимок эскиза для расчёта.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

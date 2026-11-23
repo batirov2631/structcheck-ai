@@ -1,5 +1,6 @@
 /** Объём бетона для плиты: длина × ширина × толщина. Только геометрия, без запаса. */
 
+import { LENGTH_TO_M } from './photo-units';
 import type { CalculatorDef } from './types';
 
 export const concreteSlab: CalculatorDef = {
@@ -9,9 +10,9 @@ export const concreteSlab: CalculatorDef = {
   description: 'V = длина · ширина · толщина',
   formula: 'V = L · B · t',
   fields: [
-    { kind: 'number', key: 'L', label: 'Длина L', unit: 'м' },
-    { kind: 'number', key: 'B', label: 'Ширина B', unit: 'м' },
-    { kind: 'number', key: 't', label: 'Толщина t', unit: 'м', hint: '200 мм = 0,2 м' },
+    { kind: 'number', key: 'L', label: 'Длина L', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 'B', label: 'Ширина B', unit: 'м', photoUnits: LENGTH_TO_M },
+    { kind: 'number', key: 't', label: 'Толщина t', unit: 'м', hint: '200 мм = 0,2 м', photoUnits: LENGTH_TO_M },
   ],
   outputs: [{ key: 'V', label: 'Объём бетона V', unit: 'м³', digits: 3 }],
   compute: ({ L, B, t }) => ({ V: (L as number) * (B as number) * (t as number) }),

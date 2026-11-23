@@ -4,6 +4,7 @@
  */
 
 import { calcSimplySupportedUdl } from '../core/beam/simplySupportedUdl';
+import { INERTIA_TO_CM4, LENGTH_TO_M, LINE_LOAD_TO_KN_PER_M, MODULUS_TO_MPA } from './photo-units';
 import type { CalculatorDef } from './types';
 
 export const beam: CalculatorDef = {
@@ -13,14 +14,15 @@ export const beam: CalculatorDef = {
   description: 'Шарнирно опёртая балка, равномерная нагрузка по всему пролёту',
   formula: 'R = qL/2 · Q_max = qL/2 · M_max = qL²/8 · f = 5qL⁴/(384·E·I)',
   fields: [
-    { kind: 'number', key: 'q', label: 'Нагрузка q', unit: 'кН/м', range: 'nonNegative' },
-    { kind: 'number', key: 'L', label: 'Пролёт L', unit: 'м' },
+    { kind: 'number', key: 'q', label: 'Нагрузка q', unit: 'кН/м', range: 'nonNegative', photoUnits: LINE_LOAD_TO_KN_PER_M },
+    { kind: 'number', key: 'L', label: 'Пролёт L', unit: 'м', photoUnits: LENGTH_TO_M },
     {
       kind: 'number',
       key: 'E',
       label: 'Модуль упругости E',
       unit: 'МПа',
       hint: 'Модуль упругости материала — из норм или методички',
+      photoUnits: MODULUS_TO_MPA,
     },
     {
       kind: 'number',
@@ -28,6 +30,7 @@ export const beam: CalculatorDef = {
       label: 'Момент инерции сечения I',
       unit: 'см⁴',
       hint: 'Из сортамента или расчёта сечения',
+      photoUnits: INERTIA_TO_CM4,
     },
   ],
   outputs: [

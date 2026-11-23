@@ -1,5 +1,6 @@
 /** Площадь круга по диаметру. */
 
+import { LENGTH_TO_M } from './photo-units';
 import type { CalculatorDef } from './types';
 
 export const areaCircle: CalculatorDef = {
@@ -8,7 +9,7 @@ export const areaCircle: CalculatorDef = {
   topic: 'geometry',
   description: 'S = π·d²/4, по диаметру',
   formula: 'S = π · d² / 4 · длина окружности = π · d',
-  fields: [{ kind: 'number', key: 'd', label: 'Диаметр d', unit: 'м' }],
+  fields: [{ kind: 'number', key: 'd', label: 'Диаметр d', unit: 'м', photoUnits: LENGTH_TO_M }],
   outputs: [
     { key: 'S', label: 'Площадь S', unit: 'м²', digits: 5 },
     { key: 'C', label: 'Длина окружности', unit: 'м', digits: 4 },

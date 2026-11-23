@@ -24,6 +24,8 @@ export interface GeminiRequest {
   contents: unknown[];
   fetchFn?: typeof fetch;
   timeoutMs?: number;
+  /** Дополнительные настройки ответа (например, JSON по схеме для распознавания фото). */
+  generationConfig?: Record<string, unknown>;
 }
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -70,7 +72,7 @@ export async function callGemini(req: GeminiRequest): Promise<GeminiResult> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: req.systemPrompt }] },
         contents: req.contents,
-        generationConfig: { maxOutputTokens: 1024 },
+        generationConfig: { maxOutputTokens: 1024, ...req.generationConfig },
       }),
       signal: controller.signal,
     });

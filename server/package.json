@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --env-file=.env src/index.ts",
     "test": "node --test \"src/**/*.test.ts\"",
+    "test:extract-live": "node --env-file=.env scripts/extract-live.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

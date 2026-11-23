@@ -30,6 +30,13 @@ export interface NumberField {
   hint?: string;
   /** Начальное значение в поле (строкой, как вводит пользователь). Пусто — поле пустое. */
   initial?: string;
+  /**
+   * Распознавание по фото: в каких единицах число может стоять на фото
+   * и множитель к единице поля (см. photo-units.ts). Нет — поле с фото не заполняется.
+   */
+  photoUnits?: { unit: string; factor: number }[];
+  /** Единица, если на фото число без единицы (например, «шт» для количества). */
+  photoDefaultUnit?: string;
 }
 
 export interface ChoiceField {
