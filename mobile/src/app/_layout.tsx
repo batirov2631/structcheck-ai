@@ -10,6 +10,7 @@ import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
 import { Colors } from '@/constants/theme';
 import { FavoritesProvider } from '@/norms/favorites-context';
+import { IdentityProvider, useIdentity } from '@/profile/identity-context';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
@@ -26,15 +27,17 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SettingsProvider>
         <ProfileProvider>
-          <LessonsProvider>
-            <TasksProvider>
-              <FavoritesProvider>
-                <PinProvider>
-                  <ThemedNavigator />
-                </PinProvider>
-              </FavoritesProvider>
-            </TasksProvider>
-          </LessonsProvider>
+          <IdentityProvider>
+            <LessonsProvider>
+              <TasksProvider>
+                <FavoritesProvider>
+                  <PinProvider>
+                    <ThemedNavigator />
+                  </PinProvider>
+                </FavoritesProvider>
+              </TasksProvider>
+            </LessonsProvider>
+          </IdentityProvider>
         </ProfileProvider>
       </SettingsProvider>
     </GestureHandlerRootView>
@@ -86,8 +89,14 @@ function RootNavigator() {
   const { isLoading: isLessonsLoading } = useLessons();
   const { isLoading: isTasksLoading } = useTasks();
   const { isLoading: isPinLoading, isLocked } = usePin();
+  const { isLoading: isIdentityLoading } = useIdentity();
   const isLoading =
-    isSettingsLoading || isProfileLoading || isLessonsLoading || isTasksLoading || isPinLoading;
+    isSettingsLoading ||
+    isProfileLoading ||
+    isIdentityLoading ||
+    isLessonsLoading ||
+    isTasksLoading ||
+    isPinLoading;
 
   // Экран загрузки с логотипом показывается один раз, поверх первого экрана.
   const [splashDone, setSplashDone] = useState(false);
@@ -130,7 +139,12 @@ function RootNavigator() {
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
       </Stack.Protected>
-      {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
+      {/* Имя и аватар: при первом входе, у пользователя из старой версии и из профиля. */}
+      <Stack.Screen name="name" options={{ headerShown: false }} />
+      <Stack.Screen name="avatar" options={{ title: 'Аватар', ...withBackButton }} />
+      {/* Приветствие — без шапки и без свайпа назад, только кнопка «Начать». */}
+      <Stack.Screen name="greeting" options={{ headerShown: false, gestureEnabled: false }} />
+      {/* Шапку «Кто вы?» показываем при смене роли и при первом входе после аватара (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       {/* Школа → Группа → Курс. У «Школы» в режиме regroup стрелки нет (см. school.tsx). */}
       <Stack.Screen name="school" options={{ title: 'Школа', ...withBackButton }} />

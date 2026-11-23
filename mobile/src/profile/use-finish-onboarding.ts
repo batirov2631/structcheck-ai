@@ -52,7 +52,9 @@ export function useFinishOnboarding() {
     } else {
       // Убираем экраны выбора из истории, чтобы «назад» с главной не вёл к ним.
       router.dismissAll();
-      router.replace(homeRouteFor(profile.role));
+      // Дальше решает стартовый экран: нет имени/аватара — спросит их, после первой настройки —
+      // один раз «Добро пожаловать», иначе — главная вкладка роли.
+      router.replace('/');
     }
   };
 }

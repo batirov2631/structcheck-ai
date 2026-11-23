@@ -28,8 +28,13 @@ export default function WelcomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* При первом входе идти назад некуда — шапки нет. При смене роли — шапка со стрелкой. */}
-      {isEdit && <Stack.Screen options={{ headerShown: true, title: 'Смена роли', ...withBackButton }} />}
+      {/* При смене роли — шапка «Смена роли». При первом входе стрелка ведёт к аватару;
+          если вход начали с этого экрана (имя и аватар уже выбраны раньше), назад идти некуда. */}
+      {isEdit ? (
+        <Stack.Screen options={{ headerShown: true, title: 'Смена роли', ...withBackButton }} />
+      ) : (
+        router.canGoBack() && <Stack.Screen options={{ headerShown: true, title: '', ...withBackButton }} />
+      )}
       <SafeAreaView style={styles.safeArea}>
         {!isEdit && (
           <FadeInItem style={styles.brand}>
