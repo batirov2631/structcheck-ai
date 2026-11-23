@@ -15,13 +15,17 @@ function sources(dir: string): string[] {
   });
 }
 
-describe('ФИО не уходит на сервер и в Gemini', () => {
-  it('код связи с сервером (чат и фото) не обращается к ФИО и настройкам', () => {
-    const files = [...sources(join(__dirname, '..', 'chat')), ...sources(join(__dirname, '..', 'photo'))];
+describe('ФИО и имя не уходят на сервер и в Gemini', () => {
+  it('код связи с сервером (чат, фото, «Распознать текст») не обращается к ФИО, имени и аватару', () => {
+    const files = [
+      ...sources(join(__dirname, '..', 'chat')),
+      ...sources(join(__dirname, '..', 'photo')),
+      join(__dirname, '..', 'scan', 'ocr-client.ts'),
+    ];
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
-      expect(text, f).not.toMatch(/fullName/);
+      expect(text, f).not.toMatch(/fullName|identity|useIdentity|avatar/i);
     }
   });
 

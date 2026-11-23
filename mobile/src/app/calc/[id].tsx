@@ -19,6 +19,8 @@ import { applyExtraction, photoRequestFields, supportsPhoto, type PhotoStatus } 
 import { extractFromPhoto } from '@/photo/client';
 import { pickPhoto } from '@/photo/pick';
 import { courseLabel, groupName } from '@/profile/profile';
+import { reportName } from '@/profile/identity';
+import { useIdentity } from '@/profile/identity-context';
 import { useProfile } from '@/profile/profile-context';
 import { buildReportHtml, reportFileName } from '@/report/html';
 import { sharePdf } from '@/report/share';
@@ -60,6 +62,7 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const { settings } = useSettings();
   const { profile } = useProfile();
+  const { identity } = useIdentity();
   const withPhoto = supportsPhoto(calc);
 
   function setValue(key: string, value: string) {
@@ -84,7 +87,8 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   async function sharePdfReport() {
     if (!result?.values || !result.steps) return;
     const now = new Date();
-    const fullName = settings.fullName.trim();
+    // ФИО из профиля; если его не заполнили — имя.
+    const fullName = reportName(settings.fullName, identity);
     const author =
       fullName && profile
         ? [fullName, groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null]

@@ -15,13 +15,14 @@ import { checkHealth, normalizeServerUrl } from '@/chat/client';
 import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
-import { ProfileIcon } from '@/components/icons/section-icons';
+import { AvatarView } from '@/components/avatar-view';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { findGroup } from '@/profile/groups';
+import { useIdentity } from '@/profile/identity-context';
 import { courseLabel, profileSummary, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { dateToIso, formatDate, isoToDate } from '@/schedule/dates';
@@ -37,6 +38,7 @@ const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((valu
 export default function ProfileScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
+  const { identity } = useIdentity();
   const { hasPin, disablePin } = usePin();
   const { settings, updateSettings } = useSettings();
 
@@ -57,17 +59,20 @@ export default function ProfileScreen() {
   return (
     <ThemedView style={styles.container}>
       <TabScreenScroll contentContainerStyle={styles.content}>
-        {/* Шапка: круг с иконкой, крупно «ИДМП · 2 курс», под ней школа и роль. */}
+        {/* Шапка: аватар, крупно имя, под ним «ИДМП · 2 курс» и школа с ролью. */}
         <ThemedView
           type="backgroundElement"
           style={styles.header}
           accessible
-          accessibilityLabel={profileSummary(profile)}>
-          <View style={[styles.avatar, { backgroundColor: theme.tint + '26' }]}>
-            <ProfileIcon color={theme.tint} size={36} />
-          </View>
+          accessibilityLabel={[identity?.name, profileSummary(profile)].filter(Boolean).join(', ')}>
+          <AvatarView avatar={identity?.avatar ?? null} name={identity?.name ?? ''} size={64} />
           <View style={styles.headerText}>
-            <ThemedText type="smallBold" style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit>
+            {identity && (
+              <ThemedText type="smallBold" style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit>
+                {identity.name}
+              </ThemedText>
+            )}
+            <ThemedText type="smallBold" themeColor="textSecondary" numberOfLines={1}>
               {group?.name ?? profile.groupId}
               {profile.role === 'student' ? ` · ${courseLabel(profile.course)}` : ''}
             </ThemedText>
@@ -76,6 +81,9 @@ export default function ProfileScreen() {
             </ThemedText>
           </View>
         </ThemedView>
+
+        <ActionRow label="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
+        <ActionRow label="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
 
         <FullNameCard />
 
@@ -187,8 +195,8 @@ function FullNameCard() {
         accessibilityLabel="ФИО для отчётов, необязательно"
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Необязательно. Если заполнено — выводится в PDF-отчёте вместе с группой и курсом. Хранится
-        только на телефоне, на сервер и в ИИ не отправляется.
+        Необязательно. Выводится в PDF-отчёте вместе с группой и курсом; если поле пустое — в отчёт
+        попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.
       </ThemedText>
     </ThemedView>
   );
@@ -356,13 +364,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: 16,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   headerText: { flex: 1, gap: 2 },
   headerTitle: { fontSize: 22, lineHeight: 28 },

@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { useFavorites } from '@/norms/favorites-context';
+import { useIdentity } from '@/profile/identity-context';
 import { useProfile } from '@/profile/profile-context';
 import { useLessons } from '@/schedule/lessons-context';
 import { useSettings } from '@/settings/settings-context';
@@ -33,6 +34,7 @@ const PinContext = createContext<PinContextValue | null>(null);
 
 export function PinProvider({ children }: { children: ReactNode }) {
   const { resetProfile } = useProfile();
+  const { resetIdentityInMemory } = useIdentity();
   const { resetSettingsInMemory } = useSettings();
   const { resetLessonsInMemory } = useLessons();
   const { resetTasksInMemory } = useTasks();
@@ -68,6 +70,7 @@ export function PinProvider({ children }: { children: ReactNode }) {
   async function resetEverything() {
     await resetAllAppData();
     await resetProfile();
+    resetIdentityInMemory();
     resetSettingsInMemory();
     resetLessonsInMemory();
     resetTasksInMemory();
