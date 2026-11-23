@@ -1,8 +1,9 @@
-﻿import { describe, expect, it } from 'vitest';
+// Функции каталога на данных СТАРОГО каталога (norms-catalog.json, 40 документов); новый — в egfntd.test.ts.
+import { describe, expect, it } from 'vitest';
 import { normCodesForGroup } from '../profile/groups';
 import {
   browserUrl,
-  CATALOG,
+  LEGACY_CATALOG as CATALOG,
   countByKind,
   filterAndGroup,
   gostGroupId,

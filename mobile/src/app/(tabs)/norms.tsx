@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
-import { StatusBadge } from '@/components/status-badge';
+import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/illustrations';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
@@ -17,6 +17,7 @@ import {
   countByKind,
   filterAndGroup,
   hasOwnDocuments,
+  isFileBroken,
   NORMS_KIND_LABELS,
   type DocGroup,
   type NormDocument,
@@ -28,6 +29,7 @@ import { haptic } from '@/hooks/haptics';
 import { normCodesForGroup } from '@/profile/groups';
 import { groupName } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
+import { formatDate } from '@/schedule/dates';
 
 function countIn(groups: DocGroup[]): number {
   return groups.reduce((n, g) => n + g.documents.length, 0);
@@ -224,9 +226,10 @@ export default function NormsScreen() {
         })}
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-          «Статус уточняется» — номер найден в источнике, но актуальность редакции ещё нужно сверить
-          в официальном каталоге (ksm.kz). Список работает без интернета; интернет нужен только для
-          кнопки «Открыть источник».
+          Нормы — из официального каталога ЕГФНТД (new-shop.ksm.kz), ссылки проверены{' '}
+          {formatDate(CATALOG.meta.compiled)}. «Размещён в ЕГФНТД» не значит «действует»: редакцию
+          сверяйте по АГСК-1 на ksm.kz. ГОСТы — из прежнего списка, «статус уточняется» — их редакцию
+          ещё нужно сверить. Список работает без интернета; интернет нужен только для кнопки «Открыть».
         </ThemedText>
       </TabScreenScroll>
     </ThemedView>
@@ -265,7 +268,15 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
           <ThemedText type="small" themeColor="textSecondary">
             {doc.title}
           </ThemedText>
-          <StatusBadge doc={doc} />
+          <View style={styles.badges}>
+            {doc.subgroup && doc.subgroup !== 'НТП' && doc.subgroup !== 'other' && (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.subgroup}>
+                {doc.subgroup}
+              </ThemedText>
+            )}
+            <StatusBadge doc={doc} />
+            {isFileBroken(doc) && <BrokenFileBadge />}
+          </View>
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
       </ThemedView>
@@ -279,6 +290,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
   flexShrink: { flexShrink: 1 },
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.one },
+  subgroup: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
   draftingCard: {
     flexDirection: 'row',
     alignItems: 'center',

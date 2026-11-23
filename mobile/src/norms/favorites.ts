@@ -3,7 +3,27 @@
  * Чистые функции — их проверяют тесты.
  */
 
-import type { DocGroup } from './catalog';
+import { findByNumber, type DocGroup, type NormsCatalog } from './catalog';
+
+/**
+ * Перенос избранного со старого каталога на новый (ЕГФНТД) по номеру документа:
+ * тот же номер, иначе самая новая редакция того же номера. Документа нет в новом каталоге — убираем.
+ * id, которые уже есть в новом каталоге (например, ГОСТы), не трогаем.
+ */
+export function migrateFavorites(ids: readonly string[], legacy: NormsCatalog, catalog: NormsCatalog): string[] {
+  const current = new Set(catalog.documents.map((d) => d.id));
+  const out: string[] = [];
+  for (const id of ids) {
+    if (current.has(id)) {
+      out.push(id);
+      continue;
+    }
+    const old = legacy.documents.find((d) => d.id === id);
+    const found = old ? findByNumber(catalog, old.number) : undefined;
+    if (found) out.push(found.id);
+  }
+  return [...new Set(out)];
+}
 
 export function toggleFavorite(list: readonly string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];

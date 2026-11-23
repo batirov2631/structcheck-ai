@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, filterAndGroup } from './catalog';
+import { filterAndGroup, LEGACY_CATALOG as CATALOG } from './catalog';
 import { onlyFavorites, parseFavorites, serializeFavorites, toggleFavorite } from './favorites';
 
 const known = CATALOG.documents.map((d) => d.id);

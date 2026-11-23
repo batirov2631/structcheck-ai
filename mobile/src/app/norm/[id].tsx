@@ -3,13 +3,21 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SourceButton } from '@/components/source-button';
-import { StatusBadge } from '@/components/status-badge';
+import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
-import { CATALOG, findDocument, sectionName, specialtiesLabel } from '@/norms/catalog';
+import {
+  CATALOG,
+  fileLabel,
+  findDocument,
+  isFileBroken,
+  sectionName,
+  specialtiesLabel,
+  type NormDocument,
+} from '@/norms/catalog';
 import { useFavorites } from '@/norms/favorites-context';
 import { formatDate, isIsoDate } from '@/schedule/dates';
 
@@ -62,11 +70,17 @@ export default function NormDocumentScreen() {
             {doc.number}
           </ThemedText>
           <ThemedText style={styles.title}>{doc.title}</ThemedText>
-          <StatusBadge doc={doc} />
+          <View style={styles.badges}>
+            <StatusBadge doc={doc} />
+            {isFileBroken(doc) && <BrokenFileBadge />}
+          </View>
         </View>
 
         <ThemedView type="backgroundElement" style={styles.card}>
-          <Row label="Раздел" value={sectionName(CATALOG, doc.section)} />
+          <Row label="Группа" value={sectionName(CATALOG, doc.section) + (doc.subgroup ? ` · ${doc.subgroup}` : '')} />
+          {doc.siteSection && <Row label="Раздел ЕГФНТД" value={doc.siteSection} />}
+          {doc.edition != null && <Row label="Редакция" value={String(doc.edition)} />}
+          {doc.siteCode && <Row label="Обозначение на сайте" value={doc.siteCode} />}
           <Row label="Специальности" value={specialtiesLabel(CATALOG, doc.specialties)} />
           {doc.inForceFrom && (
             <Row
@@ -86,15 +100,60 @@ export default function NormDocumentScreen() {
         )}
 
         <ThemedText type="smallBold" style={styles.sourceTitle}>
-          Источник
+          {doc.file ? 'Официальный файл (ЕГФНТД)' : 'Источник'}
         </ThemedText>
-        <SourceButton url={doc.source} variant="primary" title={doc.number} fileId={doc.id} />
+        <OfficialFile doc={doc} />
         <ThemedText type="small" themeColor="textSecondary">
-          Нужен интернет. Файлы Word и «скачиваемые» PDF откроются в просмотрщике iPhone. Перед
-          использованием сверьте редакцию в официальном каталоге (ksm.kz).
+          {doc.file
+            ? `Ссылка проверена ${doc.checked && isIsoDate(doc.checked) ? formatDate(doc.checked) : ''}. Нужен интернет. ` +
+              'Архивы ZIP iPhone сохранит в «Файлы» — откройте их там. «Размещён в ЕГФНТД» не значит «действует»: ' +
+              'редакцию сверяйте по АГСК-1 на ksm.kz.'
+            : 'Нужен интернет. Файлы Word и «скачиваемые» PDF откроются в просмотрщике iPhone. Перед ' +
+              'использованием сверьте редакцию в официальном каталоге (ksm.kz).'}
         </ThemedText>
       </ScrollView>
     </ThemedView>
+  );
+}
+
+/** Кнопка «Открыть» с официальным файлом; битая ссылка — надпись вместо кнопки. Плюс национальные приложения. */
+function OfficialFile({ doc }: { doc: NormDocument }) {
+  if (!doc.file) return <SourceButton url={doc.source} variant="primary" title={doc.number} fileId={doc.id} />;
+  return (
+    <View style={styles.files}>
+      {doc.file.working ? (
+        <SourceButton
+          url={doc.file.url}
+          variant="primary"
+          label={`Открыть (${fileLabel(doc.file)})`}
+          title={doc.number}
+          fileId={doc.id}
+        />
+      ) : (
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedText type="smallBold">Файл на сайте недоступен</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            При проверке сайт ответил ошибкой {doc.file.httpStatus ?? ''}. Документ размещён в каталоге ЕГФНТД, но
+            ссылка на файл не работает.
+          </ThemedText>
+        </ThemedView>
+      )}
+      {(doc.annexes ?? []).map((a, i) =>
+        a.working ? (
+          <SourceButton
+            key={a.url}
+            url={a.url}
+            label={`Национальное приложение${(doc.annexes?.length ?? 0) > 1 ? ` ${i + 1}` : ''} (${fileLabel(a)})`}
+            title={`НП к ${doc.number}`}
+            fileId={`${doc.id}-np${i + 1}`}
+          />
+        ) : (
+          <ThemedText key={a.url} type="small" themeColor="textSecondary">
+            Национальное приложение: файл на сайте недоступен.
+          </ThemedText>
+        ),
+      )}
+    </View>
   );
 }
 
@@ -121,4 +180,6 @@ const styles = StyleSheet.create({
   row: { gap: 2 },
   rowValue: { fontWeight: 600 },
   sourceTitle: { fontSize: 16, marginTop: Spacing.two },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
+  files: { gap: Spacing.two },
 });

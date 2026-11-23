@@ -5,11 +5,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { CATALOG } from './catalog';
-import { parseFavorites, serializeFavorites, toggleFavorite } from './favorites';
+import { CATALOG, LEGACY_CATALOG } from './catalog';
+import { migrateFavorites, parseFavorites, serializeFavorites, toggleFavorite } from './favorites';
 
 const STORAGE_KEY = 'structcheck.favorites';
-const KNOWN_IDS = CATALOG.documents.map((d) => d.id);
+/** Читаем и старые id (каталог до ЕГФНТД) — их переносим на новый каталог по номеру. */
+const KNOWN_IDS = [...CATALOG.documents, ...LEGACY_CATALOG.documents].map((d) => d.id);
 
 interface FavoritesContextValue {
   favorites: string[];
@@ -30,7 +31,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .catch(() => null)
       .then((raw) => {
-        setFavorites(parseFavorites(raw, KNOWN_IDS));
+        const parsed = parseFavorites(raw, KNOWN_IDS);
+        const migrated = migrateFavorites(parsed, LEGACY_CATALOG, CATALOG);
+        // Перенесли со старого каталога — сразу сохраняем в новом виде.
+        if (migrated.join() !== parsed.join()) {
+          AsyncStorage.setItem(STORAGE_KEY, serializeFavorites(migrated)).catch(() => {});
+        }
+        setFavorites(migrated);
         setIsLoading(false);
       });
   }, []);

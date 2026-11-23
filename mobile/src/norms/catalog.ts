@@ -1,15 +1,31 @@
 /**
- * Каталог норм из data/norms/norms-catalog.json: типы, разделение «Нормы / ГОСТы»,
- * фильтр по специальности и поиск. Сам JSON здесь не меняется.
+ * Каталог норм для вкладки «Нормы»:
+ *  - нормы (СН, СП, СП EN, СНиП, МСН, МСП, НТП) — из data/norms/egfntd-catalog.json, его собирает
+ *    scripts/import-egfntd.mjs со страницы ЕГФНТД (new-shop.ksm.kz);
+ *  - ГОСТы — из старого data/norms/norms-catalog.json (в ЕГФНТД их нет).
+ * Разделение «Нормы / ГОСТы», фильтр по специальности и поиск. Сами JSON здесь не меняются.
  * Чистые функции без React — их проверяют тесты.
  */
 
 // Относительный путь, а не '@/': так файл понимают и приложение, и тесты (Vitest).
+import egfntdJson from '../data/norms/egfntd-catalog.json';
 import catalogJson from '../data/norms/norms-catalog.json';
 
 export interface NormSection {
   id: string;
   name: string;
+}
+
+/** Файл документа на сайте ЕГФНТД (проверен HEAD-запросом при сборке каталога). */
+export interface NormFile {
+  url: string;
+  /** Ссылка рабочая (ответ 2xx и это файл, а не страница ошибки). */
+  working: boolean;
+  /** Код ответа сайта при проверке (0 — сайт не ответил). */
+  httpStatus?: number;
+  /** pdf, zip, doc, docx, rar. */
+  type: string;
+  bytes: number | null;
 }
 
 export interface NormDocument {
@@ -19,11 +35,25 @@ export interface NormDocument {
   section: string;
   /** Коды специальностей из meta.specialtyCodes; 'all' — для всех. */
   specialties: string[];
-  /** 'действует' или 'проверить'. */
+  /** 'размещён в ЕГФНТД' (новый каталог), 'действует' или 'проверить' (старый). */
   status: string;
   inForceFrom?: string;
   note?: string;
   source: string;
+  // ---- только у документов из ЕГФНТД ----
+  /** Подгруппа по номеру: '2.04', 'EN 1993', 'НТП'. */
+  subgroup?: string;
+  /** Год редакции из номера. */
+  edition?: number | null;
+  file?: NormFile;
+  /** Национальные приложения (отдельные файлы). */
+  annexes?: NormFile[];
+  /** Раздел страницы ЕГФНТД, где документ размещён. */
+  siteSection?: string;
+  /** Дата проверки ссылки, ГГГГ-ММ-ДД. */
+  checked?: string;
+  /** Обозначение ровно как на сайте, если номер пришлось поправить. */
+  siteCode?: string;
 }
 
 export interface NormsCatalog {
@@ -39,7 +69,81 @@ export interface NormsCatalog {
   documents: NormDocument[];
 }
 
-export const CATALOG = catalogJson as NormsCatalog;
+/** Старый каталог (40 документов, составлен вручную 2026-11-21). Из него берём только ГОСТы. */
+export const LEGACY_CATALOG = catalogJson as NormsCatalog;
+
+/** Формат data/norms/egfntd-catalog.json (см. scripts/import-egfntd.mjs). */
+export interface EgfntdCatalog {
+  meta: {
+    title: string;
+    source: string;
+    checked: string;
+    statusLabel: string;
+    statusRule: string;
+    sections: { id: string; title: string }[];
+    groups: { id: string; name: string }[];
+    specialtyCodes: Record<string, string>;
+  };
+  documents: {
+    id: string;
+    number: string;
+    title: string;
+    siteSection: string;
+    group: string;
+    subgroup: string;
+    edition: number | null;
+    specialties: string[];
+    status: string;
+    file: NormFile;
+    annexes: NormFile[];
+    checked: string;
+    siteCode?: string;
+  }[];
+}
+
+export const EGFNTD_CATALOG = egfntdJson as EgfntdCatalog;
+
+export const PLACED_STATUS = 'размещён в ЕГФНТД';
+
+/** Нормы из ЕГФНТД + ГОСТы из старого каталога. Разделы норм — группы по номеру. */
+export function buildCatalog(egfntd: EgfntdCatalog, legacy: NormsCatalog): NormsCatalog {
+  const siteSections = new Map(egfntd.meta.sections.map((s) => [s.id, s.title]));
+  const gosts = legacy.documents.filter(isGost);
+  const gostSections = legacy.sections.filter((s) => gosts.some((d) => d.section === s.id));
+  return {
+    meta: {
+      title: egfntd.meta.title,
+      compiled: egfntd.meta.checked,
+      officialSource: egfntd.meta.source,
+      statusRule: egfntd.meta.statusRule,
+      specialtyCodes: legacy.meta.specialtyCodes,
+    },
+    sections: [...egfntd.meta.groups.map((g) => ({ id: `g-${g.id}`, name: g.name })), ...gostSections],
+    documents: [
+      ...egfntd.documents.map(
+        (d): NormDocument => ({
+          id: d.id,
+          number: d.number,
+          title: d.title,
+          section: `g-${d.group}`,
+          specialties: d.specialties,
+          status: d.status,
+          source: d.file.url,
+          subgroup: d.subgroup,
+          edition: d.edition,
+          file: d.file,
+          annexes: d.annexes,
+          siteSection: siteSections.get(d.siteSection) ?? d.siteSection,
+          checked: d.checked,
+          ...(d.siteCode ? { siteCode: d.siteCode } : {}),
+        }),
+      ),
+      ...gosts,
+    ],
+  };
+}
+
+export const CATALOG = buildCatalog(EGFNTD_CATALOG, LEGACY_CATALOG);
 
 export type NormsKind = 'norms' | 'gost';
 
@@ -57,9 +161,65 @@ export function isInForce(doc: Pick<NormDocument, 'status'>): boolean {
   return doc.status === 'действует';
 }
 
-/** Подпись статуса: «действует» или «статус уточняется» (для «проверить»). */
+export function isPlaced(doc: Pick<NormDocument, 'status'>): boolean {
+  return doc.status === PLACED_STATUS;
+}
+
+/** Подпись статуса: «размещён в ЕГФНТД», «действует» или «статус уточняется» (для «проверить»). */
 export function statusLabel(doc: Pick<NormDocument, 'status'>): string {
+  if (isPlaced(doc)) return PLACED_STATUS;
   return isInForce(doc) ? 'действует' : 'статус уточняется';
+}
+
+/** Файл на сайте недоступен (ссылка битая при последней проверке). */
+export function isFileBroken(doc: Pick<NormDocument, 'file'>): boolean {
+  return doc.file !== undefined && !doc.file.working;
+}
+
+const FILE_TYPE_LABELS: Record<string, string> = { pdf: 'PDF', zip: 'архив ZIP', rar: 'архив RAR', doc: 'Word', docx: 'Word' };
+
+/** «PDF, 3,2 МБ», «архив ZIP, 850 КБ». */
+export function fileLabel(file: Pick<NormFile, 'type' | 'bytes'>): string {
+  const type = FILE_TYPE_LABELS[file.type] ?? file.type.toUpperCase();
+  if (file.bytes == null) return type;
+  const size =
+    file.bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(file.bytes / 1024))} КБ`
+      : `${(file.bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`;
+  return `${type}, ${size}`;
+}
+
+// ---- редакции: сравнение номеров (как в scripts/egfntd-lib.mjs) ----
+
+/** Номер без года редакции: «СН РК 2.04-01-2011» → «СН РК 2.04-01»; Еврокоды — до первого «:». */
+export function baseNumber(number: string): string {
+  const en = /^(СП РК EN [^:]+)/.exec(number);
+  if (en) return en[1].trim();
+  return number
+    .replace(/\*+$/, '')
+    .replace(/:\s*[\d/]+$/, '')
+    .replace(/-(19|20)\d\d$/, '')
+    .trim();
+}
+
+/** Год редакции: последний год в номере, иначе null. */
+export function editionYear(number: string): number | null {
+  const years = [...number.matchAll(/(19|20)\d\d/g)].map((m) => Number(m[0]));
+  return years.length ? years[years.length - 1] : null;
+}
+
+/**
+ * Документ каталога для номера (например, из старого каталога): тот же номер (без «*»),
+ * иначе самая новая редакция того же номера. Нет такого номера — undefined.
+ */
+export function findByNumber(catalog: NormsCatalog, number: string): NormDocument | undefined {
+  const clean = number.replace(/\*+$/, '');
+  const exact = catalog.documents.find((d) => d.number.replace(/\*+$/, '') === clean);
+  if (exact) return exact;
+  const base = baseNumber(number);
+  return catalog.documents
+    .filter((d) => baseNumber(d.number) === base)
+    .sort((a, b) => (editionYear(b.number) ?? 0) - (editionYear(a.number) ?? 0))[0];
 }
 
 /**
