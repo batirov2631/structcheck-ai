@@ -3,27 +3,31 @@
  *  - выбор фото: камера или несколько из галереи (expo-image-picker);
  *  - поворот и обрезка (expo-image-manipulator);
  *  - фильтр «Документ»: ч/б + контраст (Skia — у expo-image-manipulator фильтров нет);
- *  - подготовка картинок для PDF со сжатием.
+ *  - сборка PDF: фото обрезаются и сжимаются под раскладку листа (layout.ts), листы с текстом
+ *    делает expo-print, всё вместе склеивает pdf-lib (assemble.ts).
  * Готовая страница всегда собирается из исходника по «рецепту» — правки можно отменить.
  */
 
 import { ImageFormat, Skia } from '@shopify/react-native-skia';
 import { File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { assemblePdf, type PdfPart } from './assemble';
 import {
-  COMPRESSION_STEPS,
-  cropToPixels,
-  documentMatrix,
-  estimatePdfBytes,
-  isFullCrop,
-  MAX_PAGES,
-  newPageId,
-  PDF_LIMIT_BYTES,
-  rotatedSize,
-  type ScanPage,
-} from './pages';
+  estimateFromSample,
+  layoutPage,
+  mmToPt,
+  QUALITY_PRESETS,
+  scaledPixels,
+  sheetSizePt,
+  TEXT_PAGE_MARGIN_MM,
+  textPageNumber,
+  type PageLayout,
+  type PdfSettings,
+} from './layout';
+import { buildTextPageHtml, cropToPixels, documentMatrix, isFullCrop, MAX_PAGES, newPageId, rotatedSize, type ScanPage } from './pages';
 
 /** Исходник храним не больше 2000 px — хватает для A4 и не тратит память. */
 const SOURCE_MAX_SIDE = 2000;
@@ -53,6 +57,7 @@ async function importAsset(asset: { uri: string; width: number; height: number }
     renderedHeight: saved.height,
     text: null,
     textInPdf: false,
+    orientation: 'auto',
   };
 }
 
@@ -129,8 +134,6 @@ export async function renderRotatedOnly(page: ScanPage): Promise<{ uri: string; 
   return { uri: saved.uri, width: saved.width, height: saved.height };
 }
 
-type PdfImage = { dataUri: string; text: string | null };
-
 /** Фото для «Распознать текст»: готовая страница, до 2000 px, JPEG 0,8 — мелкий текст ещё читается. */
 export async function prepareOcrImage(page: ScanPage): Promise<{ base64: string; mimeType: 'image/jpeg' }> {
   const ctx = ImageManipulator.manipulate(page.renderedUri);
@@ -143,30 +146,101 @@ export async function prepareOcrImage(page: ScanPage): Promise<{ base64: string;
   return { base64: saved.base64, mimeType: 'image/jpeg' };
 }
 
-/**
- * Картинки для PDF: сжимаем; если PDF выходит больше 14 МБ — сжимаем сильнее.
- * Возвращает data:-адреса для HTML и оценку размера.
- */
-export async function preparePdfImages(
-  pages: readonly ScanPage[],
-): Promise<{ images: PdfImage[]; estimatedBytes: number }> {
-  let last: { images: PdfImage[]; estimatedBytes: number } | null = null;
-  for (const step of COMPRESSION_STEPS) {
-    const images: PdfImage[] = [];
-    const lengths: number[] = [];
-    for (const p of pages) {
-      const ctx = ImageManipulator.manipulate(p.renderedUri);
-      if (Math.max(p.renderedWidth, p.renderedHeight) > step.maxSide) {
-        ctx.resize(p.renderedWidth >= p.renderedHeight ? { width: step.maxSide } : { height: step.maxSide });
-      }
-      const img = await ctx.renderAsync();
-      const saved = await img.saveAsync({ format: SaveFormat.JPEG, compress: step.quality, base64: true });
-      const b64 = saved.base64 ?? '';
-      lengths.push(b64.length);
-      images.push({ dataUri: `data:image/jpeg;base64,${b64}`, text: p.textInPdf ? p.text : null });
-    }
-    last = { images, estimatedBytes: estimatePdfBytes(lengths) };
-    if (last.estimatedBytes <= PDF_LIMIT_BYTES) return last;
+/** Сколько первых страниц сжимаем, чтобы оценить размер PDF. */
+const ESTIMATE_SAMPLE = 3;
+
+/** Фото страницы под лист: «Заполнить» — вырезаем кусок с пропорциями листа; затем сжатие по качеству. */
+async function photoForPdf(
+  page: ScanPage,
+  layout: PageLayout,
+  settings: PdfSettings,
+): Promise<{ base64: string; pixels: number }> {
+  const preset = QUALITY_PRESETS[settings.quality];
+  const ctx = ImageManipulator.manipulate(page.renderedUri);
+  let w = page.renderedWidth;
+  let h = page.renderedHeight;
+  if (layout.crop) {
+    const px = cropToPixels(layout.crop, w, h);
+    ctx.crop(px);
+    w = px.width;
+    h = px.height;
   }
-  return last!;
+  const target = scaledPixels(w, h, preset.maxSide);
+  if (target.width < w) ctx.resize({ width: target.width, height: target.height });
+  const img = await ctx.renderAsync();
+  const saved = await img.saveAsync({ format: SaveFormat.JPEG, compress: preset.jpeg, base64: true });
+  if (!saved.base64) throw new Error('Не удалось подготовить фото');
+  return { base64: saved.base64, pixels: saved.width * saved.height };
+}
+
+function layoutFor(page: ScanPage, settings: PdfSettings): PageLayout {
+  return layoutPage(settings, page.orientation, page.renderedWidth, page.renderedHeight);
+}
+
+/** Пиксели страницы после обрезки «Заполнить» и сжатия — без самого сжатия (для оценки). */
+function expectedPixels(page: ScanPage, settings: PdfSettings): number {
+  const { crop } = layoutFor(page, settings);
+  const px = crop ? cropToPixels(crop, page.renderedWidth, page.renderedHeight) : { width: page.renderedWidth, height: page.renderedHeight };
+  const t = scaledPixels(px.width, px.height, QUALITY_PRESETS[settings.quality].maxSide);
+  return t.width * t.height;
+}
+
+function hasPdfText(p: ScanPage): boolean {
+  return p.textInPdf && !!p.text?.trim();
+}
+
+/** Примерный размер PDF до сборки: сжимаем до 3 первых страниц и пересчитываем на все. */
+export async function estimateScanPdf(pages: readonly ScanPage[], settings: PdfSettings): Promise<number> {
+  const sample: { bytes: number; pixels: number }[] = [];
+  for (const p of pages.slice(0, ESTIMATE_SAMPLE)) {
+    const photo = await photoForPdf(p, layoutFor(p, settings), settings);
+    sample.push({ bytes: photo.base64.length * 0.75, pixels: photo.pixels });
+  }
+  return estimateFromSample(
+    sample,
+    pages.map((p) => expectedPixels(p, settings)),
+    pages.filter(hasPdfText).length,
+  );
+}
+
+/** Лист(ы) с распознанным текстом: expo-print, вертикальный лист выбранного размера, поля 15 мм. */
+async function textPdf(text: string, pageNumber: number, settings: PdfSettings): Promise<Uint8Array> {
+  const size = sheetSizePt(settings.sheet, 'portrait');
+  const m = mmToPt(TEXT_PAGE_MARGIN_MM);
+  const { uri } = await Print.printToFileAsync({
+    html: buildTextPageHtml(text, pageNumber),
+    width: size.width,
+    height: size.height,
+    margins: { left: m, right: m, top: m, bottom: m },
+  });
+  const file = new File(uri);
+  const bytes = await file.bytes();
+  file.delete();
+  return bytes;
+}
+
+/** Собрать PDF и сохранить во временную папку. Возвращает адрес файла и его размер. */
+export async function buildScanPdf(
+  pages: readonly ScanPage[],
+  settings: PdfSettings,
+  fileName: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ uri: string; bytes: number }> {
+  const parts: PdfPart[] = [];
+  for (let i = 0; i < pages.length; i++) {
+    onProgress?.(i, pages.length);
+    const p = pages[i];
+    const layout = layoutFor(p, settings);
+    const photo = await photoForPdf(p, layout, settings);
+    parts.push({ kind: 'photo', jpeg: photo.base64, layout });
+    if (hasPdfText(p)) {
+      parts.push({ kind: 'text', pdf: await textPdf(p.text!, i + 1, settings), number: textPageNumber(settings.sheet) });
+    }
+  }
+  onProgress?.(pages.length, pages.length);
+  const pdf = await assemblePdf(parts, { pageNumbers: settings.pageNumbers, title: fileName.replace(/\.pdf$/i, '') });
+  const out = new File(Paths.cache, fileName);
+  if (out.exists) out.delete();
+  await out.write(pdf);
+  return { uri: out.uri, bytes: pdf.length };
 }

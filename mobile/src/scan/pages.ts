@@ -6,6 +6,8 @@
  * Готовая картинка пересобирается из исходника, поэтому любую правку можно отменить.
  */
 
+import type { OrientationSetting } from './layout';
+
 export const MAX_PAGES = 30;
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -36,6 +38,8 @@ export interface ScanPage {
   text: string | null;
   /** Добавить текст в PDF отдельным листом после фото. */
   textInPdf: boolean;
+  /** Ориентация листа для этой страницы; 'auto' — как в настройках PDF. */
+  orientation: OrientationSetting;
 }
 
 export function newPageId(): string {
@@ -137,19 +141,8 @@ export function defaultScanName(date: Date): string {
   return scanFileName('', date).replace(/\.pdf$/, '');
 }
 
-/** Ориентировочный размер PDF по длинам base64 картинок: base64 длиннее данных на треть + немного на разметку. */
-export function estimatePdfBytes(base64Lengths: readonly number[]): number {
-  return Math.round(base64Lengths.reduce((s, n) => s + n * 0.75, 0) + 20_000 + base64Lengths.length * 2_000);
-}
-
+/** Больше ~14 МБ PDF неудобно отправлять (почта, мессенджеры) — предупреждаем. */
 export const PDF_LIMIT_BYTES = 14 * 1024 * 1024;
-
-/** Ступени сжатия: сначала обычное, если PDF выходит больше 14 МБ — сильнее. */
-export const COMPRESSION_STEPS = [
-  { maxSide: 1600, quality: 0.6 },
-  { maxSide: 1300, quality: 0.45 },
-  { maxSide: 1000, quality: 0.35 },
-] as const;
 
 /** «6,2 МБ», «850 КБ». */
 export function formatBytes(bytes: number): string {
@@ -165,59 +158,25 @@ function escapeText(s: string): string {
 }
 
 /**
- * HTML для expo-print: каждая картинка — отдельный лист A4, вписана с полями 10 мм, по центру.
- * Если у страницы есть текст для PDF — он идёт следующим листом (длинный текст переносится дальше).
+ * HTML листа с распознанным текстом для expo-print. Поля листа задаёт сам expo-print (margins),
+ * поэтому они есть и на продолжении длинного текста.
  */
-export function buildScanHtml(images: readonly { dataUri: string; text?: string | null }[]): string {
-  const pages = images
-    .map((img, i) => {
-      const photo = `<section class="page"><img src="${img.dataUri}" alt="Страница ${i + 1}"></section>`;
-      const text = img.text?.trim();
-      if (!text) return photo;
-      return (
-        `${photo}\n<section class="text"><p class="note">Текст страницы ${i + 1} — ${OCR_PDF_NOTE}</p>` +
-        `<div class="body">${escapeText(text)}</div></section>`
-      );
-    })
-    .join('\n');
+export function buildTextPageHtml(text: string, pageNumber: number): string {
   return `<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light only">
 <style>
-  @page { size: A4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #ffffff; }
-  .page {
-    width: 210mm;
-    height: 296.5mm; /* чуть меньше 297 мм — чтобы не появлялись пустые листы */
-    padding: 10mm;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    page-break-after: always;
-    break-after: page;
-    overflow: hidden;
-  }
-  .page:last-child, .text:last-child { page-break-after: auto; break-after: auto; }
-  .page img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-  .text {
-    padding: 15mm;
-    box-sizing: border-box;
-    page-break-after: always;
-    break-after: page;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
-    color: #111111;
-  }
-  .text .note { margin: 0 0 6mm; font-size: 9pt; color: #666666; }
-  .text .body { white-space: pre-wrap; font-size: 11pt; line-height: 1.45; overflow-wrap: anywhere; }
+  body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; color: #111111; }
+  .note { margin: 0 0 6mm; font-size: 9pt; color: #666666; }
+  .body { white-space: pre-wrap; font-size: 11pt; line-height: 1.45; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-${pages}
+<p class="note">Текст страницы ${pageNumber} — ${OCR_PDF_NOTE}</p>
+<div class="body">${escapeText(text.trim())}</div>
 </body>
 </html>`;
 }

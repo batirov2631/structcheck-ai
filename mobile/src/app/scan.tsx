@@ -14,6 +14,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { HeaderBackButton } from '@/components/header-back-button';
 import { PressableScale } from '@/components/motion';
 import { CropEditor } from '@/components/scan/crop-editor';
+import { PdfSettingsSheet } from '@/components/scan/pdf-settings-sheet';
 import { TextSheet } from '@/components/scan/text-sheet';
 import { useServerAddress } from '@/chat/use-server-address';
 import { ThemedText } from '@/components/themed-text';
@@ -21,10 +22,9 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
-import { sharePdf } from '@/report/share';
+import { sharePdfFile } from '@/report/share';
 import {
   addPages,
-  buildScanHtml,
   defaultScanName,
   formatBytes,
   MAX_PAGES,
@@ -37,7 +37,9 @@ import {
   type ScanPage,
 } from '@/scan/pages';
 import { recognizeText } from '@/scan/ocr-client';
-import { pickPages, prepareOcrImage, preparePdfImages, renderPage, renderRotatedOnly } from '@/scan/process';
+import { nextPageOrientation, SETTING_LABELS } from '@/scan/layout';
+import { buildScanPdf, pickPages, prepareOcrImage, renderPage, renderRotatedOnly } from '@/scan/process';
+import { usePdfSettings } from '@/scan/use-pdf-settings';
 
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
@@ -58,6 +60,8 @@ export default function ScanScreen() {
   /** Предупреждение о личных данных показываем один раз за открытие экрана. */
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const address = useServerAddress();
+  const [pdfSettings, setPdfSettings] = usePdfSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const placeholderName = defaultScanName(new Date());
   const hasPages = pages.length > 0;
@@ -231,18 +235,26 @@ export default function ScanScreen() {
     setLastSize(null);
   }
 
+  /** Своя ориентация листа у страницы: Авто → Вертикальная → Альбомная. */
+  function cycleOrientation(id: string) {
+    haptic.tick();
+    setPages((current) => current.map((p) => (p.id === id ? { ...p, orientation: nextPageOrientation(p.orientation) } : p)));
+    setLastSize(null);
+  }
+
   async function buildAndShare() {
+    setSettingsOpen(false);
     setBusy('Собираю PDF…');
     try {
-      const { images, estimatedBytes } = await preparePdfImages(pages);
-      const result = await sharePdf(buildScanHtml(images), scanFileName(name, new Date()));
-      if (!result.ok) {
-        Alert.alert('PDF не создан', result.message);
-        return;
-      }
-      setLastSize(formatBytes(result.bytes ?? estimatedBytes));
+      const pdf = await buildScanPdf(pages, pdfSettings, scanFileName(name, new Date()), (done, total) =>
+        setBusy(done < total ? `Собираю PDF… ${done + 1} из ${total}` : 'Сохраняю PDF…'),
+      );
+      setLastSize(formatBytes(pdf.bytes));
+      setBusy(null);
+      const shared = await sharePdfFile(pdf.uri);
+      if (!shared.ok) Alert.alert('Не получилось поделиться', shared.message);
     } catch {
-      Alert.alert('PDF не создан', 'Попробуйте ещё раз или уберите часть страниц.');
+      Alert.alert('PDF не создан', 'Попробуйте ещё раз, выберите качество поменьше или уберите часть страниц.');
     } finally {
       setBusy(null);
     }
@@ -308,6 +320,7 @@ export default function ScanScreen() {
               onCrop={() => openCrop(p)}
               onFilter={() => toggleFilter(p.id)}
               onText={() => openText(p)}
+              onOrientation={() => cycleOrientation(p.id)}
               onRemove={() => askRemove(p, i)}
             />
           ))}
@@ -316,7 +329,7 @@ export default function ScanScreen() {
         {!hasPages && (
           <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
             Снимите страницы камерой или выберите несколько фото из галереи. Получится один PDF —
-            каждый снимок на своём листе A4.
+            каждый снимок на своём листе.
           </ThemedText>
         )}
 
@@ -324,11 +337,11 @@ export default function ScanScreen() {
           <PressableScale
             accessibilityRole="button"
             disabled={!!busy}
-            onPress={buildAndShare}
+            onPress={() => setSettingsOpen(true)}
             style={[styles.primary, { backgroundColor: theme.tint, opacity: busy ? 0.5 : 1 }]}>
             <Ionicons name="share-outline" size={20} color="#ffffff" />
             <ThemedText type="smallBold" style={styles.primaryText}>
-              Собрать PDF и поделиться
+              Собрать PDF…
             </ThemedText>
           </PressableScale>
         )}
@@ -356,6 +369,16 @@ export default function ScanScreen() {
         onCancel={() => setCropping(null)}
         onDone={finishCrop}
       />
+
+      {settingsOpen && (
+        <PdfSettingsSheet
+          pages={pages}
+          settings={pdfSettings}
+          onChange={setPdfSettings}
+          onCancel={() => setSettingsOpen(false)}
+          onBuild={buildAndShare}
+        />
+      )}
 
       {textPage && (
         <TextSheet
@@ -405,10 +428,23 @@ interface PageRowProps {
   onCrop: () => void;
   onFilter: () => void;
   onText: () => void;
+  onOrientation: () => void;
   onRemove: () => void;
 }
 
-function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFilter, onText, onRemove }: PageRowProps) {
+function PageRow({
+  page,
+  index,
+  count,
+  disabled,
+  onMove,
+  onRotate,
+  onCrop,
+  onFilter,
+  onText,
+  onOrientation,
+  onRemove,
+}: PageRowProps) {
   const theme = useTheme();
   const dragY = useSharedValue(0);
   const dragging = useSharedValue(0);
@@ -484,6 +520,23 @@ function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFil
               onPress={() => onMove(index, index + 1)}
               disabled={disabled || index === count - 1}
             />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Лист: ${SETTING_LABELS.orientation[page.orientation]}. Нажмите, чтобы сменить`}
+              disabled={disabled}
+              onPress={onOrientation}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.sheetChip,
+                { backgroundColor: page.orientation === 'auto' ? theme.backgroundSelected : theme.primary },
+                (pressed || disabled) && styles.dim,
+              ]}>
+              <ThemedText
+                type="small"
+                style={[styles.sheetChipText, page.orientation !== 'auto' && { color: '#ffffff' }]}>
+                Лист: {SETTING_LABELS.orientation[page.orientation]}
+              </ThemedText>
+            </Pressable>
           </View>
         </View>
       </Animated.View>
@@ -547,6 +600,8 @@ const styles = StyleSheet.create({
   pageHeader: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
   tools: { flexDirection: 'row', gap: Spacing.three },
   tool: { padding: 2 },
+  sheetChip: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 999, justifyContent: 'center' },
+  sheetChipText: { fontSize: 12, lineHeight: 16 },
   dim: { opacity: 0.35 },
   empty: { textAlign: 'center', marginTop: Spacing.four },
   primary: {

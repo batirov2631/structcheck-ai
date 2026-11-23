@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   addPages,
   applyMatrix,
-  buildScanHtml,
+  buildTextPageHtml,
   clampCrop,
   cropToPixels,
   defaultScanName,
   documentMatrix,
-  estimatePdfBytes,
   formatBytes,
   isFullCrop,
   MAX_PAGES,
@@ -35,6 +34,7 @@ function page(id: string): ScanPage {
     renderedHeight: 2000,
     text: null,
     textInPdf: false,
+    orientation: 'auto',
   };
 }
 
@@ -127,27 +127,9 @@ describe('фильтр «Документ»', () => {
 });
 
 describe('PDF', () => {
-  it('каждая картинка — отдельный лист A4 с полями, вписана без обрезки', () => {
-    const html = buildScanHtml([{ dataUri: 'data:image/jpeg;base64,AAA' }, { dataUri: 'data:image/jpeg;base64,BBB' }]);
-    expect(html.match(/<section class="page">/g)).toHaveLength(2);
-    expect(html).toContain('@page { size: A4; margin: 0; }');
-    expect(html).toContain('padding: 10mm');
-    expect(html).toContain('object-fit: contain');
-    expect(html).toContain('page-break-after: always');
-    expect(html).toContain('alt="Страница 2"');
-  });
-
-  it('распознанный текст — отдельным листом после фото, с пометкой и без HTML-вставок', () => {
-    const html = buildScanHtml([
-      { dataUri: 'data:image/jpeg;base64,AAA', text: 'Строка 1\n<b>σ ≤ R</b> & "кавычки"' },
-      { dataUri: 'data:image/jpeg;base64,BBB', text: '   ' },
-      { dataUri: 'data:image/jpeg;base64,CCC' },
-    ]);
-    expect(html.match(/<section class="page">/g)).toHaveLength(3);
-    expect(html.match(/<section class="text">/g)).toHaveLength(1);
-    expect(html.indexOf('Текст страницы 1')).toBeGreaterThan(html.indexOf('alt="Страница 1"'));
-    expect(html.indexOf('Текст страницы 1')).toBeLessThan(html.indexOf('alt="Страница 2"'));
-    expect(html).toContain(OCR_PDF_NOTE);
+  it('лист с текстом: пометка «распознан ИИ», без HTML-вставок, переносы строк сохраняются', () => {
+    const html = buildTextPageHtml('  Строка 1' + String.fromCharCode(10) + '<b>σ ≤ R</b> & "кавычки"  ', 3);
+    expect(html).toContain('Текст страницы 3 — ' + OCR_PDF_NOTE);
     expect(html).toContain('&lt;b&gt;σ ≤ R&lt;/b&gt; &amp; &quot;кавычки&quot;');
     expect(html).not.toContain('<b>');
     expect(html).toContain('white-space: pre-wrap');
@@ -161,11 +143,7 @@ describe('PDF', () => {
     expect(scanFileName('Методичка.pdf', d)).toBe('Методичка.pdf');
   });
 
-  it('оценка размера и подписи', () => {
-    // 10 страниц по ~600 КБ в base64 (≈ 450 КБ данных) ≈ 4,4 МБ
-    const est = estimatePdfBytes(Array(10).fill(600 * 1024));
-    expect(est).toBeGreaterThan(4.3 * 1024 * 1024);
-    expect(est).toBeLessThan(4.6 * 1024 * 1024);
+  it('подписи размера', () => {
     expect(formatBytes(6.2 * 1024 * 1024)).toBe('6,2 МБ');
     expect(formatBytes(850 * 1024)).toBe('850 КБ');
   });

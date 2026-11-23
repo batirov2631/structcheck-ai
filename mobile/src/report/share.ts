@@ -13,6 +13,19 @@ const A4 = { width: 595, height: 842 };
 
 export type SharePdfResult = { ok: true; bytes: number | null } | { ok: false; message: string };
 
+/** Поделиться уже готовым PDF-файлом (например, собранным pdf-lib в «Фото в PDF»). */
+export async function sharePdfFile(uri: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    if (!(await Sharing.isAvailableAsync())) {
+      return { ok: false, message: 'На этом устройстве нельзя поделиться файлом.' };
+    }
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Поделиться PDF' });
+    return { ok: true };
+  } catch {
+    return { ok: false, message: 'Не удалось открыть меню «Поделиться». Попробуйте ещё раз.' };
+  }
+}
+
 export async function sharePdf(html: string, fileName: string): Promise<SharePdfResult> {
   try {
     if (!(await Sharing.isAvailableAsync())) {
