@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
+import { LevelBadge, NormsStudyHeader } from '@/components/norms-study';
 import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/illustrations';
 import { FadeInItem, PressableScale } from '@/components/motion';
@@ -18,6 +19,7 @@ import {
   filterAndGroup,
   hasOwnDocuments,
   isFileBroken,
+  isGost,
   NORMS_KIND_LABELS,
   type DocGroup,
   type NormDocument,
@@ -105,25 +107,8 @@ export default function NormsScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
-        {profile.role === 'student' && (
-          <PressableScale
-            accessibilityRole="button"
-            onPress={() => router.push('/drafting')}
->
-            <ThemedView type="backgroundElement" style={styles.draftingCard}>
-              <Ionicons name="document-text-outline" size={28} color={theme.tint} />
-              <View style={styles.flex}>
-                <ThemedText type="smallBold" style={styles.draftingTitle}>
-                  Оформление чертежей
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Форматы, рамка, штамп, масштабы и чек-лист перед сдачей
-                </ThemedText>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
-            </ThemedView>
-          </PressableScale>
-        )}
+        {/* Подборки, «Как читать номер», словарь, недавно открытые. «Оформление чертежей» — в подборке. */}
+        {!isSearching && <NormsStudyHeader />}
 
         <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
 
@@ -274,6 +259,7 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
                 {doc.subgroup}
               </ThemedText>
             )}
+            {!isGost(doc) && <LevelBadge doc={doc} />}
             <StatusBadge doc={doc} />
             {isFileBroken(doc) && <BrokenFileBadge />}
           </View>
@@ -292,14 +278,6 @@ const styles = StyleSheet.create({
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.one },
   subgroup: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  draftingCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: 14,
-  },
-  draftingTitle: { fontSize: 16 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -10,6 +10,7 @@ import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
 import { Colors } from '@/constants/theme';
 import { FavoritesProvider } from '@/norms/favorites-context';
+import { RecentNormsProvider } from '@/norms/recent-context';
 import { IdentityProvider, useIdentity } from '@/profile/identity-context';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
@@ -31,9 +32,11 @@ export default function RootLayout() {
             <LessonsProvider>
               <TasksProvider>
                 <FavoritesProvider>
-                  <PinProvider>
-                    <ThemedNavigator />
-                  </PinProvider>
+                  <RecentNormsProvider>
+                    <PinProvider>
+                      <ThemedNavigator />
+                    </PinProvider>
+                  </RecentNormsProvider>
                 </FavoritesProvider>
               </TasksProvider>
             </LessonsProvider>
@@ -138,6 +141,8 @@ function RootNavigator() {
         <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
+        <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', ...withBackButton }} />
+        <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', ...withBackButton }} />
       </Stack.Protected>
       {/* Имя и аватар: при первом входе, у пользователя из старой версии и из профиля. */}
       <Stack.Screen name="name" options={{ headerShown: false }} />
