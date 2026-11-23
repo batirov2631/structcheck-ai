@@ -13,6 +13,7 @@ import { addDays, dateToIso, formatDate, isoToDate, todayIso } from '@/schedule/
 import { useLessons } from '@/schedule/lessons-context';
 import { validateDeadline, type DeadlineDraft } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
+import { goBackOr } from '@/navigation/safe-nav';
 
 /** Добавить дедлайн (без id) или изменить существующий (?id=...). */
 export default function DeadlineEditScreen() {
@@ -44,12 +45,12 @@ export default function DeadlineEditScreen() {
 
   function goBack() {
     if (!isDirty) {
-      router.back();
+      goBackOr(router, '/today');
       return;
     }
     Alert.alert('Выйти без сохранения?', 'Изменения в дедлайне не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
-      { text: 'Выйти', style: 'destructive', onPress: () => router.back() },
+      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/today') },
     ]);
   }
 
@@ -62,7 +63,7 @@ export default function DeadlineEditScreen() {
     if (existing) updateDeadline(existing.id, draft);
     else addDeadline(draft);
     haptic.success();
-    router.back();
+    goBackOr(router, '/today');
   }
 
   function askDelete() {
@@ -74,7 +75,7 @@ export default function DeadlineEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeDeadline(existing.id);
-          router.back();
+          goBackOr(router, '/today');
         },
       },
     ]);

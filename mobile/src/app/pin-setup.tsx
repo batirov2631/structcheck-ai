@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { confirmPin } from '@/security/pin';
 import { usePin } from '@/security/pin-context';
+import { goBackOr } from '@/navigation/safe-nav';
 
 /**
  * Установка кода: шаг 1 — придумать 4 цифры, шаг 2 — повторить.
@@ -28,7 +29,7 @@ export default function PinSetupScreen() {
       setMessage(null);
       return;
     }
-    router.back();
+    goBackOr(router, '/profile');
   }
 
   async function handleComplete(pin: string) {
@@ -49,7 +50,7 @@ export default function PinSetupScreen() {
     try {
       await enablePin(result.pin);
       haptic.success();
-      router.back();
+      goBackOr(router, '/profile');
       return true;
     } catch {
       setFirst(null);

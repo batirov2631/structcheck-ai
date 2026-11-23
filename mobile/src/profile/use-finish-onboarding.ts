@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import type { Course, Profile, Role } from './profile';
 import { isRole } from './profile';
 import { useProfile } from './profile-context';
+import { backTo, resetTo } from '../navigation/safe-nav';
 
 export type OnboardingMode = 'first' | 'edit' | 'group' | 'regroup';
 
@@ -47,14 +48,14 @@ export function useFinishOnboarding() {
 
   return async function finish(profile: Profile, mode: OnboardingMode) {
     await setProfile(profile);
+    // Переходы — через safe-nav: dismissAll/dismissTo без истории падают с ошибкой POP_TO_TOP.
     if (mode === 'edit' || mode === 'group') {
-      router.dismissTo('/profile');
+      backTo(router, '/profile');
     } else {
       // Убираем экраны выбора из истории, чтобы «назад» с главной не вёл к ним.
-      router.dismissAll();
       // Дальше решает стартовый экран: нет имени/аватара — спросит их, после первой настройки —
       // один раз «Добро пожаловать», иначе — главная вкладка роли.
-      router.replace('/');
+      resetTo(router, '/');
     }
   };
 }

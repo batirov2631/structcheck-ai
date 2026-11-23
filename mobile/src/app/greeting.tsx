@@ -20,6 +20,7 @@ import { useIdentity } from '@/profile/identity-context';
 import { profileSummary } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { homeRouteFor } from '@/profile/use-finish-onboarding';
+import { resetTo } from '@/navigation/safe-nav';
 
 export default function GreetingScreen() {
   const theme = useTheme();
@@ -35,8 +36,8 @@ export default function GreetingScreen() {
     haptic.success();
     await markWelcomed();
     // Экраны входа убираем из истории — «назад» с главной к ним не ведёт.
-    router.dismissAll();
-    router.replace(homeRouteFor(profile.role));
+    // Если истории нет (приветствие открылось сразу после запуска) — просто открываем главную.
+    resetTo(router, homeRouteFor(profile.role));
   }
 
   // При «Уменьшении движения» в iPhone reanimated сам показывает всё сразу, без анимации.

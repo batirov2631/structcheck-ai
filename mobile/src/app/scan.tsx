@@ -40,6 +40,7 @@ import { recognizeText } from '@/scan/ocr-client';
 import { nextPageOrientation, SETTING_LABELS } from '@/scan/layout';
 import { buildScanPdf, pickPages, prepareOcrImage, renderPage, renderRotatedOnly } from '@/scan/process';
 import { usePdfSettings } from '@/scan/use-pdf-settings';
+import { goBackOr } from '@/navigation/safe-nav';
 
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
@@ -68,12 +69,12 @@ export default function ScanScreen() {
 
   function goBack() {
     if (!hasPages) {
-      router.back();
+      goBackOr(router, '/calc');
       return;
     }
     Alert.alert('Сбросить скан?', 'Страницы не сохраняются — после выхода их не будет.', [
       { text: 'Остаться', style: 'cancel' },
-      { text: 'Сбросить', style: 'destructive', onPress: () => router.back() },
+      { text: 'Сбросить', style: 'destructive', onPress: () => goBackOr(router, '/calc') },
     ]);
   }
 

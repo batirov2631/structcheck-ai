@@ -19,6 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { pickAvatarPhoto } from '@/profile/avatar-files';
 import { parseIdentityMode, PRESET_AVATARS, type Avatar } from '@/profile/identity';
 import { useIdentity } from '@/profile/identity-context';
+import { goBackOr } from '@/navigation/safe-nav';
 
 const COLUMNS = 3;
 
@@ -43,7 +44,7 @@ export default function AvatarScreen() {
   async function done(avatar: Avatar) {
     await setAvatar(avatar);
     haptic.success();
-    if (mode === 'edit') router.back();
+    if (mode === 'edit') goBackOr(router, '/profile');
     else if (mode === 'migrate') router.push('/greeting');
     else router.push({ pathname: '/welcome', params: { mode: 'first' } });
   }

@@ -20,6 +20,7 @@ import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { NAME_MAX, parseIdentityMode, validateName } from '@/profile/identity';
 import { useIdentity } from '@/profile/identity-context';
+import { goBackOr } from '@/navigation/safe-nav';
 
 export default function NameScreen() {
   const theme = useTheme();
@@ -39,7 +40,7 @@ export default function NameScreen() {
     await setName(draft);
     if (isEdit) {
       haptic.success();
-      router.back();
+      goBackOr(router, '/profile');
       return;
     }
     router.push({ pathname: '/avatar', params: { mode } });

@@ -22,6 +22,7 @@ import {
   type WeekRepeat,
 } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
+import { goBackOr } from '@/navigation/safe-nav';
 
 const DAY_OPTIONS = WEEKDAY_SHORT.map((label, value) => ({ value, label }));
 const TYPE_OPTIONS = (Object.keys(LESSON_TYPE_LABELS) as LessonType[]).map((value) => ({
@@ -73,12 +74,12 @@ export default function LessonEditScreen() {
 
   function goBack() {
     if (!isDirty) {
-      router.back();
+      goBackOr(router, '/schedule');
       return;
     }
     Alert.alert('Выйти без сохранения?', 'Изменения в паре не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
-      { text: 'Выйти', style: 'destructive', onPress: () => router.back() },
+      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/schedule') },
     ]);
   }
 
@@ -91,7 +92,7 @@ export default function LessonEditScreen() {
     if (existing) updateLesson(existing.id, draft);
     else addLesson(draft);
     haptic.success();
-    router.back();
+    goBackOr(router, '/schedule');
   }
 
   function askDelete() {
@@ -103,7 +104,7 @@ export default function LessonEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeLesson(existing.id);
-          router.back();
+          goBackOr(router, '/schedule');
         },
       },
     ]);
