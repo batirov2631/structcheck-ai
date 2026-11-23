@@ -101,7 +101,12 @@ export default function TabsLayout() {
       {/* Цвет активной вкладки — цвет её раздела (дизайн-система «Чертёж»). */}
       <Tabs.Screen
         name="calc"
-        options={{ title: 'Расчёты', tabBarIcon: tabIcon(CalcIcon), tabBarActiveTintColor: theme.accentText }}
+        options={{
+          title: 'Расчёты',
+          headerShown: false,
+          tabBarIcon: tabIcon(CalcIcon),
+          tabBarActiveTintColor: theme.accentText,
+        }}
       />
       <Tabs.Screen
         name="norms"

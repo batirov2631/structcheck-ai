@@ -4,7 +4,7 @@ import { areaCircle } from './area-circle';
 import { beam } from './beam';
 import { concreteColumns } from './concrete-columns';
 import { formatNumber, initialInputs, parseNumber, runCalculator } from './engine';
-import { CALCULATORS, catalogFor, findCalculator } from './registry';
+import { calcCountLabel, CALCULATORS, catalogFor, findCalculator, searchCalculators, topicTiles } from './registry';
 import { slope } from './slope';
 import { TOPICS } from './types';
 import { unitsForce } from './units-force';
@@ -160,5 +160,34 @@ describe('список калькуляторов', () => {
   it('поиск калькулятора по коду', () => {
     expect(findCalculator('slope')?.title).toBe('Уклон: % ↔ градусы ↔ промилле');
     expect(findCalculator('nope')).toBeUndefined();
+  });
+});
+
+describe('каталог плитками и поиск', () => {
+  it('одна плитка на тему, в порядке тем; все калькуляторы на месте', () => {
+    const tiles = topicTiles('rpzs');
+    expect(tiles.map((t) => t.topic.id)).toEqual(['mechanics', 'units', 'geometry', 'slopes']);
+    expect(tiles.reduce((n, t) => n + t.calcs.length, 0)).toBe(CALCULATORS.length);
+  });
+
+  it('поиск по названию, описанию и теме; ё = е; пустой запрос — пусто', () => {
+    expect(searchCalculators('rpzs', 'балка').map((c) => c.id)).toContain(beam.id);
+    expect(searchCalculators('rpzs', 'ПРОГИБ').map((c) => c.id)).toContain(beam.id);
+    expect(searchCalculators('rpzs', 'бетон').length).toBeGreaterThanOrEqual(3);
+    expect(searchCalculators('rpzs', 'уклон').map((c) => c.id)).toEqual([slope.id]);
+    expect(searchCalculators('rpzs', '  ')).toEqual([]);
+    expect(searchCalculators('rpzs', 'небывальщина')).toEqual([]);
+  });
+
+  it('склонение: расчёт, расчёта, расчётов', () => {
+    expect([1, 2, 5, 11, 21, 22, 13].map(calcCountLabel)).toEqual([
+      '1 расчёт',
+      '2 расчёта',
+      '5 расчётов',
+      '11 расчётов',
+      '21 расчёт',
+      '22 расчёта',
+      '13 расчётов',
+    ]);
   });
 });

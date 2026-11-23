@@ -70,3 +70,38 @@ export function catalogFor(groupId: string): { forGroup: TopicGroup[]; general: 
   const general = CALCULATORS.filter((e) => e.groups === 'all').map((e) => e.calc);
   return { forGroup: byTopic(forGroup), general: byTopic(general) };
 }
+
+/** Темы каталога одной сеткой плиток: сначала калькуляторы группы, затем общие; одна тема — одна плитка. */
+export function topicTiles(groupId: string): TopicGroup[] {
+  const { forGroup, general } = catalogFor(groupId);
+  const tiles: TopicGroup[] = [];
+  for (const g of [...forGroup, ...general]) {
+    const same = tiles.find((t) => t.topic.id === g.topic.id);
+    if (same) same.calcs.push(...g.calcs.filter((c) => !same.calcs.includes(c)));
+    else tiles.push({ topic: g.topic, calcs: [...g.calcs] });
+  }
+  return tiles;
+}
+
+/** Для поиска: нижний регистр, ё → е, лишние пробелы убраны. */
+function norm(text: string): string {
+  return text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+}
+
+/** Поиск по калькуляторам группы: каждое слово запроса — в названии, описании или теме. */
+export function searchCalculators(groupId: string, query: string): CalculatorDef[] {
+  const words = norm(query).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  return topicTiles(groupId)
+    .flatMap((t) => t.calcs.map((c) => ({ c, hay: norm(`${c.title} ${c.description} ${t.topic.name}`) })))
+    .filter(({ hay }) => words.every((w) => hay.includes(w)))
+    .map(({ c }) => c);
+}
+
+/** «1 расчёт», «2 расчёта», «5 расчётов», «11 расчётов». */
+export function calcCountLabel(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word = mod10 === 1 && mod100 !== 11 ? 'расчёт' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'расчёта' : 'расчётов';
+  return `${n} ${word}`;
+}
