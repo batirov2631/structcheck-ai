@@ -104,7 +104,7 @@ describe('HTTP /api/norms/* (Gemini подменён)', () => {
   const config: Config = { apiKey: 'KEY', model: 'main', fallbackModel: '', port: 0, perMinute: 10, perDay: 100 };
 
   async function withServer(
-    opts: { answer: GeminiResult; index?: NormsIndex | null },
+    opts: { answer: GeminiResult; index?: NormsIndex | null; embedStatus?: number },
     run: (base: string, calls: GeminiRequest[], logs: string[]) => Promise<void>,
   ) {
     const calls: GeminiRequest[] = [];
@@ -120,7 +120,7 @@ describe('HTTP /api/norms/* (Gemini подменён)', () => {
         },
         log: (l) => logs.push(l),
         normsIndex: opts.index === undefined ? INDEX : opts.index,
-        embedQuery: async () => ({ ok: true, vector: [1, 0, 0] }),
+        embedQuery: async () => (opts.embedStatus ? { ok: false, status: opts.embedStatus } : { ok: true, vector: [1, 0, 0] }),
         summaries: createMemorySummaryStore(),
       }),
     );
@@ -169,6 +169,17 @@ describe('HTTP /api/norms/* (Gemini подменён)', () => {
       assert.equal(first.cached, false);
       assert.equal(second.cached, true);
       assert.equal(calls.length, 1);
+    });
+  });
+
+  it('дневной лимит эмбеддингов — понятное сообщение «после 13:00», Gemini не вызывается', async () => {
+    await withServer({ answer: { ok: true, text: 'x' }, embedStatus: 429 }, async (base, calls) => {
+      const res = await post(`${base}/ask`, { docId: 'doc-a', question: 'Что-то?' });
+      assert.equal(res.status, 429);
+      const body = (await res.json()) as { error: { code: string; message: string } };
+      assert.equal(body.error.code, 'EMBED_LIMIT');
+      assert.match(body.error.message, /13:00/);
+      assert.equal(calls.length, 0);
     });
   });
 

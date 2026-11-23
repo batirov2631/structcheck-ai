@@ -29,6 +29,11 @@ const OUT_DIR = join(ROOT, 'server', 'data', 'norms-index');
 const DIMS = 768;
 const BATCH = 50;
 const NO_EMBED = process.argv.includes('--no-embed');
+/**
+ * Бесплатный тариф Google: 1000 текстов в день на модель эмбеддингов (каждый вопрос студента — тоже 1).
+ * Скрипт тратит не больше 850 в день, чтобы на вопросы оставался запас.
+ */
+const DAILY_BUDGET = 850;
 
 const sha = (s) => createHash('sha1').update(s).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,16 +118,62 @@ async function embedBatch(texts, env) {
       const data = await res.json();
       return data.embeddings.map((e) => normalize(e.values));
     }
-    const msg = (await res.text()).slice(0, 300);
+    const msg = await res.text();
     if (res.status === 429 || res.status === 503) {
-      if (/per day|PerDay/i.test(msg)) throw new Error('Дневной лимит Google исчерпан — запустите скрипт завтра, он продолжит с того же места.');
-      console.log(`  лимит Google (${res.status}), жду минуту… (попытка ${attempt})`);
+      // Дневной лимит бесплатного тарифа (1000 текстов в день на модель) — ждать минуту бессмысленно.
+      if (/PerDay|per day/i.test(msg)) throw new DailyLimitError();
+      console.log(`  лимит Google в минуту (${res.status}), жду минуту… (попытка ${attempt})`);
       await sleep(65_000);
       continue;
     }
-    throw new Error(`Gemini ответил ${res.status}: ${msg}`);
+    throw new Error(`Gemini ответил ${res.status}: ${msg.slice(0, 300)}`);
   }
   throw new Error('Google долго не отвечает — попробуйте позже.');
+}
+
+class DailyLimitError extends Error {
+  constructor() {
+    super('Дневной лимит Google на эмбеддинги исчерпан.');
+  }
+}
+
+/**
+ * Сколько текстов уже отправлено сегодня. «Сегодня» — по времени Google (полночь по Тихоокеанскому
+ * времени = 13:00 в Алматы), так лимит и обнуляется.
+ */
+function googleDay(now = new Date()) {
+  return new Date(now.getTime() - 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+function readUsage(path) {
+  try {
+    const u = JSON.parse(readFileSync(path, 'utf8'));
+    return u.day === googleDay() ? u : { day: googleDay(), sent: 0 };
+  } catch {
+    return { day: googleDay(), sent: 0 };
+  }
+}
+
+/** Индекс только из документов, у которых посчитаны все фрагменты: ИИ работает по ним уже сейчас. */
+function writeIndex(fragments, texts, cache, jobs, model) {
+  const ready = new Set(
+    [...new Set(fragments.map((f) => f.docId))].filter((id) => fragments.every((f, i) => f.docId !== id || cache.has(sha(texts[i])))),
+  );
+  const keep = fragments.map((f, i) => ({ f, t: texts[i] })).filter(({ f }) => ready.has(f.docId));
+  const vec = new Float32Array(keep.length * DIMS);
+  keep.forEach(({ t }, i) => vec.set(cache.get(sha(t)), i * DIMS));
+  writeFileSync(join(OUT_DIR, 'vectors.f32'), Buffer.from(vec.buffer));
+  const docs = [...ready].map((docId) => ({
+    docId,
+    number: jobs.find((j) => j.docId === docId).number,
+    title: jobs.find((j) => j.docId === docId).title,
+    fragments: keep.filter(({ f }) => f.docId === docId).length,
+  }));
+  writeFileSync(
+    join(OUT_DIR, 'index.json'),
+    JSON.stringify({ model, dims: DIMS, built: new Date().toISOString().slice(0, 10), documents: docs, fragments: keep.map(({ f }) => f) }),
+  );
+  return { docs, fragments: keep.length };
 }
 
 async function main() {
@@ -159,7 +210,7 @@ async function main() {
     }
   }
   for (const r of report) {
-    console.log(`  ${r.fragments ? '✓' : '✗'} ${r.label}: ${r.fragments} фрагм., ${Math.round(r.chars / 1000)} тыс. знаков${r.fragments ? '' : ' — текста нет (скан?) — пропущен'}`);
+    console.log(`  ${r.fragments ? '✓' : '✗'} ${r.label}: ${r.fragments} фрагм., ${Math.round(r.chars / 1000)} тыс. знаков${r.fragments ? '' : ' — текст не получен (файл повреждён или скан) — пропущен'}`);
   }
   console.log(`  Всего фрагментов: ${fragments.length}, знаков: ${Math.round(fragments.reduce((s, f) => s + f.text.length, 0) / 1000)} тыс.`);
 
@@ -185,34 +236,47 @@ async function main() {
     }
   }
   const texts = fragments.map((f) => documentEmbeddingText(f.number, f.clause, f.text));
+  // Порядок — как в scripts/norms-sources.json (сначала документы из подборок).
   const todo = [...new Set(texts.map(sha))].filter((h) => !cache.has(h));
   const byHash = new Map(texts.map((t) => [sha(t), t]));
+  const usagePath = join(OUT_DIR, 'embed-usage.json');
+  const usage = readUsage(usagePath);
+  const left = Math.max(0, DAILY_BUDGET - usage.sent);
   console.log(`  в кэше: ${texts.length - todo.length}, посчитать: ${todo.length}`);
-  for (let i = 0; i < todo.length; i += BATCH) {
-    const hashes = todo.slice(i, i + BATCH);
-    const vectors = await embedBatch(hashes.map((h) => byHash.get(h)), env);
-    hashes.forEach((h, k) => {
-      cache.set(h, vectors[k]);
-      appendFileSync(cachePath, JSON.stringify({ h, v: vectors[k].map((x) => Number(x.toFixed(6))) }) + '\n');
-    });
-    console.log(`  ${Math.min(i + BATCH, todo.length)} из ${todo.length}`);
-    await sleep(1200);
+  console.log(`  сегодня отправлено ${usage.sent}, можно ещё ${left} (из ${DAILY_BUDGET}; остальное — запас под вопросы студентов)`);
+  let stoppedByLimit = false;
+  try {
+    for (let i = 0; i < Math.min(todo.length, left); i += BATCH) {
+      const hashes = todo.slice(i, Math.min(i + BATCH, left));
+      const vectors = await embedBatch(hashes.map((h) => byHash.get(h)), env);
+      hashes.forEach((h, k) => {
+        cache.set(h, vectors[k]);
+        appendFileSync(cachePath, JSON.stringify({ h, v: vectors[k].map((x) => Number(x.toFixed(6))) }) + '\n');
+      });
+      usage.sent += hashes.length;
+      writeFileSync(usagePath, JSON.stringify(usage));
+      console.log(`  ${i + hashes.length} из ${todo.length}`);
+      await sleep(1200);
+    }
+  } catch (e) {
+    if (!(e instanceof DailyLimitError)) throw e;
+    stoppedByLimit = true;
+    usage.sent = Math.max(usage.sent, DAILY_BUDGET);
+    writeFileSync(usagePath, JSON.stringify(usage));
   }
 
-  const vec = new Float32Array(fragments.length * DIMS);
-  texts.forEach((t, i) => vec.set(cache.get(sha(t)), i * DIMS));
-  writeFileSync(join(OUT_DIR, 'vectors.f32'), Buffer.from(vec.buffer));
-  const docs = [...new Map(fragments.map((f) => [f.docId, f])).values()].map((f) => ({
-    docId: f.docId,
-    number: f.number,
-    title: jobs.find((j) => j.docId === f.docId).title,
-    fragments: fragments.filter((x) => x.docId === f.docId).length,
-  }));
-  writeFileSync(
-    join(OUT_DIR, 'index.json'),
-    JSON.stringify({ model: env.GEMINI_EMBED_MODEL, dims: DIMS, built: new Date().toISOString().slice(0, 10), documents: docs, fragments }),
-  );
-  console.log(`Готово: ${docs.length} документов, ${fragments.length} фрагментов → server/data/norms-index/`);
+  const built = writeIndex(fragments, texts, cache, jobs, env.GEMINI_EMBED_MODEL);
+  const remaining = todo.filter((h) => !cache.has(h)).length;
+  console.log(`Индекс: ${built.docs.length} документов готовы, ${built.fragments} фрагментов → server/data/norms-index/`);
+  if (remaining > 0) {
+    console.log(
+      `${stoppedByLimit ? 'Google: дневной лимит исчерпан.' : 'Дневной запас скрипта израсходован.'} Осталось фрагментов: ${remaining} ` +
+        `(≈ ${Math.ceil(remaining / DAILY_BUDGET)} дн.). Запустите npm run index:norms завтра после 13:00 — продолжит с того же места.`,
+    );
+  } else {
+    console.log('Все документы проиндексированы.');
+  }
+  console.log('Перезапустите сервер (npm run dev), чтобы он подхватил индекс.');
 }
 
 main().catch((e) => {

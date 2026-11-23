@@ -30,10 +30,12 @@ import {
   buildSummaryPrompt,
   citedFragments,
   createMemorySummaryStore,
+  EMBED_LIMIT_MESSAGE,
   fragmentLabel,
   parseAskRequest,
   parseSummaryRequest,
   SUMMARY_NOTE,
+  SUMMARY_PROMPT_VERSION,
   unknownClauses,
   type EmbedResult,
   type SummaryStore,
@@ -329,7 +331,7 @@ export function createHandler(deps: AppDeps) {
     if (!found) return res.statusCode;
     const { index, doc } = found;
 
-    const key = `${doc.docId}|${index.built}|${deps.config.model}`;
+    const key = `${doc.docId}|${index.built}|${deps.config.model}|v${SUMMARY_PROMPT_VERSION}`;
     const cached = summaries.get(key);
     if (cached) {
       send(res, 200, { summary: cached, note: SUMMARY_NOTE, cached: true });
@@ -383,6 +385,10 @@ export function createHandler(deps: AppDeps) {
     if (blocked) return blocked;
 
     const embedded = await deps.embedQuery(question);
+    if (!embedded.ok && embedded.status === 429) {
+      sendError(res, 429, 'EMBED_LIMIT', EMBED_LIMIT_MESSAGE);
+      return 429;
+    }
     if (!embedded.ok) {
       const code: GeminiErrorCode = embedded.status === 429 ? 'GOOGLE_LIMIT' : embedded.status === 0 ? 'NETWORK' : 'GOOGLE_ERROR';
       const e = GEMINI_ERRORS[code];
