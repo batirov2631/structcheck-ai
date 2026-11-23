@@ -23,6 +23,18 @@ export default function CalcCatalogScreen() {
   return (
     <ThemedView style={styles.container}>
       <TabScreenScroll contentContainerStyle={styles.content}>
+        <ThemedText type="smallBold" style={styles.blockTitle}>
+          Инструменты
+        </ThemedText>
+        <FadeInItem>
+          <ToolCard
+            icon="document-attach-outline"
+            title="Фото в PDF"
+            description="Снимите страницы камерой или возьмите из галереи — получится один PDF"
+            onPress={() => router.push('/scan')}
+          />
+        </FadeInItem>
+
         {forGroup.length > 0 && (
           <>
             <ThemedText type="smallBold" style={styles.blockTitle}>
@@ -63,6 +75,36 @@ function Topics({ groups }: { groups: TopicGroup[] }) {
         </View>
       ))}
     </>
+  );
+}
+
+function ToolCard({
+  icon,
+  title,
+  description,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  description: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <PressableScale accessibilityRole="button" onPress={onPress}>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <Ionicons name={icon} size={26} color={theme.tint} />
+        <View style={styles.flex}>
+          <ThemedText type="smallBold" style={styles.cardTitle}>
+            {title}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {description}
+          </ThemedText>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      </ThemedView>
+    </PressableScale>
   );
 }
 

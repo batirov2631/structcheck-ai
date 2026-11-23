@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/app-background';
@@ -21,19 +22,22 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <SettingsProvider>
-      <ProfileProvider>
-        <LessonsProvider>
-          <TasksProvider>
-            <FavoritesProvider>
-              <PinProvider>
-                <ThemedNavigator />
-              </PinProvider>
-            </FavoritesProvider>
-          </TasksProvider>
-        </LessonsProvider>
-      </ProfileProvider>
-    </SettingsProvider>
+    // Корень для жестов: перетаскивание страниц скана, рамка обрезки.
+    <GestureHandlerRootView style={styles.root}>
+      <SettingsProvider>
+        <ProfileProvider>
+          <LessonsProvider>
+            <TasksProvider>
+              <FavoritesProvider>
+                <PinProvider>
+                  <ThemedNavigator />
+                </PinProvider>
+              </FavoritesProvider>
+            </TasksProvider>
+          </LessonsProvider>
+        </ProfileProvider>
+      </SettingsProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -124,6 +128,7 @@ function RootNavigator() {
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
         <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
+        <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
       </Stack.Protected>
       {/* Шапку «Кто вы?» показываем только при смене роли (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -134,3 +139,5 @@ function RootNavigator() {
     </Stack>,
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

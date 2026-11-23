@@ -1,0 +1,476 @@
+/**
+ * «Фото в PDF»: снимаем или берём из галереи страницы, правим и собираем один PDF.
+ * Всё делается на телефоне, без интернета. Черновик живёт, пока открыт экран.
+ */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+
+import { HeaderBackButton } from '@/components/header-back-button';
+import { PressableScale } from '@/components/motion';
+import { CropEditor } from '@/components/scan/crop-editor';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
+import { useTheme } from '@/hooks/use-theme';
+import { sharePdf } from '@/report/share';
+import {
+  addPages,
+  buildScanHtml,
+  defaultScanName,
+  formatBytes,
+  MAX_PAGES,
+  movePage,
+  removePage,
+  rotateCropCw,
+  rotateCw,
+  scanFileName,
+  type CropRect,
+  type ScanPage,
+} from '@/scan/pages';
+import { pickPages, preparePdfImages, renderPage, renderRotatedOnly } from '@/scan/process';
+
+/** Высота строки страницы — по ней считаем, куда перетащили. */
+const ROW_HEIGHT = 112;
+const ROW_GAP = Spacing.two;
+
+export default function ScanScreen() {
+  const theme = useTheme();
+  const [pages, setPages] = useState<ScanPage[]>([]);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [lastSize, setLastSize] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<{
+    page: ScanPage;
+    image: { uri: string; width: number; height: number };
+  } | null>(null);
+
+  const placeholderName = defaultScanName(new Date());
+  const hasPages = pages.length > 0;
+
+  function goBack() {
+    if (!hasPages) {
+      router.back();
+      return;
+    }
+    Alert.alert('Сбросить скан?', 'Страницы не сохраняются — после выхода их не будет.', [
+      { text: 'Остаться', style: 'cancel' },
+      { text: 'Сбросить', style: 'destructive', onPress: () => router.back() },
+    ]);
+  }
+
+  async function add(source: 'camera' | 'library') {
+    setBusy('Добавляю фото…');
+    const r = await pickPages(source, MAX_PAGES - pages.length);
+    setBusy(null);
+    if (!r.ok) {
+      if (!r.cancelled) Alert.alert('Фото не добавлено', r.message);
+      return;
+    }
+    setPages((current) => {
+      const { pages: next, rejected } = addPages(current, r.pages);
+      if (rejected > 0) Alert.alert('Не больше 30 страниц', `Не поместилось фото: ${rejected}.`);
+      return next;
+    });
+    setLastSize(null);
+    haptic.success();
+  }
+
+  /** Поменять «рецепт» страницы и пересобрать её картинку. */
+  async function edit(id: string, change: (p: ScanPage) => ScanPage) {
+    const page = pages.find((p) => p.id === id);
+    if (!page) return;
+    setBusy('Обрабатываю страницу…');
+    try {
+      const rendered = await renderPage(change(page));
+      setPages((current) => current.map((p) => (p.id === id ? rendered : p)));
+      setLastSize(null);
+    } catch {
+      Alert.alert('Не получилось', 'Не удалось обработать страницу. Попробуйте ещё раз.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function rotate(id: string) {
+    haptic.tick();
+    edit(id, (p) => ({ ...p, rotation: rotateCw(p.rotation), crop: rotateCropCw(p.crop) }));
+  }
+
+  function toggleFilter(id: string) {
+    haptic.tick();
+    edit(id, (p) => ({ ...p, filter: p.filter === 'document' ? 'none' : 'document' }));
+  }
+
+  async function documentForAll() {
+    const allDoc = pages.every((p) => p.filter === 'document');
+    const filter = allDoc ? 'none' : 'document';
+    setBusy(allDoc ? 'Возвращаю цвет…' : 'Делаю «Документ» для всех…');
+    try {
+      const next: ScanPage[] = [];
+      for (const p of pages) next.push(p.filter === filter ? p : await renderPage({ ...p, filter }));
+      setPages(next);
+      setLastSize(null);
+      haptic.success();
+    } catch {
+      Alert.alert('Не получилось', 'Не удалось обработать страницы. Попробуйте ещё раз.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function openCrop(page: ScanPage) {
+    setBusy('Открываю обрезку…');
+    try {
+      const image = await renderRotatedOnly(page);
+      setCropping({ page, image });
+    } catch {
+      Alert.alert('Не получилось', 'Не удалось открыть фото.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function finishCrop(crop: CropRect | null) {
+    const target = cropping?.page;
+    setCropping(null);
+    if (target) edit(target.id, (p) => ({ ...p, crop }));
+  }
+
+  function askRemove(page: ScanPage, index: number) {
+    Alert.alert(`Удалить страницу ${index + 1}?`, undefined, [
+      { text: 'Отмена', style: 'cancel' },
+      {
+        text: 'Удалить',
+        style: 'destructive',
+        onPress: () => {
+          setPages((current) => removePage(current, page.id));
+          setLastSize(null);
+        },
+      },
+    ]);
+  }
+
+  function move(from: number, to: number) {
+    if (from === to) return;
+    haptic.tick();
+    setPages((current) => movePage(current, from, to));
+    setLastSize(null);
+  }
+
+  async function buildAndShare() {
+    setBusy('Собираю PDF…');
+    try {
+      const { images, estimatedBytes } = await preparePdfImages(pages);
+      const result = await sharePdf(buildScanHtml(images), scanFileName(name, new Date()));
+      if (!result.ok) {
+        Alert.alert('PDF не создан', result.message);
+        return;
+      }
+      setLastSize(formatBytes(result.bytes ?? estimatedBytes));
+    } catch {
+      Alert.alert('PDF не создан', 'Попробуйте ещё раз или уберите часть страниц.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const allDocument = hasPages && pages.every((p) => p.filter === 'document');
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen
+        options={{
+          headerLeft: () => <HeaderBackButton onPress={goBack} />,
+          // Есть страницы — свайп от края не закрывает экран, только «Назад» с вопросом.
+          gestureEnabled: !hasPages,
+        }}
+      />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        <View style={styles.field}>
+          <ThemedText type="smallBold">Название файла</ThemedText>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder={placeholderName}
+            placeholderTextColor={theme.textSecondary}
+            maxLength={80}
+            returnKeyType="done"
+            style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+          />
+        </View>
+
+        <View style={styles.row}>
+          <ActionButton icon="camera-outline" label="Камера" onPress={() => add('camera')} disabled={!!busy} />
+          <ActionButton icon="images-outline" label="Галерея" onPress={() => add('library')} disabled={!!busy} />
+        </View>
+
+        <ThemedText type="small" themeColor="textSecondary">
+          Страниц: {pages.length} из {MAX_PAGES}. Порядок: удерживайте страницу и перетащите или нажмите ↑ ↓.
+        </ThemedText>
+
+        {hasPages && (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: allDocument }}
+            disabled={!!busy}
+            onPress={documentForAll}
+            style={[styles.allDoc, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name={allDocument ? 'checkbox' : 'square-outline'} size={22} color={theme.tint} />
+            <ThemedText type="small">«Документ» для всех: ч/б, белая бумага, чёткий текст</ThemedText>
+          </Pressable>
+        )}
+
+        <View style={{ gap: ROW_GAP }}>
+          {pages.map((p, i) => (
+            <PageRow
+              key={p.id}
+              page={p}
+              index={i}
+              count={pages.length}
+              disabled={!!busy}
+              onMove={move}
+              onRotate={() => rotate(p.id)}
+              onCrop={() => openCrop(p)}
+              onFilter={() => toggleFilter(p.id)}
+              onRemove={() => askRemove(p, i)}
+            />
+          ))}
+        </View>
+
+        {!hasPages && (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
+            Снимите страницы камерой или выберите несколько фото из галереи. Получится один PDF —
+            каждый снимок на своём листе A4.
+          </ThemedText>
+        )}
+
+        {hasPages && (
+          <PressableScale
+            accessibilityRole="button"
+            disabled={!!busy}
+            onPress={buildAndShare}
+            style={[styles.primary, { backgroundColor: theme.tint, opacity: busy ? 0.5 : 1 }]}>
+            <Ionicons name="share-outline" size={20} color="#ffffff" />
+            <ThemedText type="smallBold" style={styles.primaryText}>
+              Собрать PDF и поделиться
+            </ThemedText>
+          </PressableScale>
+        )}
+
+        {lastSize && (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+            Размер PDF: {lastSize}
+          </ThemedText>
+        )}
+      </ScrollView>
+
+      {busy && (
+        <View style={styles.busy} pointerEvents="auto">
+          <View style={[styles.busyBox, { backgroundColor: theme.background }]}>
+            <ActivityIndicator />
+            <ThemedText type="small">{busy}</ThemedText>
+          </View>
+        </View>
+      )}
+
+      <CropEditor
+        visible={cropping !== null}
+        image={cropping?.image ?? null}
+        initial={cropping?.page.crop ?? null}
+        onCancel={() => setCropping(null)}
+        onDone={finishCrop}
+      />
+    </ThemedView>
+  );
+}
+
+function ActionButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.action, { backgroundColor: theme.backgroundElement, opacity: disabled ? 0.5 : 1 }]}>
+      <Ionicons name={icon} size={24} color={theme.tint} />
+      <ThemedText type="smallBold">{label}</ThemedText>
+    </PressableScale>
+  );
+}
+
+interface PageRowProps {
+  page: ScanPage;
+  index: number;
+  count: number;
+  disabled: boolean;
+  onMove: (from: number, to: number) => void;
+  onRotate: () => void;
+  onCrop: () => void;
+  onFilter: () => void;
+  onRemove: () => void;
+}
+
+function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFilter, onRemove }: PageRowProps) {
+  const theme = useTheme();
+  const dragY = useSharedValue(0);
+  const dragging = useSharedValue(0);
+
+  // Удержание ~0,3 с — строка «поднимается» и едет за пальцем; отпустили — встаёт на новое место.
+  const drag = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(!disabled && count > 1)
+    .activateAfterLongPress(300)
+    .onStart(() => {
+      dragging.set(1);
+      haptic.tick();
+    })
+    .onUpdate((e) => dragY.set(e.translationY))
+    .onFinalize(() => {
+      const shift = Math.round(dragY.get() / (ROW_HEIGHT + ROW_GAP));
+      dragging.set(0);
+      dragY.set(0);
+      if (shift !== 0) onMove(index, Math.max(0, Math.min(count - 1, index + shift)));
+    });
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: dragY.get() }, { scale: dragging.get() ? 1.03 : 1 }],
+    zIndex: dragging.get() ? 10 : 0,
+    shadowOpacity: dragging.get() ? 0.25 : 0,
+  }));
+
+  return (
+    <GestureDetector gesture={drag}>
+      <Animated.View style={[styles.pageRow, { backgroundColor: theme.backgroundElement }, style]}>
+        <Image
+          source={{ uri: page.renderedUri }}
+          style={styles.thumb}
+          resizeMode="contain"
+          accessibilityLabel={`Миниатюра страницы ${index + 1}`}
+        />
+        <View style={styles.pageBody}>
+          <View style={styles.pageHeader}>
+            <ThemedText type="smallBold">Страница {index + 1}</ThemedText>
+            {page.filter === 'document' && (
+              <ThemedText type="small" themeColor="textSecondary">
+                · Документ
+              </ThemedText>
+            )}
+          </View>
+          <View style={styles.tools}>
+            <Tool icon="refresh-outline" label="Повернуть" onPress={onRotate} disabled={disabled} />
+            <Tool icon="crop-outline" label="Обрезать" onPress={onCrop} disabled={disabled} />
+            <Tool
+              icon={page.filter === 'document' ? 'document-text' : 'document-text-outline'}
+              label="Фильтр «Документ»"
+              onPress={onFilter}
+              disabled={disabled}
+            />
+            <Tool icon="trash-outline" label="Удалить" onPress={onRemove} disabled={disabled} danger />
+          </View>
+          <View style={styles.tools}>
+            <Tool icon="arrow-up" label="Выше" onPress={() => onMove(index, index - 1)} disabled={disabled || index === 0} />
+            <Tool
+              icon="arrow-down"
+              label="Ниже"
+              onPress={() => onMove(index, index + 1)}
+              disabled={disabled || index === count - 1}
+            />
+          </View>
+        </View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+function Tool({
+  icon,
+  label,
+  onPress,
+  disabled,
+  danger,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+  danger?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [styles.tool, (pressed || disabled) && styles.dim]}>
+      <Ionicons name={icon} size={22} color={danger ? theme.danger : theme.tint} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
+  field: { gap: Spacing.one },
+  input: { fontSize: 16, paddingHorizontal: Spacing.three, paddingVertical: 12, borderRadius: 12 },
+  row: { flexDirection: 'row', gap: Spacing.two },
+  action: {
+    flex: 1,
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.three,
+    borderRadius: 14,
+  },
+  allDoc: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
+  pageRow: {
+    height: ROW_HEIGHT,
+    flexDirection: 'row',
+    gap: Spacing.three,
+    padding: Spacing.two,
+    borderRadius: 14,
+    shadowColor: '#000',
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  thumb: { width: 72, height: ROW_HEIGHT - Spacing.two * 2, borderRadius: 6, backgroundColor: '#ffffff' },
+  pageBody: { flex: 1, justifyContent: 'space-between' },
+  pageHeader: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
+  tools: { flexDirection: 'row', gap: Spacing.three },
+  tool: { padding: 2 },
+  dim: { opacity: 0.35 },
+  empty: { textAlign: 'center', marginTop: Spacing.four },
+  primary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  primaryText: { color: '#ffffff', fontSize: 16 },
+  center: { textAlign: 'center' },
+  busy: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  busyBox: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', padding: Spacing.three, borderRadius: 14 },
+});
