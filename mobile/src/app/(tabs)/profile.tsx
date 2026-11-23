@@ -26,7 +26,7 @@ import { courseLabel, profileSummary, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { dateToIso, formatDate, isoToDate } from '@/schedule/dates';
 import { usePin } from '@/security/pin-context';
-import { THEME_LABELS, type ThemePreference } from '@/settings/settings';
+import { FULL_NAME_MAX, THEME_LABELS, type ThemePreference } from '@/settings/settings';
 import { useSettings } from '@/settings/settings-context';
 
 const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((value) => ({
@@ -76,6 +76,8 @@ export default function ProfileScreen() {
             </ThemedText>
           </View>
         </ThemedView>
+
+        <FullNameCard />
 
         <ActionRow
           label="Сменить группу"
@@ -149,6 +151,45 @@ export default function ProfileScreen() {
 
         <DeveloperSection />
       </TabScreenScroll>
+    </ThemedView>
+  );
+}
+
+/** Необязательное ФИО для PDF-отчётов. Только на телефоне и в PDF — на сервер не уходит. */
+function FullNameCard() {
+  const theme = useTheme();
+  const { settings, updateSettings } = useSettings();
+  const [draft, setDraft] = useState(settings.fullName);
+
+  function save() {
+    const value = draft.trim().slice(0, FULL_NAME_MAX);
+    if (value !== settings.fullName) updateSettings({ fullName: value });
+  }
+
+  return (
+    <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedText type="smallBold" style={styles.switchLabel}>
+        ФИО для отчётов
+      </ThemedText>
+      <TextInput
+        style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
+        value={draft}
+        onChangeText={setDraft}
+        onEndEditing={save}
+        onSubmitEditing={save}
+        placeholder="Иванов Иван Иванович"
+        placeholderTextColor={theme.textSecondary}
+        autoCapitalize="words"
+        autoCorrect={false}
+        textContentType="name"
+        maxLength={FULL_NAME_MAX}
+        returnKeyType="done"
+        accessibilityLabel="ФИО для отчётов, необязательно"
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Необязательно. Если заполнено — выводится в PDF-отчёте вместе с группой и курсом. Хранится
+        только на телефоне, на сервер и в ИИ не отправляется.
+      </ThemedText>
     </ThemedView>
   );
 }

@@ -1,0 +1,42 @@
+/**
+ * PDF из HTML (expo-print) и стандартное меню «Поделиться» iPhone (expo-sharing):
+ * Файлы, Telegram, AirDrop, Почта. Оба модуля есть в Expo Go.
+ * Файл получает понятное имя («Расчёт — Балка 23.11.2026.pdf») во временной папке.
+ */
+
+import { File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+
+/** A4 в точках (1/72 дюйма). */
+const A4 = { width: 595, height: 842 };
+
+export async function sharePdf(html: string, fileName: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    if (!(await Sharing.isAvailableAsync())) {
+      return { ok: false, message: 'На этом устройстве нельзя поделиться файлом.' };
+    }
+    const { uri } = await Print.printToFileAsync({ html, ...A4 });
+
+    // Переименовываем: printToFileAsync даёт случайное имя.
+    let shareUri = uri;
+    try {
+      const target = new File(Paths.cache, fileName);
+      if (target.exists) target.delete();
+      const printed = new File(uri);
+      await printed.move(target);
+      shareUri = printed.uri;
+    } catch {
+      // Не получилось переименовать — отправим со случайным именем, это не страшно.
+    }
+
+    await Sharing.shareAsync(shareUri, {
+      mimeType: 'application/pdf',
+      UTI: 'com.adobe.pdf',
+      dialogTitle: 'Поделиться отчётом',
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, message: 'Не удалось создать PDF. Попробуйте ещё раз.' };
+  }
+}

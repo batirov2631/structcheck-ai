@@ -18,6 +18,11 @@ import { useServerAddress } from '@/chat/use-server-address';
 import { applyExtraction, photoRequestFields, supportsPhoto, type PhotoStatus } from '@/photo/apply';
 import { extractFromPhoto } from '@/photo/client';
 import { pickPhoto } from '@/photo/pick';
+import { courseLabel, groupName } from '@/profile/profile';
+import { useProfile } from '@/profile/profile-context';
+import { buildReportHtml, reportFileName } from '@/report/html';
+import { sharePdf } from '@/report/share';
+import { useSettings } from '@/settings/settings-context';
 
 /**
  * Общий экран калькулятора: поля по описанию; результат — только по кнопке «Рассчитать».
@@ -51,6 +56,10 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoNotice, setPhotoNotice] = useState<PhotoNotice>(null);
+  const [calculatedInputs, setCalculatedInputs] = useState<Record<string, string>>({});
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const { settings } = useSettings();
+  const { profile } = useProfile();
   const withPhoto = supportsPhoto(calc);
 
   function setValue(key: string, value: string) {
@@ -66,8 +75,35 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   function calculate() {
     const r = runCalculator(calc, inputs);
     setResult(r);
+    // Снимок ввода для отчёта: какие значения и какие из них — с фото, на момент расчёта.
+    setCalculatedInputs({ ...inputs });
     if (r.values) haptic.success();
     else haptic.error();
+  }
+
+  async function sharePdfReport() {
+    if (!result?.values || !result.steps) return;
+    const now = new Date();
+    const fullName = settings.fullName.trim();
+    const author =
+      fullName && profile
+        ? [fullName, groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null]
+            .filter(Boolean)
+            .join(' · ')
+        : undefined;
+    const html = buildReportHtml({
+      calc,
+      inputs: calculatedInputs,
+      fromPhoto: Object.keys(photoStatus).filter((k) => photoStatus[k] === 'filled'),
+      values: result.values,
+      steps: result.steps,
+      date: now,
+      author,
+    });
+    setPdfBusy(true);
+    const shared = await sharePdf(html, reportFileName(calc, now));
+    setPdfBusy(false);
+    if (!shared.ok) Alert.alert('PDF', shared.message);
   }
 
   async function fillFromPhoto(source: 'camera' | 'library') {
@@ -220,6 +256,25 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
         )}
 
         {result?.steps && <StepsBlock steps={result.steps} />}
+
+        {/* Кнопка видна только при актуальном результате: поменяли поле — результат и кнопка скрываются. */}
+        {result?.values && (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Поделиться PDF-отчётом"
+            disabled={pdfBusy}
+            onPress={sharePdfReport}
+            style={[styles.photoButton, { borderColor: theme.tint, backgroundColor: theme.backgroundElement }]}>
+            {pdfBusy ? (
+              <ActivityIndicator color={theme.tint} />
+            ) : (
+              <Ionicons name="share-outline" size={20} color={theme.tint} />
+            )}
+            <ThemedText type="smallBold" style={{ color: theme.tint }}>
+              {pdfBusy ? 'Готовлю PDF…' : 'Поделиться PDF'}
+            </ThemedText>
+          </PressableScale>
+        )}
 
         {calc.notes?.map((n) => (
           <ThemedText key={n} type="small" themeColor="textSecondary">

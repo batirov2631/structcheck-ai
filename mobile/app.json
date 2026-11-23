@@ -45,7 +45,8 @@
           "photosPermission": "Доступ к фото нужен, чтобы выбрать снимок эскиза для расчёта.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -9,6 +9,7 @@ describe('настройки', () => {
       theme: 'system',
       serverMode: 'auto',
       serverUrl: '',
+      fullName: '',
     });
   });
 
@@ -19,8 +20,14 @@ describe('настройки', () => {
       theme: 'dark',
       serverMode: 'manual',
       serverUrl: 'http://192.168.1.34:8787',
+      fullName: 'Иванов Иван Иванович',
     };
     expect(parseSettings(serializeSettings(s))).toEqual(s);
+  });
+
+  it('ФИО длиннее 80 символов обрезается', () => {
+    const raw = JSON.stringify({ version: 1, fullName: 'Я'.repeat(200) });
+    expect(parseSettings(raw).fullName).toHaveLength(80);
   });
 
   it('старые настройки без режима сервера → «Авто», ручной адрес сохраняется как запасной', () => {
@@ -31,6 +38,7 @@ describe('настройки', () => {
       theme: 'dark',
       serverMode: 'auto',
       serverUrl: 'http://1.2.3.4:8787',
+      fullName: '',
     });
   });
 
@@ -49,6 +57,7 @@ describe('настройки', () => {
       theme: 'system',
       serverMode: 'auto',
       serverUrl: '',
+      fullName: '',
     });
   });
 });

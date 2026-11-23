@@ -24,7 +24,14 @@ export interface Settings {
   serverMode: 'auto' | 'manual';
   /** Адрес сервера ИИ-чата для режима «Вручную», например 'http://192.168.1.34:8787'. */
   serverUrl: string;
+  /**
+   * ФИО для PDF-отчётов (необязательно). Хранится только на телефоне и попадает
+   * только в PDF — на сервер и в Gemini не отправляется.
+   */
+  fullName: string;
 }
+
+export const FULL_NAME_MAX = 80;
 
 export const DEFAULT_SETTINGS: Settings = {
   semesterStart: '2026-08-31',
@@ -32,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   serverMode: 'auto',
   serverUrl: '',
+  fullName: '',
 };
 
 const SETTINGS_FORMAT_VERSION = 1;
@@ -72,5 +80,7 @@ export function parseSettings(raw: string | null): Settings {
       typeof data.serverUrl === 'string' && data.serverUrl.length <= 200
         ? data.serverUrl
         : DEFAULT_SETTINGS.serverUrl,
+    fullName:
+      typeof data.fullName === 'string' ? data.fullName.slice(0, FULL_NAME_MAX) : DEFAULT_SETTINGS.fullName,
   };
 }
