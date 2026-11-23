@@ -4,6 +4,9 @@
  *   POST /api/chat    — вопрос → ответ Gemini.
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
+ *   GET  /api/norms/indexed — какие документы норм проиндексированы для ИИ.
+ *   POST /api/norms/summary — «Кратко о документе» (пересказ по тексту, кэш на диске).
+ *   POST /api/norms/ask     — вопрос по одному документу: поиск по его фрагментам + ответ со ссылкой на пункт.
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
  * В лог пишем только метод, адрес, код ответа и время — без ключа, текстов вопросов и фото.
  * Фото нигде не сохраняется и не кэшируется.
@@ -21,6 +24,21 @@ import {
   parseExtractRequest,
   parseExtractResponse,
 } from './extract.ts';
+import {
+  ASK_NOTE,
+  buildAskPrompt,
+  buildSummaryPrompt,
+  citedFragments,
+  createMemorySummaryStore,
+  fragmentLabel,
+  parseAskRequest,
+  parseSummaryRequest,
+  SUMMARY_NOTE,
+  unknownClauses,
+  type EmbedResult,
+  type SummaryStore,
+} from './norms-ai.ts';
+import { searchDocument, summaryMaterial, type NormsIndex } from './norms-index.ts';
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import type { GeminiErrorCode, GeminiRequest, GeminiResult } from './gemini.ts';
 import { buildContents, buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
@@ -36,6 +54,12 @@ export interface AppDeps {
   cache: AnswerCache;
   callGemini: (req: GeminiRequest) => Promise<GeminiResult>;
   log?: (line: string) => void;
+  /** Индекс норм (scripts/index-norms.mjs). null — ИИ по документам выключен. */
+  normsIndex?: NormsIndex | null;
+  /** Вектор вопроса для поиска по нормам. */
+  embedQuery?: (question: string) => Promise<EmbedResult>;
+  /** Кэш пересказов «Кратко о документе». */
+  summaries?: SummaryStore;
 }
 
 const MAX_CHAT_BODY_BYTES = 32 * 1024;
@@ -276,6 +300,125 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
+  const summaries = deps.summaries ?? createMemorySummaryStore();
+
+  /** Индекс есть и документ в нём есть? Иначе — ответ с понятной ошибкой. */
+  function indexedDoc(res: ServerResponse, docId: string) {
+    const index = deps.normsIndex;
+    if (!index) {
+      sendError(res, 503, 'NO_INDEX', 'Поиск по нормам не готов: на ноутбуке запустите npm run index:norms и перезапустите сервер.');
+      return null;
+    }
+    const doc = index.documents.find((d) => d.docId === docId);
+    if (!doc) {
+      sendError(res, 404, 'NOT_INDEXED', 'Этот документ не проиндексирован для ИИ.');
+      return null;
+    }
+    return { index, doc };
+  }
+
+  async function handleSummary(req: IncomingMessage, res: ServerResponse): Promise<number> {
+    const b = await body(req, res, MAX_CHAT_BODY_BYTES);
+    if (b === null) return res.statusCode;
+    const parsed = parseSummaryRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+    const found = indexedDoc(res, parsed.value.docId);
+    if (!found) return res.statusCode;
+    const { index, doc } = found;
+
+    const key = `${doc.docId}|${index.built}|${deps.config.model}`;
+    const cached = summaries.get(key);
+    if (cached) {
+      send(res, 200, { summary: cached, note: SUMMARY_NOTE, cached: true });
+      return 200;
+    }
+    const blocked = guard(res, [{ limiter: deps.limiter, what: 'запросов' }]);
+    if (blocked) return blocked;
+
+    const { intro, headings } = summaryMaterial(index, doc.docId);
+    const prompt = buildSummaryPrompt(doc.number, doc.title, intro, headings);
+    const { result } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: prompt.system,
+      contents: prompt.contents,
+      generationConfig: { temperature: 0.2 },
+    });
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    summaries.set(key, result.text);
+    send(res, 200, { summary: result.text, note: SUMMARY_NOTE, cached: false });
+    return 200;
+  }
+
+  async function handleAsk(req: IncomingMessage, res: ServerResponse): Promise<number> {
+    const b = await body(req, res, MAX_CHAT_BODY_BYTES);
+    if (b === null) return res.statusCode;
+    const parsed = parseAskRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+    const found = indexedDoc(res, parsed.value.docId);
+    if (!found) return res.statusCode;
+    const { index, doc } = found;
+    const { question, history } = parsed.value;
+
+    const key = history.length === 0 ? `norms|${doc.docId}|${cacheKey('student', '', question)}` : null;
+    const cached = key ? deps.cache.get(key) : undefined;
+    if (cached) {
+      send(res, 200, { ...JSON.parse(cached), cached: true });
+      return 200;
+    }
+    if (!deps.embedQuery) {
+      sendError(res, 503, 'NO_EMBED', 'Не задана модель эмбеддингов: GEMINI_EMBED_MODEL в server/.env.');
+      return 503;
+    }
+    const blocked = guard(res, [{ limiter: deps.limiter, what: 'вопросов' }]);
+    if (blocked) return blocked;
+
+    const embedded = await deps.embedQuery(question);
+    if (!embedded.ok) {
+      const code: GeminiErrorCode = embedded.status === 429 ? 'GOOGLE_LIMIT' : embedded.status === 0 ? 'NETWORK' : 'GOOGLE_ERROR';
+      const e = GEMINI_ERRORS[code];
+      sendError(res, e.status, code, e.message);
+      return e.status;
+    }
+    const fragments = searchDocument(index, doc.docId, embedded.vector, 6).map((h) => h.fragment);
+    const prompt = buildAskPrompt(doc.number, doc.title, question, fragments, history);
+    const { result } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: prompt.system,
+      contents: prompt.contents,
+      generationConfig: { temperature: 0.1 },
+    });
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    // Правило 3 CLAUDE.md: номера пунктов — только из переданных фрагментов. Иначе ответ не показываем.
+    if (unknownClauses(result.text, fragments).length > 0) {
+      sendError(res, 422, 'UNVERIFIED', 'ИИ сослался на пункт, которого нет в найденных фрагментах, — ответ скрыт. Переформулируйте вопрос.');
+      return 422;
+    }
+    const cited = citedFragments(result.text, fragments);
+    const sources = (cited.length ? cited : fragments.slice(0, 3)).map((f) => ({
+      label: fragmentLabel(f),
+      page: f.page,
+      text: f.text.slice(0, 1500),
+    }));
+    const payload = { answer: result.text, note: ASK_NOTE, sources };
+    if (key) deps.cache.set(key, JSON.stringify(payload));
+    send(res, 200, { ...payload, cached: false });
+    return 200;
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse): Promise<number> {
     const path = (req.url ?? '/').split('?')[0];
 
@@ -294,6 +437,22 @@ export function createHandler(deps: AppDeps) {
       return 200;
     }
 
+    if (req.method === 'GET' && path === '/api/norms/indexed') {
+      const index = deps.normsIndex;
+      send(res, 200, {
+        ready: Boolean(index && deps.embedQuery),
+        built: index?.built ?? null,
+        documents: (index?.documents ?? []).map((d) => ({ docId: d.docId, number: d.number, fragments: d.fragments })),
+      });
+      return 200;
+    }
+    if (path === '/api/norms/summary' || path === '/api/norms/ask') {
+      if (req.method !== 'POST') {
+        sendError(res, 405, 'METHOD', `Для ${path} нужен POST.`);
+        return 405;
+      }
+      return path === '/api/norms/summary' ? handleSummary(req, res) : handleAsk(req, res);
+    }
     if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr') {
       sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/extract и /api/ocr.');
       return 404;
