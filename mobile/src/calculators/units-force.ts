@@ -16,6 +16,7 @@ export const unitsForce = makeConverter({
     { value: 'kgf', label: 'кгс', factor: STANDARD_GRAVITY },
     { value: 'N', label: 'Н', factor: 1 },
   ],
+  baseLabel: 'Н',
   initialUnit: 'kN',
   notes: ['Перевод точный. В инженерной практике часто округляют: 1 тс ≈ 10 кН.'],
   // 5 тс = 5 · 9,80665 = 49,03325 кН = 5000 кгс = 49 033,25 Н

@@ -4,6 +4,8 @@
  */
 
 import { calcSimplySupportedUdl } from '../core/beam/simplySupportedUdl';
+import { num } from './engine';
+import { frac } from './formula';
 import { INERTIA_TO_CM4, LENGTH_TO_M, LINE_LOAD_TO_KN_PER_M, MODULUS_TO_MPA } from './photo-units';
 import type { CalculatorDef } from './types';
 
@@ -47,6 +49,53 @@ export const beam: CalculatorDef = {
       I_cm4: I as number,
     });
     return { R: r.R_A_kN, V: r.V_max_kN, M: r.M_max_kNm, f: r.f_mid_mm };
+  },
+  steps: ({ q, L, E, I }, v) => {
+    const [qq, LL, EE, II] = [q, L, E, I].map((x) => num(x as number));
+    // E (МПа = 1000 кН/м²) · I (см⁴ = 10⁻⁸ м⁴) → кН·м²: множитель 10⁻⁵.
+    const EI = (E as number) * (I as number) * 1e-5;
+    return [
+      {
+        title: 'Реакции опор R_A = R_B',
+        formula: ['R = ', frac('q · L', '2')],
+        substituted: ['R = ', frac(`${qq} · ${LL}`, '2')],
+        value: v.R,
+        unit: 'кН',
+        outputKey: 'R',
+      },
+      {
+        title: 'Поперечная сила Q_max (у опор)',
+        formula: ['Q_max = R'],
+        substituted: [`Q_max = ${num(v.R)}`],
+        value: v.V,
+        unit: 'кН',
+        outputKey: 'V',
+      },
+      {
+        title: 'Изгибающий момент M_max (середина пролёта)',
+        formula: ['M = ', frac('q · L²', '8')],
+        substituted: ['M = ', frac(`${qq} · ${LL}²`, '8')],
+        value: v.M,
+        unit: 'кН·м',
+        outputKey: 'M',
+      },
+      {
+        title: 'Жёсткость сечения E·I (МПа · см⁴ → кН·м²)',
+        formula: ['E·I = E · I · 10⁻⁵'],
+        substituted: [`E·I = ${EE} · ${II} · 10⁻⁵`],
+        value: EI,
+        unit: 'кН·м²',
+      },
+      {
+        title: 'Прогиб в середине f (м → мм: · 1000)',
+        formula: ['f = ', frac('5 · q · L⁴', '384 · E·I'), ' · 1000'],
+        substituted: ['f = ', frac(`5 · ${qq} · ${LL}⁴`, `384 · ${num(EI)}`), ' · 1000'],
+        value: v.f,
+        unit: 'мм',
+        digits: 2,
+        outputKey: 'f',
+      },
+    ];
   },
   notes: ['Только статика и прогиб. Проверка прочности и допустимого прогиба по нормам здесь не делается.'],
   // q = 10 кН/м, L = 6 м: R = 30 кН, M = 10·36/8 = 45 кН·м;

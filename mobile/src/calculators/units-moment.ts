@@ -12,6 +12,7 @@ export const unitsMoment = makeConverter({
     { value: 'tfm', label: 'тс·м', factor: 1000 * STANDARD_GRAVITY },
     { value: 'kgfm', label: 'кгс·м', factor: STANDARD_GRAVITY },
   ],
+  baseLabel: 'Н·м',
   initialUnit: 'kNm',
   notes: ['Перевод точный. В практике часто округляют: 1 тс·м ≈ 10 кН·м.'],
   // 10 тс·м = 10 · 9,80665 = 98,0665 кН·м = 10 000 кгс·м

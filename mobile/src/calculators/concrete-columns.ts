@@ -1,5 +1,6 @@
 /** Объём бетона для столбчатых фундаментов: a × b × h × количество. */
 
+import { num } from './engine';
 import { COUNT, LENGTH_TO_M } from './photo-units';
 import type { CalculatorDef } from './types';
 
@@ -23,6 +24,24 @@ export const concreteColumns: CalculatorDef = {
     const one = (a as number) * (b as number) * (h as number);
     return { V1: one, V: one * (n as number) };
   },
+  steps: ({ a, b, h, n }, v) => [
+    {
+      title: 'Объём одного фундамента',
+      formula: ['V₁ = a · b · h'],
+      substituted: [`V₁ = ${num(a as number)} · ${num(b as number)} · ${num(h as number)}`],
+      value: v.V1,
+      unit: 'м³',
+      outputKey: 'V1',
+    },
+    {
+      title: 'Объём всех фундаментов',
+      formula: ['V = V₁ · n'],
+      substituted: [`V = ${num(v.V1)} · ${num(n as number)}`],
+      value: v.V,
+      unit: 'м³',
+      outputKey: 'V',
+    },
+  ],
   notes: ['Простой столб-призма, без ступеней и подколонника. Без запаса на потери.'],
   // 1,2 · 1,2 · 0,5 = 0,72 м³; × 12 = 8,64 м³
   example: { input: { a: '1,2', b: '1,2', h: '0,5', n: '12' }, expected: { V1: 0.72, V: 8.64 } },

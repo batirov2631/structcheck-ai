@@ -3,6 +3,7 @@
  * заготовка для переводчиков единиц. Чистые функции — их проверяют тесты.
  */
 
+import { frac, type CalcStep } from './formula';
 import type { CalculatorDef, CalcInput, FieldDef, NumberField, OutputDef } from './types';
 
 /** '2,5' → 2.5; ' 1 000,5 ' → 1000.5; '' / 'abc' → NaN. */
@@ -30,6 +31,13 @@ export interface RunResult {
   values: Record<string, number> | null;
   /** Ошибка самого расчёта (недопустимая комбинация значений). */
   error: string | null;
+  /** Ход расчёта (есть, когда есть результат). */
+  steps: CalcStep[] | null;
+}
+
+/** Число для подстановки в формулу: «10», «0,2», «200 000», «9,80665». */
+export function num(x: number): string {
+  return formatNumber(x, 6);
 }
 
 /** Начальные значения полей — то, что видно в полях при открытии экрана. */
@@ -56,21 +64,22 @@ export function runCalculator(def: CalculatorDef, raw: Record<string, string>): 
     else input[field.key] = checked.value as number;
   }
 
-  if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values: null, error: null };
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values: null, error: null, steps: null };
 
   try {
     const values = def.compute(input);
     for (const out of def.outputs) {
       if (!Number.isFinite(values[out.key])) {
-        return { fieldErrors, values: null, error: 'Не удалось посчитать с такими значениями' };
+        return { fieldErrors, values: null, error: 'Не удалось посчитать с такими значениями', steps: null };
       }
     }
-    return { fieldErrors, values, error: null };
+    return { fieldErrors, values, error: null, steps: def.steps(input, values) };
   } catch (e) {
     return {
       fieldErrors,
       values: null,
       error: e instanceof Error ? e.message : 'Не удалось посчитать с такими значениями',
+      steps: null,
     };
   }
 }
@@ -132,6 +141,8 @@ export function makeConverter(options: {
   title: string;
   description: string;
   units: UnitDef[];
+  /** Базовая единица, в которой заданы factor (для хода расчёта), например 'Н'. */
+  baseLabel: string;
   initialUnit: string;
   digits?: number;
   notes?: string[];
@@ -162,6 +173,31 @@ export function makeConverter(options: {
       if (!source) throw new Error('Неизвестная единица');
       const base = (value as number) * source.factor;
       return Object.fromEntries(units.map((u) => [u.value, base / u.factor]));
+    },
+    // Ход: сначала в базовую единицу (например, Н), потом из неё — в каждую единицу.
+    steps: ({ value, from }, values) => {
+      const source = units.find((u) => u.value === from)!;
+      const base = (value as number) * source.factor;
+      const k = (u: UnitDef) => `k(${u.label})`;
+      return [
+        {
+          title: `Переводим в ${options.baseLabel}`,
+          formula: [`x₀ = x · ${k(source)}`],
+          substituted: [`x₀ = ${num(value as number)} · ${num(source.factor)}`],
+          value: base,
+          unit: options.baseLabel,
+          digits: 6,
+        },
+        ...units.map((u) => ({
+          title: `В ${u.label}`,
+          formula: ['x = ', frac('x₀', k(u))],
+          substituted: ['x = ', frac(num(base), num(u.factor))],
+          value: values[u.value],
+          unit: u.label,
+          digits: options.digits ?? 4,
+          outputKey: u.value,
+        })),
+      ];
     },
     example: options.example,
   };

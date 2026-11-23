@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View } fro
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { FadeInItem, PressableScale } from '@/components/motion';
+import { StepsBlock } from '@/components/steps-block';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -217,6 +218,8 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
             </ThemedView>
           </FadeInItem>
         )}
+
+        {result?.steps && <StepsBlock steps={result.steps} />}
 
         {calc.notes?.map((n) => (
           <ThemedText key={n} type="small" themeColor="textSecondary">

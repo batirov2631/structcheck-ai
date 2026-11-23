@@ -5,6 +5,8 @@
  * и добавить одну строку в registry.ts.
  */
 
+import type { CalcStep } from './formula';
+
 export type TopicId = 'mechanics' | 'units' | 'geometry' | 'slopes';
 
 export const TOPICS: { id: TopicId; name: string }[] = [
@@ -75,6 +77,12 @@ export interface CalculatorDef {
    * Для недопустимой комбинации (например, уклон 90°) — throw new Error('понятный текст').
    */
   compute: (input: CalcInput) => Record<string, number>;
+  /**
+   * Ход расчёта: шаги с формулой в общем виде, с подставленными числами и итогом.
+   * Получает проверенный ввод и результат compute. Каждый результат (outputs) должен
+   * быть итогом какого-то шага (outputKey) — это проверяет тест.
+   */
+  steps: (input: CalcInput, values: Record<string, number>) => CalcStep[];
   /** Пометки под результатом. */
   notes?: string[];
   /**

@@ -16,6 +16,7 @@ export const unitsPressure = makeConverter({
     { value: 'kgfcm2', label: 'кгс/см²', factor: STANDARD_GRAVITY / 1e-4 },
     { value: 'tfm2', label: 'тс/м²', factor: 1000 * STANDARD_GRAVITY },
   ],
+  baseLabel: 'Па',
   initialUnit: 'MPa',
   notes: ['Перевод точный. В практике часто округляют: 1 кгс/см² ≈ 0,1 МПа.'],
   // 2 МПа = 2 000 000 Па; / 98 066,5 = 20,3943 кгс/см²; = 2000 кПа; / 9806,65 = 203,943 тс/м²
