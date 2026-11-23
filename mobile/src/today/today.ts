@@ -78,3 +78,11 @@ export function formatDayMonthLong(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS_GENITIVE[m - 1]}`;
 }
+
+/** Приветствие по времени суток: 5–11 утро, 12–17 день, 18–22 вечер, иначе ночь. */
+export function greetingFor(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Доброе утро';
+  if (hour >= 12 && hour < 18) return 'Добрый день';
+  if (hour >= 18 && hour < 23) return 'Добрый вечер';
+  return 'Доброй ночи';
+}

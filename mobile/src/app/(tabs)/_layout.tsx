@@ -74,7 +74,14 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen
         name="today"
-        options={{ title: 'Сегодня', href: onlyStudent, tabBarIcon: tabIcon(TodayIcon), tabBarActiveTintColor: theme.todayText }}
+        // Своя цветная шапка раздела (components/section-header.tsx) — системную прячем.
+        options={{
+          title: 'Сегодня',
+          href: onlyStudent,
+          headerShown: false,
+          tabBarIcon: tabIcon(TodayIcon),
+          tabBarActiveTintColor: theme.todayText,
+        }}
       />
       <Tabs.Screen
         name="schedule"

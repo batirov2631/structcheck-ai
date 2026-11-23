@@ -3,27 +3,31 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { ProfileBadge } from '@/components/profile-badge';
-import { GlassFab } from '@/components/glass-fab';
+import { AvatarView } from '@/components/avatar-view';
+import { SectionHeader } from '@/components/section-header';
 import { haptic } from '@/hooks/haptics';
 import { EmptyState } from '@/components/illustrations';
 import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { useIdentity } from '@/profile/identity-context';
+import { courseLabel, groupName } from '@/profile/profile';
+import { useProfile } from '@/profile/profile-context';
 import { daysBetween, dateToIso, formatDate, WEEKDAY_FULL, weekdayIndex } from '@/schedule/dates';
 import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, type Lesson } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
-import { PARITY_LABELS, weekInfo } from '@/schedule/week';
+import { weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
 import { groupDeadlines, todosForDate, type Deadline } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
 import {
   daysLeftLabel,
   formatDayMonthLong,
+  greetingFor,
   lessonStatuses,
   minutesOfDay,
   minutesUntilLabel,
@@ -45,20 +49,10 @@ export default function TodayScreen() {
   return (
     <ThemedView style={styles.container}>
       <TabScreenScroll
-        withFab
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
+        header={<TodayHeader dateLine={`${WEEKDAY_FULL[weekday]}, ${formatDayMonthLong(today)}`} week={week.headline} hour={now.getHours()} />}
         contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <ProfileBadge />
-          <ThemedText type="smallBold" style={styles.date}>
-            {WEEKDAY_FULL[weekday]}, {formatDayMonthLong(today)}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {week.number >= 1 ? `Неделя № ${week.number}` : 'До начала семестра'} ·{' '}
-            {PARITY_LABELS[week.parity]}
-          </ThemedText>
-        </View>
 
         {/* Пары */}
         <Section title="Пары">
@@ -90,12 +84,47 @@ export default function TodayScreen() {
         <TodosSection today={today} />
         <DeadlinesSection today={today} />
       </TabScreenScroll>
-      <GlassFab
-        label="Дедлайн"
-        accessibilityLabel="Добавить дедлайн"
-        onPress={() => router.push('/deadline-edit')}
-      />
     </ThemedView>
+  );
+}
+
+/** Цветная шапка: аватар и приветствие, дата, неделя и группа (в одну строку). */
+function TodayHeader({ dateLine, week, hour }: { dateLine: string; week: string; hour: number }) {
+  const theme = useTheme();
+  const { identity } = useIdentity();
+  const { profile } = useProfile();
+  const group = profile ? [groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null].filter(Boolean).join(' · ') : '';
+  return (
+    <SectionHeader section="today">
+      <View style={styles.hello}>
+        <View style={styles.avatarRing}>
+          <AvatarView avatar={identity?.avatar ?? null} name={identity?.name ?? ''} size={52} />
+        </View>
+        <View style={styles.flex}>
+          <ThemedText style={styles.helloSmall}>{greetingFor(hour)}{identity ? ',' : ''}</ThemedText>
+          {identity && (
+            <ThemedText style={styles.helloName} numberOfLines={1} adjustsFontSizeToFit>
+              {identity.name}
+            </ThemedText>
+          )}
+        </View>
+      </View>
+      <View style={styles.headerInfo}>
+        <ThemedText style={styles.dateLine}>{dateLine}</ThemedText>
+        <View style={styles.chips}>
+          <View style={styles.chipSolid}>
+            <ThemedText style={[styles.chipText, { color: theme.today }]}>{week}</ThemedText>
+          </View>
+          {group !== '' && (
+            <View style={styles.chipOutline}>
+              <ThemedText style={[styles.chipText, styles.white]} numberOfLines={1}>
+                {group}
+              </ThemedText>
+            </View>
+          )}
+        </View>
+      </View>
+    </SectionHeader>
   );
 }
 
@@ -129,25 +158,31 @@ function LessonRow({ lesson, status, nowMin }: { lesson: Lesson; status: LessonS
   return (
     <ThemedView
       type="backgroundElement"
-      style={[
-        styles.card,
-        highlighted && { borderColor: theme.tint, borderWidth: 2 },
-        status === 'past' && styles.past,
-      ]}>
-      {badge && (
-        <ThemedText type="smallBold" style={{ color: theme.tint }}>
-          {badge}
+      style={[styles.card, { borderColor: highlighted ? theme.today : theme.border }, status === 'past' && styles.past]}>
+      <View style={[styles.strip, { backgroundColor: highlighted ? theme.today : theme.border }]} />
+      <View style={styles.time}>
+        <ThemedText type="smallBold">{formatTime(lesson.startMin)}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {formatTime(lesson.endMin)}
         </ThemedText>
-      )}
-      <ThemedText type="small" themeColor="textSecondary">
-        {formatTime(lesson.startMin)}–{formatTime(lesson.endMin)}
-      </ThemedText>
-      <ThemedText type="smallBold" style={styles.lessonSubject}>
-        {lesson.subject}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {details}
-      </ThemedText>
+      </View>
+      <View style={styles.flexGap}>
+        <ThemedText type="smallBold" style={styles.lessonSubject}>
+          {lesson.subject}
+        </ThemedText>
+        {details !== '' && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {details}
+          </ThemedText>
+        )}
+        {badge && (
+          <View style={[styles.badge, { backgroundColor: theme.todaySoft }]}>
+            <ThemedText type="smallBold" style={[styles.badgeText, { color: theme.todayText }]}>
+              {badge}
+            </ThemedText>
+          </View>
+        )}
+      </View>
     </ThemedView>
   );
 }
@@ -224,13 +259,14 @@ function DeadlinesSection({ today }: { today: string }) {
   const groups = groupDeadlines(deadlines, today);
 
   const addButton = (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel="Добавить дедлайн"
-      hitSlop={10}
-      onPress={() => router.push('/deadline-edit')}>
-      <Ionicons name="add-circle-outline" size={26} color={theme.tint} />
-    </Pressable>
+      hitSlop={6}
+      onPress={() => router.push('/deadline-edit')}
+      style={[styles.plus, { backgroundColor: theme.accent }]}>
+      <Ionicons name="add" size={22} color={theme.onAccent} />
+    </PressableScale>
   );
 
   return (
@@ -240,7 +276,7 @@ function DeadlinesSection({ today }: { today: string }) {
           art="deadlines"
           compact
           title="Дедлайнов нет"
-          text="Добавьте кнопкой «＋ Дедлайн» внизу или «+» справа."
+          text="Добавьте кнопкой «+» справа от заголовка."
         />
       )}
 
@@ -315,7 +351,7 @@ function DeadlineRow({ deadline, today }: { deadline: Deadline; today: string })
           </ThemedText>
           <ThemedText
             type="small"
-            style={{ color: isOverdue ? theme.danger : daysLeft <= 1 ? theme.tint : theme.textSecondary }}>
+            style={{ color: isOverdue ? theme.danger : daysLeft <= 1 ? theme.accentText : theme.textSecondary }}>
             {when}
           </ThemedText>
         </View>
@@ -337,28 +373,46 @@ function CheckButton({ checked, label, onPress }: { checked: boolean; label: str
         haptic.tick();
         onPress();
       }}>
-      <AnimatedCheck checked={checked} checkedColor={theme.tint} uncheckedColor={theme.textSecondary} />
+      <AnimatedCheck checked={checked} checkedColor={theme.today} uncheckedColor={theme.textSecondary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.three, gap: Spacing.four },
-  header: { gap: Spacing.one },
-  date: { fontSize: 24, lineHeight: 32 },
-  section: { gap: Spacing.two },
+  content: { paddingHorizontal: Spacing.three, gap: Spacing.four },
+  flex: { flex: 1 },
+  // ---- шапка ----
+  hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatarRing: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 28 },
+  helloSmall: { color: '#FFFFFF', opacity: 0.9, fontSize: 14, lineHeight: 18, fontWeight: 600 },
+  helloName: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: 800 },
+  headerInfo: { gap: 10 },
+  dateLine: { color: '#FFFFFF', fontSize: 18, lineHeight: 24, fontWeight: 700 },
+  chips: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
+  chipSolid: { backgroundColor: '#FFFFFF', borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  chipOutline: { borderColor: '#FFFFFF', borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
+  chipText: { fontSize: 13, lineHeight: 18, fontWeight: 700 },
+  white: { color: '#FFFFFF' },
+  // ---- разделы ----
+  section: { gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 18, lineHeight: 24 },
-  card: { padding: Spacing.three, borderRadius: 12, gap: 2 },
+  sectionTitle: Type.section,
+  plus: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  card: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: Radius.md, borderWidth: 1 },
+  strip: { width: 4, borderRadius: 2 },
+  time: { width: 52 },
+  flexGap: { flex: 1, gap: 4 },
+  badge: { alignSelf: 'flex-start', borderRadius: Radius.sm, paddingHorizontal: Spacing.two, paddingVertical: 3 },
+  badgeText: { fontSize: 12, lineHeight: 16 },
   past: { opacity: 0.5 },
-  lessonSubject: { fontSize: 16 },
+  lessonSubject: { fontSize: 16, lineHeight: 22 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: Radius.md,
   },
   rowText: { flex: 1 },
   doneText: { textDecorationLine: 'line-through' },
