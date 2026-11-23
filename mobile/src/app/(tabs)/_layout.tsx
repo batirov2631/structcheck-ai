@@ -14,6 +14,7 @@ import {
   TodayIcon,
   type SectionIconProps,
 } from '@/components/icons/section-icons';
+import { FontFamily } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/profile/profile-context';
@@ -53,11 +54,11 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: theme.tint,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: { fontSize: 10.5 },
+        tabBarLabelStyle: { fontSize: 10.5, fontFamily: FontFamily[700] },
         headerTransparent: true,
         headerBackground: glassBackground,
         headerShadowVisible: false,
-        headerTitleStyle: { color: theme.text },
+        headerTitleStyle: { color: theme.text, fontFamily: FontFamily[700] },
         tabBarBackground: glassBackground,
         tabBarStyle: {
           position: 'absolute',
@@ -73,7 +74,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen
         name="today"
-        options={{ title: 'Сегодня', href: onlyStudent, tabBarIcon: tabIcon(TodayIcon) }}
+        options={{ title: 'Сегодня', href: onlyStudent, tabBarIcon: tabIcon(TodayIcon), tabBarActiveTintColor: theme.todayText }}
       />
       <Tabs.Screen
         name="schedule"
@@ -83,15 +84,26 @@ export default function TabsLayout() {
           tabBarLabel: 'Пары',
           href: onlyStudent,
           tabBarIcon: tabIcon(ScheduleIcon),
+          tabBarActiveTintColor: theme.todayText,
         }}
       />
       <Tabs.Screen
         name="home"
         options={{ title: 'Главная', href: onlySpecialist, tabBarIcon: tabIcon(HomeIcon) }}
       />
-      <Tabs.Screen name="calc" options={{ title: 'Расчёты', tabBarIcon: tabIcon(CalcIcon) }} />
-      <Tabs.Screen name="norms" options={{ title: 'Нормы', tabBarIcon: tabIcon(NormsIcon) }} />
-      <Tabs.Screen name="chat" options={{ title: 'ИИ-чат', tabBarIcon: tabIcon(ChatIcon) }} />
+      {/* Цвет активной вкладки — цвет её раздела (дизайн-система «Чертёж»). */}
+      <Tabs.Screen
+        name="calc"
+        options={{ title: 'Расчёты', tabBarIcon: tabIcon(CalcIcon), tabBarActiveTintColor: theme.accentText }}
+      />
+      <Tabs.Screen
+        name="norms"
+        options={{ title: 'Нормы', tabBarIcon: tabIcon(NormsIcon), tabBarActiveTintColor: theme.normsText }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{ title: 'ИИ-чат', tabBarIcon: tabIcon(ChatIcon), tabBarActiveTintColor: theme.chatText }}
+      />
       <Tabs.Screen
         name="profile"
         options={{ title: 'Профиль', tabBarIcon: tabIcon(ProfileIcon) }}

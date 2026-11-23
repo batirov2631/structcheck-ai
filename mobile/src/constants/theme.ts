@@ -1,9 +1,9 @@
 /**
- * Единая тема приложения: палитра «Чертёж», градиент фона, отступы, скругления, длительности анимаций.
+ * Дизайн-система «Чертёж» (утверждена автором 2026-11-23): тёмно-синий как калька + оранжевый акцент,
+ * свой цвет у каждого раздела, шрифт Manrope, единые отступы и скругления.
  * Все цвета берутся отсюда (через useTheme), чтобы светлая и тёмная темы оставались читаемыми.
- *
- * Палитра: синий чертежа (tint/primary), тёплый оранжевый акцент «как каска» (accent),
- * спокойные серо-синие нейтральные. Контраст текста — не ниже 4,5 : 1 (WCAG AA).
+ * Контраст текста — не ниже 4,5 : 1 (WCAG AA): оранжевый — только заливки и значки,
+ * оранжевый ТЕКСТ — accentText.
  */
 
 import '@/global.css';
@@ -12,59 +12,99 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    /** Основной текст. */
-    text: '#0F172A',
-    /** Сплошной фон (поля ввода, запасной фон без градиента). */
-    background: '#F4F6FB',
-    /** Карточки поверх градиента — полупрозрачные, чтобы был виден фон. */
-    backgroundElement: 'rgba(255, 255, 255, 0.78)',
-    /** Чипы, нажатое состояние, разделители. */
-    backgroundSelected: '#E2E8F3',
+    /** Основной текст («чернила»). */
+    text: '#0B2545',
+    /** Фон экранов. */
+    background: '#F4F7FB',
+    /** Карточки, поля ввода, нижняя панель. */
+    backgroundElement: '#FFFFFF',
+    /** Чипы, нажатое состояние, разделители, неактивные кнопки. */
+    backgroundSelected: '#E6ECF4',
     /** Подписи и подсказки. */
-    textSecondary: '#526078',
-    /** Ссылки, иконки, активная вкладка. */
-    tint: '#2563EB',
-    /** Заливка кнопок с белым текстом. */
-    primary: '#2563EB',
-    /** Акцент: «Сегодня», логотип, бейджи. */
-    accent: '#F97316',
-    /** Ошибки, «просрочено». */
-    danger: '#DC2626',
-    /** «Действует», «сервер работает». */
+    textSecondary: '#51627A',
+    /** Ссылки, иконки, активные элементы. */
+    tint: '#1D5FBF',
+    /** Заливка главных кнопок с белым текстом. */
+    primary: '#0B2545',
+    /** Оранжевый акцент — заливки, значки, логотип (текст на нём — onAccent). */
+    accent: '#F28C28',
+    /** Оранжевый, которым можно писать текст на светлом фоне. */
+    accentText: '#B85C0A',
+    /** Текст и значки на оранжевой заливке. */
+    onAccent: '#0B2545',
+    danger: '#C62828',
     success: '#15803D',
-    /** Тонкая обводка стеклянных поверхностей. */
-    border: 'rgba(15, 23, 42, 0.08)',
-    /** Запасная заливка «стекла», если размытие недоступно (Android, веб). */
-    glassFallback: 'rgba(255, 255, 255, 0.92)',
+    /** Тонкие линии и обводка карточек. */
+    border: '#DCE3EC',
+    /** Заливка «стекла», если размытие недоступно. */
+    glassFallback: 'rgba(255, 255, 255, 0.94)',
+
+    // ---- цвет раздела: заливка шапки / мягкий фон / текст этим цветом ----
+    today: '#0B7A72',
+    todaySoft: '#DDF3F1',
+    todayText: '#0B6A63',
+    calc: '#F28C28',
+    calcSoft: '#FDE9D5',
+    calcText: '#9A4C06',
+    norms: '#2563C9',
+    normsSoft: '#E1EAFA',
+    normsText: '#1E4FA3',
+    chat: '#6D4AFF',
+    chatSoft: '#ECE7FF',
+    chatText: '#5236D6',
+    /** Плитки «Расчётов»: тёмно-синие. */
+    navy: '#0B2545',
+    navy2: '#13315C',
   },
   dark: {
-    text: '#F1F5F9',
-    background: '#0E1526',
-    backgroundElement: 'rgba(27, 35, 51, 0.78)',
-    backgroundSelected: '#2A3448',
-    textSecondary: '#A3AEC4',
-    tint: '#6B97FF',
-    primary: '#2F6BEA',
-    accent: '#FB923C',
+    text: '#EAF1FA',
+    background: '#07172B',
+    backgroundElement: '#0F2440',
+    backgroundSelected: '#1E3A5F',
+    textSecondary: '#9FB2CB',
+    tint: '#6EA0F2',
+    primary: '#2563C9',
+    accent: '#F59B45',
+    accentText: '#F59B45',
+    onAccent: '#0B2545',
     danger: '#FF6B6B',
     success: '#3FB950',
-    border: 'rgba(255, 255, 255, 0.08)',
-    glassFallback: 'rgba(20, 27, 42, 0.94)',
+    border: '#1E3A5F',
+    glassFallback: 'rgba(15, 36, 64, 0.94)',
+
+    today: '#0A5F59',
+    todaySoft: '#0F3A3A',
+    todayText: '#2BB3A8',
+    calc: '#F59B45',
+    calcSoft: '#3A2A14',
+    calcText: '#F8C08A',
+    norms: '#1D4E89',
+    normsSoft: '#12294A',
+    normsText: '#6EA0F2',
+    chat: '#4B32C9',
+    chatSoft: '#221A4A',
+    chatText: '#A08CFF',
+    navy: '#13315C',
+    navy2: '#1D3F6E',
   },
 } as const;
 
-/** Мягкий градиент фона под стеклом (сверху вниз). */
+/** Разделы приложения и их цвета (шапки, активная вкладка). */
+export type Section = 'today' | 'calc' | 'norms' | 'chat';
+
+/** Фон экранов: ровный, без градиента (стиль «Чертёж»). */
 export const Gradients = {
-  light: ['#E6EEFB', '#F3F0FA', '#FBF5EC'],
-  dark: ['#0A1020', '#10192D', '#1A1428'],
+  light: ['#F4F7FB', '#F4F7FB', '#F4F7FB'],
+  dark: ['#07172B', '#07172B', '#07172B'],
 } as const;
 
-/** Скругления углов. */
+/** Скругления: 8 — чипы и кнопки, 14 — карточки, 22 — плитки и шапки. */
 export const Radius = {
   sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  md: 14,
+  lg: 18,
+  xl: 22,
+  header: 28,
   pill: 999,
 } as const;
 
@@ -77,29 +117,40 @@ export const Motion = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+/**
+ * Шрифт Manrope (@expo-google-fonts/manrope, работает в Expo Go). У собственного шрифта на iPhone
+ * каждая насыщенность — отдельное семейство, поэтому насыщенность выбирается именем семейства.
+ */
+export const FontFamily = {
+  400: 'Manrope_400Regular',
+  500: 'Manrope_500Medium',
+  600: 'Manrope_600SemiBold',
+  700: 'Manrope_700Bold',
+  800: 'Manrope_800ExtraBold',
+} as const;
+
+export type FontWeightKey = keyof typeof FontFamily;
+
+/** Семейство Manrope для насыщенности (100…900, 'bold', 'normal'). */
+export function fontFamilyFor(weight: string | number | undefined): string {
+  const w = weight === 'bold' ? 700 : weight === 'normal' || weight === undefined ? 500 : Number(weight);
+  const key = (w >= 800 ? 800 : w >= 700 ? 700 : w >= 600 ? 600 : w >= 500 ? 500 : 400) as FontWeightKey;
+  return FontFamily[key];
+}
+
+/** Шкала текста: заголовок экрана 32/40, раздел 22/28, текст 16/24, подпись 13/18. */
+export const Type = {
+  display: { fontSize: 32, lineHeight: 40, fontFamily: FontFamily[800] },
+  section: { fontSize: 22, lineHeight: 28, fontFamily: FontFamily[800] },
+  cardTitle: { fontSize: 17, lineHeight: 22, fontFamily: FontFamily[700] },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: FontFamily[500] },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: FontFamily[600] },
+} as const;
+
 export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
+  ios: { sans: 'system-ui', serif: 'ui-serif', rounded: 'ui-rounded', mono: 'ui-monospace' },
+  default: { sans: 'normal', serif: 'serif', rounded: 'normal', mono: 'monospace' },
+  web: { sans: 'var(--font-display)', serif: 'var(--font-serif)', rounded: 'var(--font-rounded)', mono: 'var(--font-mono)' },
 });
 
 export const Spacing = {

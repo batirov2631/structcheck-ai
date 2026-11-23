@@ -1,3 +1,11 @@
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/manrope';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -8,7 +16,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AppBackground } from '@/components/app-background';
 import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
-import { Colors } from '@/constants/theme';
+import { Colors, FontFamily } from '@/constants/theme';
 import { FavoritesProvider } from '@/norms/favorites-context';
 import { RecentNormsProvider } from '@/norms/recent-context';
 import { IdentityProvider, useIdentity } from '@/profile/identity-context';
@@ -59,14 +67,21 @@ function ThemedNavigator() {
     colors: {
       ...base.colors,
       background: 'transparent',
-      card: Colors[scheme].glassFallback,
+      card: Colors[scheme].background,
       primary: Colors[scheme].tint,
       text: Colors[scheme].text,
       border: Colors[scheme].border,
     },
   };
+  // Шрифт Manrope во всей навигации (заголовки шапок, «Назад»).
+  const fonts = {
+    regular: { fontFamily: FontFamily[500], fontWeight: '500' as const },
+    medium: { fontFamily: FontFamily[600], fontWeight: '600' as const },
+    bold: { fontFamily: FontFamily[700], fontWeight: '700' as const },
+    heavy: { fontFamily: FontFamily[800], fontWeight: '800' as const },
+  };
   return (
-    <ThemeProvider value={navTheme}>
+    <ThemeProvider value={{ ...navTheme, fonts }}>
       <AppBackground>
         <RootNavigator />
       </AppBackground>
@@ -74,11 +89,12 @@ function ThemedNavigator() {
   );
 }
 
-/** Шапки обычных экранов: системные, прозрачные с размытием (на iOS 26 — «жидкое стекло»). */
+/** Шапки обычных экранов: системные, прозрачные с размытием, заголовок — Manrope. */
 const glassHeader = {
   headerTransparent: true,
   headerBlurEffect: 'systemChromeMaterial',
   headerShadowVisible: false,
+  headerTitleStyle: { fontFamily: FontFamily[700] },
   contentStyle: { backgroundColor: 'transparent' },
 } as const;
 
@@ -93,7 +109,16 @@ function RootNavigator() {
   const { isLoading: isTasksLoading } = useTasks();
   const { isLoading: isPinLoading, isLocked } = usePin();
   const { isLoading: isIdentityLoading } = useIdentity();
+  // Шрифт Manrope (@expo-google-fonts, работает в Expo Go). Не загрузился — покажем системный.
+  const [fontsLoaded, fontError] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  });
   const isLoading =
+    (!fontsLoaded && !fontError) ||
     isSettingsLoading ||
     isProfileLoading ||
     isIdentityLoading ||
