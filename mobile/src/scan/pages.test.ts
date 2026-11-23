@@ -12,6 +12,7 @@ import {
   isFullCrop,
   MAX_PAGES,
   movePage,
+  OCR_PDF_NOTE,
   removePage,
   rotateCropCw,
   rotateCw,
@@ -32,6 +33,8 @@ function page(id: string): ScanPage {
     renderedUri: `file://${id}.jpg`,
     renderedWidth: 1500,
     renderedHeight: 2000,
+    text: null,
+    textInPdf: false,
   };
 }
 
@@ -132,6 +135,22 @@ describe('PDF', () => {
     expect(html).toContain('object-fit: contain');
     expect(html).toContain('page-break-after: always');
     expect(html).toContain('alt="Страница 2"');
+  });
+
+  it('распознанный текст — отдельным листом после фото, с пометкой и без HTML-вставок', () => {
+    const html = buildScanHtml([
+      { dataUri: 'data:image/jpeg;base64,AAA', text: 'Строка 1\n<b>σ ≤ R</b> & "кавычки"' },
+      { dataUri: 'data:image/jpeg;base64,BBB', text: '   ' },
+      { dataUri: 'data:image/jpeg;base64,CCC' },
+    ]);
+    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html.match(/<section class="text">/g)).toHaveLength(1);
+    expect(html.indexOf('Текст страницы 1')).toBeGreaterThan(html.indexOf('alt="Страница 1"'));
+    expect(html.indexOf('Текст страницы 1')).toBeLessThan(html.indexOf('alt="Страница 2"'));
+    expect(html).toContain(OCR_PDF_NOTE);
+    expect(html).toContain('&lt;b&gt;σ ≤ R&lt;/b&gt; &amp; &quot;кавычки&quot;');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('white-space: pre-wrap');
   });
 
   it('имя файла: по умолчанию «Скан ДД.ММ.ГГГГ», своё — без запрещённых символов', () => {

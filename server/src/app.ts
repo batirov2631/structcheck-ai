@@ -3,6 +3,7 @@
  *   GET  /api/health  — сервер работает? какая модель? задан ли ключ?
  *   POST /api/chat    — вопрос → ответ Gemini.
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
+ *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
  * В лог пишем только метод, адрес, код ответа и время — без ключа, текстов вопросов и фото.
  * Фото нигде не сохраняется и не кэшируется.
@@ -20,6 +21,7 @@ import {
   parseExtractRequest,
   parseExtractResponse,
 } from './extract.ts';
+import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import type { GeminiErrorCode, GeminiRequest, GeminiResult } from './gemini.ts';
 import { buildContents, buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
 import { createRateLimiter, type RateLimiter } from './rate-limit.ts';
@@ -237,6 +239,43 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
+  async function handleOcr(req: IncomingMessage, res: ServerResponse): Promise<number> {
+    const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
+    if (b === null) return res.statusCode;
+
+    const parsed = parseOcrRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+
+    const blocked = guard(res, [
+      { limiter: photoLimiter, what: 'фото' },
+      { limiter: deps.limiter, what: 'запросов' },
+    ]);
+    if (blocked) return blocked;
+
+    const { result, usedModel } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: OCR_SYSTEM_PROMPT,
+      contents: buildOcrContents(parsed.value),
+      generationConfig: OCR_GENERATION_CONFIG,
+    });
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+
+    const text = cleanOcrText(result.text);
+    if (text === null) {
+      sendError(res, 422, 'NOTHING_FOUND', 'На фото не нашлось текста. Сфотографируйте ближе и ровнее.');
+      return 422;
+    }
+    send(res, 200, { text, model: usedModel });
+    return 200;
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse): Promise<number> {
     const path = (req.url ?? '/').split('?')[0];
 
@@ -255,15 +294,16 @@ export function createHandler(deps: AppDeps) {
       return 200;
     }
 
-    if (path !== '/api/chat' && path !== '/api/extract') {
-      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat и /api/extract.');
+    if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr') {
+      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/extract и /api/ocr.');
       return 404;
     }
     if (req.method !== 'POST') {
       sendError(res, 405, 'METHOD', `Для ${path} нужен POST.`);
       return 405;
     }
-    return path === '/api/chat' ? handleChat(req, res) : handleExtract(req, res);
+    if (path === '/api/chat') return handleChat(req, res);
+    return path === '/api/ocr' ? handleOcr(req, res) : handleExtract(req, res);
   }
 
   return async function handler(req: IncomingMessage, res: ServerResponse) {

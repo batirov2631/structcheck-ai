@@ -51,6 +51,8 @@ async function importAsset(asset: { uri: string; width: number; height: number }
     renderedUri: saved.uri,
     renderedWidth: saved.width,
     renderedHeight: saved.height,
+    text: null,
+    textInPdf: false,
   };
 }
 
@@ -127,16 +129,30 @@ export async function renderRotatedOnly(page: ScanPage): Promise<{ uri: string; 
   return { uri: saved.uri, width: saved.width, height: saved.height };
 }
 
+type PdfImage = { dataUri: string; text: string | null };
+
+/** Фото для «Распознать текст»: готовая страница, до 2000 px, JPEG 0,8 — мелкий текст ещё читается. */
+export async function prepareOcrImage(page: ScanPage): Promise<{ base64: string; mimeType: 'image/jpeg' }> {
+  const ctx = ImageManipulator.manipulate(page.renderedUri);
+  if (Math.max(page.renderedWidth, page.renderedHeight) > SOURCE_MAX_SIDE) {
+    ctx.resize(page.renderedWidth >= page.renderedHeight ? { width: SOURCE_MAX_SIDE } : { height: SOURCE_MAX_SIDE });
+  }
+  const img = await ctx.renderAsync();
+  const saved = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+  if (!saved.base64) throw new Error('Не удалось подготовить фото');
+  return { base64: saved.base64, mimeType: 'image/jpeg' };
+}
+
 /**
  * Картинки для PDF: сжимаем; если PDF выходит больше 14 МБ — сжимаем сильнее.
  * Возвращает data:-адреса для HTML и оценку размера.
  */
 export async function preparePdfImages(
   pages: readonly ScanPage[],
-): Promise<{ images: { dataUri: string }[]; estimatedBytes: number }> {
-  let last: { images: { dataUri: string }[]; estimatedBytes: number } | null = null;
+): Promise<{ images: PdfImage[]; estimatedBytes: number }> {
+  let last: { images: PdfImage[]; estimatedBytes: number } | null = null;
   for (const step of COMPRESSION_STEPS) {
-    const images: { dataUri: string }[] = [];
+    const images: PdfImage[] = [];
     const lengths: number[] = [];
     for (const p of pages) {
       const ctx = ImageManipulator.manipulate(p.renderedUri);
@@ -147,7 +163,7 @@ export async function preparePdfImages(
       const saved = await img.saveAsync({ format: SaveFormat.JPEG, compress: step.quality, base64: true });
       const b64 = saved.base64 ?? '';
       lengths.push(b64.length);
-      images.push({ dataUri: `data:image/jpeg;base64,${b64}` });
+      images.push({ dataUri: `data:image/jpeg;base64,${b64}`, text: p.textInPdf ? p.text : null });
     }
     last = { images, estimatedBytes: estimatePdfBytes(lengths) };
     if (last.estimatedBytes <= PDF_LIMIT_BYTES) return last;

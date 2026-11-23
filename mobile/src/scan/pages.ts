@@ -32,6 +32,10 @@ export interface ScanPage {
   renderedUri: string;
   renderedWidth: number;
   renderedHeight: number;
+  /** Текст, распознанный Gemini («Распознать текст»); null — не распознавали. */
+  text: string | null;
+  /** Добавить текст в PDF отдельным листом после фото. */
+  textInPdf: boolean;
 }
 
 export function newPageId(): string {
@@ -153,10 +157,28 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`;
 }
 
-/** HTML для expo-print: каждая картинка — отдельный лист A4, вписана с полями 10 мм, по центру. */
-export function buildScanHtml(images: readonly { dataUri: string }[]): string {
+/** Подпись над распознанным текстом в PDF: текст писал ИИ, его нужно сверить с фото. */
+export const OCR_PDF_NOTE = 'распознан ИИ (Gemini), сверьте с фото';
+
+function escapeText(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/**
+ * HTML для expo-print: каждая картинка — отдельный лист A4, вписана с полями 10 мм, по центру.
+ * Если у страницы есть текст для PDF — он идёт следующим листом (длинный текст переносится дальше).
+ */
+export function buildScanHtml(images: readonly { dataUri: string; text?: string | null }[]): string {
   const pages = images
-    .map((img, i) => `<section class="page"><img src="${img.dataUri}" alt="Страница ${i + 1}"></section>`)
+    .map((img, i) => {
+      const photo = `<section class="page"><img src="${img.dataUri}" alt="Страница ${i + 1}"></section>`;
+      const text = img.text?.trim();
+      if (!text) return photo;
+      return (
+        `${photo}\n<section class="text"><p class="note">Текст страницы ${i + 1} — ${OCR_PDF_NOTE}</p>` +
+        `<div class="body">${escapeText(text)}</div></section>`
+      );
+    })
     .join('\n');
   return `<!doctype html>
 <html lang="ru">
@@ -178,8 +200,20 @@ export function buildScanHtml(images: readonly { dataUri: string }[]): string {
     break-after: page;
     overflow: hidden;
   }
-  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page:last-child, .text:last-child { page-break-after: auto; break-after: auto; }
   .page img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .text {
+    padding: 15mm;
+    box-sizing: border-box;
+    page-break-after: always;
+    break-after: page;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    color: #111111;
+  }
+  .text .note { margin: 0 0 6mm; font-size: 9pt; color: #666666; }
+  .text .body { white-space: pre-wrap; font-size: 11pt; line-height: 1.45; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>

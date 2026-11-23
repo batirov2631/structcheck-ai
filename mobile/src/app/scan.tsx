@@ -1,6 +1,7 @@
 /**
  * «Фото в PDF»: снимаем или берём из галереи страницы, правим и собираем один PDF.
- * Всё делается на телефоне, без интернета. Черновик живёт, пока открыт экран.
+ * Всё делается на телефоне, без интернета. Исключение — «Распознать текст»: фото страницы уходит
+ * через сервер на ноутбуке в Gemini. Черновик живёт, пока открыт экран.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,6 +14,8 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { HeaderBackButton } from '@/components/header-back-button';
 import { PressableScale } from '@/components/motion';
 import { CropEditor } from '@/components/scan/crop-editor';
+import { TextSheet } from '@/components/scan/text-sheet';
+import { useServerAddress } from '@/chat/use-server-address';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -33,7 +36,8 @@ import {
   type CropRect,
   type ScanPage,
 } from '@/scan/pages';
-import { pickPages, preparePdfImages, renderPage, renderRotatedOnly } from '@/scan/process';
+import { recognizeText } from '@/scan/ocr-client';
+import { pickPages, prepareOcrImage, preparePdfImages, renderPage, renderRotatedOnly } from '@/scan/process';
 
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
@@ -49,6 +53,11 @@ export default function ScanScreen() {
     page: ScanPage;
     image: { uri: string; width: number; height: number };
   } | null>(null);
+  /** Какая страница открыта в окне текста. */
+  const [textPageId, setTextPageId] = useState<string | null>(null);
+  /** Предупреждение о личных данных показываем один раз за открытие экрана. */
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const address = useServerAddress();
 
   const placeholderName = defaultScanName(new Date());
   const hasPages = pages.length > 0;
@@ -142,6 +151,65 @@ export default function ScanScreen() {
     if (target) edit(target.id, (p) => ({ ...p, crop }));
   }
 
+  /** «Распознать текст»: уже есть — показать; нет — спросить про личные данные и отправить. */
+  function openText(page: ScanPage) {
+    if (page.text !== null) {
+      setTextPageId(page.id);
+      return;
+    }
+    if (privacyAccepted) {
+      runOcr(page);
+      return;
+    }
+    Alert.alert(
+      'Распознать текст?',
+      'Фото страницы уйдёт через сервер на ноутбуке в Google Gemini (нужен запущенный npm run dev). Не распознавайте документы с личными данными.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Распознать',
+          onPress: () => {
+            setPrivacyAccepted(true);
+            runOcr(page);
+          },
+        },
+      ],
+    );
+  }
+
+  async function runOcr(page: ScanPage) {
+    if (!address.ok) {
+      Alert.alert('Сервер ИИ не найден', address.message);
+      return;
+    }
+    setTextPageId(null);
+    setBusy('Распознаю текст… (до минуты)');
+    try {
+      const photo = await prepareOcrImage(page);
+      const outcome = await recognizeText(address.url, photo);
+      if (!outcome.ok) {
+        haptic.error();
+        Alert.alert('Текст не распознан', outcome.message);
+        return;
+      }
+      haptic.success();
+      setPages((current) => current.map((p) => (p.id === page.id ? { ...p, text: outcome.text } : p)));
+      setTextPageId(page.id);
+    } catch {
+      Alert.alert('Текст не распознан', 'Не удалось подготовить фото. Попробуйте ещё раз.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function closeText(result: { text: string; textInPdf: boolean }) {
+    const id = textPageId;
+    setTextPageId(null);
+    if (!id) return;
+    setPages((current) => current.map((p) => (p.id === id ? { ...p, ...result } : p)));
+    setLastSize(null);
+  }
+
   function askRemove(page: ScanPage, index: number) {
     Alert.alert(`Удалить страницу ${index + 1}?`, undefined, [
       { text: 'Отмена', style: 'cancel' },
@@ -180,6 +248,7 @@ export default function ScanScreen() {
     }
   }
 
+  const textPage = textPageId ? pages.find((p) => p.id === textPageId) : undefined;
   const allDocument = hasPages && pages.every((p) => p.filter === 'document');
 
   return (
@@ -238,6 +307,7 @@ export default function ScanScreen() {
               onRotate={() => rotate(p.id)}
               onCrop={() => openCrop(p)}
               onFilter={() => toggleFilter(p.id)}
+              onText={() => openText(p)}
               onRemove={() => askRemove(p, i)}
             />
           ))}
@@ -286,6 +356,17 @@ export default function ScanScreen() {
         onCancel={() => setCropping(null)}
         onDone={finishCrop}
       />
+
+      {textPage && (
+        <TextSheet
+          key={textPage.id}
+          pageNumber={pages.indexOf(textPage) + 1}
+          text={textPage.text ?? ''}
+          textInPdf={textPage.textInPdf}
+          onClose={closeText}
+          onRetry={() => runOcr(textPage)}
+        />
+      )}
     </ThemedView>
   );
 }
@@ -323,10 +404,11 @@ interface PageRowProps {
   onRotate: () => void;
   onCrop: () => void;
   onFilter: () => void;
+  onText: () => void;
   onRemove: () => void;
 }
 
-function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFilter, onRemove }: PageRowProps) {
+function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFilter, onText, onRemove }: PageRowProps) {
   const theme = useTheme();
   const dragY = useSharedValue(0);
   const dragging = useSharedValue(0);
@@ -371,6 +453,11 @@ function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFil
                 · Документ
               </ThemedText>
             )}
+            {page.textInPdf && (
+              <ThemedText type="small" themeColor="textSecondary">
+                · Текст в PDF
+              </ThemedText>
+            )}
           </View>
           <View style={styles.tools}>
             <Tool icon="refresh-outline" label="Повернуть" onPress={onRotate} disabled={disabled} />
@@ -379,6 +466,12 @@ function PageRow({ page, index, count, disabled, onMove, onRotate, onCrop, onFil
               icon={page.filter === 'document' ? 'document-text' : 'document-text-outline'}
               label="Фильтр «Документ»"
               onPress={onFilter}
+              disabled={disabled}
+            />
+            <Tool
+              icon={page.text !== null ? 'text' : 'text-outline'}
+              label={page.text !== null ? 'Распознанный текст' : 'Распознать текст'}
+              onPress={onText}
               disabled={disabled}
             />
             <Tool icon="trash-outline" label="Удалить" onPress={onRemove} disabled={disabled} danger />
