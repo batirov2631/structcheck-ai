@@ -1,0 +1,3425 @@
+{
+ "checked": "2026-11-23",
+ "links": {
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_01_2009.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 205312,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_01_2009.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_02_2004.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 505344,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_02_2004.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_05_2000.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 172544,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_05_2000.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_02_2004.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 947200,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_02_2004.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_03_2005.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 1655296,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_03_2005.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_05_2003.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 234496,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_05_2003.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_03_2004.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 872448,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_03_2004.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_02_2002.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 825344,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_02_2002.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_03_2002.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 320000,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_03_2002.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_02_2004_1.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 615424,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_02_2004_1.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_01_2003.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 458240,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_01_2003.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_101_2001.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 384000,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_101_2001.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_102_2006.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 3259904,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_102_2006.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_101_2005.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 2273280,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_101_2005.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_101_2001.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 2669056,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_101_2001.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_102_99.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 4156928,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_102_99.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_103_2005.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 2350592,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_103_2005.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_101_2003.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 2014720,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_101_2003.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_102_2002.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 3471360,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_102_2002.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_102_2005.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 3609600,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_102_2005.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_5.1_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7325934,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_5.1_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/01.01-7.1-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 21889095,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/01.01-7.1-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_2_1_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 13316508,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_2_1_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_3_1_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7780103,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/01_01_3_1_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/01-02.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8304017,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/01-02.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/8_02-01-1.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 11844461,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/8_02-01-1.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/7_02-01.2-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8487859,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/7_02-01.2-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/9_02-01-1.2-20011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6723529,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/9_02-01-1.2-20011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/6_Combine.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 27395605,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/6_Combine.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/10_02-01-1.3-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4214575,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/10_02-01-1.3-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/11_02-01-1.4-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6509749,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/11_02-01-1.4-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/12_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4008304,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/12_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/14_02-01-1.7-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7988866,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/14_02-01-1.7-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/16_02-03.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5163007,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/16_02-03.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%9D%D0%A2%D0%9F%20%D0%A0%D0%9A%2002-01-1.6-2013.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%9D%D0%A2%D0%9F%20%D0%A0%D0%9A%2002-01-1.6-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/17_03-01-1.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 9277091,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/17_03-01-1.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/21_03-01-2.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4600741,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/21_03-01-2.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/15_02-02.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6412636,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/15_02-02.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/22_03-01-3.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5244109,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/22_03-01-3.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/23_03-01-4.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2242849,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/23_03-01-4.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/24_03-01-5.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3401850,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/24_03-01-5.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/25_03-01-6.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3622061,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/25_03-01-6.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/27_03-01-8.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6919962,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/27_03-01-8.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/18_03-01-10.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2265395,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/18_03-01-10.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/28_03-01-9.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3461277,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/28_03-01-9.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/26_03-01-7.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2485318,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/26_03-01-7.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/19_03-01-11.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5564241,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/19_03-01-11.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/29_03-02.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3525066,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/29_03-02.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/20_03-01-12.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1331953,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/20_03-01-12.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/30_03-03-1.12.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 11558680,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/30_03-03-1.12.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/31_03-04-1.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 21490093,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/31_03-04-1.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/33_03-04-3.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1533374,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/33_03-04-3.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/34_03-05.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3644439,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/34_03-05.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/35_03-06.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4023678,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/35_03-06.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/36_04-01-2.1-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5503864,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/36_04-01-2.1-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/37_04-01-1.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3899295,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/37_04-01-1.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/38_04-01-1.2-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3296618,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/38_04-01-1.2-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/39_04-01-1.3-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6434458,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/39_04-01-1.3-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/40_04-01-1.4-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8004066,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/40_04-01-1.4-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/41_04-02.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8790474,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/41_04-02.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/42_05-01-1.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5637387,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/42_05-01-1.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/43_05-01-2.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5018090,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/43_05-01-2.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/45_06.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7116711,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/45_06.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/32_03-04.2.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 9686028,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/32_03-04.2.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/46_06-01-1.1-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8051356,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/46_06-01-1.1-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/47_06-01-1.2-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7114092,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/47_06-01-1.2-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/upload/e-fond/upload/NTD/NTP/49_932011+.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/upload/e-fond/upload/NTD/NTP/49_932011+.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/48_06-01-2.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6873922,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/48_06-01-2.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/50_07-01.2-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1762916,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/50_07-01.2-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/44_05-02.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4357321,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/44_05-02.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/51_07-01.3-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1974010,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/51_07-01.3-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/53_07-01.5-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3243672,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/53_07-01.5-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/52_07-01.4-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6048259,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/52_07-01.4-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/54_07-01.6-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5539501,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/54_07-01.6-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/55_07-01.7-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1825607,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/55_07-01.7-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/57_07-02.2-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2366154,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/57_07-02.2-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/56_07-02.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1893011,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/56_07-02.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/58_08-01.1-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5313584,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/58_08-01.1-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/61_08-01.4-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7471054,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/61_08-01.4-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%9D%D0%A2%D0%9F%20%D0%A0%D0%9A-08-01.3-2021.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%9D%D0%A2%D0%9F%20%D0%A0%D0%9A-08-01.3-2021.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/62_08-01.5-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 10180754,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/62_08-01.5-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/64_08-01.7-2021.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 12260072,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/64_08-01.7-2021.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/ntp_08_01_6.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8009762,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/ntp_08_01_6.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/08-02.1-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7359217,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/08-02.1-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/67_08-06.1-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5637506,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/67_08-06.1-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/ntp_08_05_1.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6708129,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/ntp_08_05_1.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/69_09-01-1.2-20111.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5996527,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/69_09-01-1.2-20111.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_01_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1253001,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_01_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/59_08-01.2-2021.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6412315,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/59_08-01.2-2021.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_02_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1351390,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_02_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_1.02-03-2022_%D1%81_%D0%B8%D0%B7%D0%BC.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1155172,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_1.02-03-2022_%D1%81_%D0%B8%D0%B7%D0%BC.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_17_2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 464543,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_17_2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_1.02-04-2022_%D0%A2%D0%AD%D0%9E_%D0%BA%D0%B0%D0%B7-%D1%80%D1%83%D1%81.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2318150,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_1.02-04-2022_%D0%A2%D0%AD%D0%9E_%D0%BA%D0%B0%D0%B7-%D1%80%D1%83%D1%81.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/68_09-01-1.1-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3242566,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/68_09-01-1.1-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_00_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1242341,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_00_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_01_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1373471,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_01_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_19_2007.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 777747,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_02_19_2007.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_02_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 505981,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_02_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_03_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1389714,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_03_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_05_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 448381,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_05_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_04_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 742140,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_04_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_06_2007.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1232021,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_06_2007.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_07_2007.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 490037,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_07_2007.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_09_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 577814,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_09_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_08_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 633041,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_08_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_12_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 932772,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_12_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_15_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 924763,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_15_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_16_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1066395,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_16_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_01_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 546455,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_01_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_35_2006.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1357304,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_35_2006.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_01_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 412849,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_01_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_02_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 767224,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_02_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_07_2001.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1061574,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_07_2001.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_15_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1560068,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_15_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_21_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 593865,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_21_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_10_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 562275,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_03_10_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_25_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1011877,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_25_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_03_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1534794,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_03_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_01_01_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1080685,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_01_01_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_01_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1391413,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_01_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_2.02-02-2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1576860,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_2.02-02-2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_04_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 477864,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_04_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_01_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 580868,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_01_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_02_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 535898,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_02_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_2.03-03-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 697241,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_2.03-03-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_04_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 468355,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_04_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_26_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2316447,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_04_26_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_06_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 284026,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_06_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_07_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 714799,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_07_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_03_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 904837,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_03_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_09_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 290623,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_09_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_28_2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 367041,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_28_2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_01_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 519102,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_01_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_05_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 857213,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_05_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_02_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 506268,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_02_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_07_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2399026,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_07_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.01-00-2011_1.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2295891,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.01-00-2011_1.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_15_2024.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 786880,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_15_2024.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_01_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 866910,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_01_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_02_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 428332,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_02_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_04_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 772334,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_04_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_03_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 408332,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_03_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-01-2023_2.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 735821,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-01-2023_2.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_02_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 471461,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_02_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_03_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 477800,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_03_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_04_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1052859,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_04_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_06_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 542886,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_06_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_05_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 545665,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_01_05_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_05_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1181501,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_05_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_08_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 791061,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_08_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_09_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 508238,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_09_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_10_2001.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 790049,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_10_2001.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_10_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 829027,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_10_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/s_3_02_11_11.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 592550,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/s_3_02_11_11.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_12_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 893929,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_12_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-07-2014_80-%D0%BD%D0%BA.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 624236,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-07-2014_80-%D0%BD%D0%BA.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-13-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2306906,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.02-13-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_14_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 854735,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_14_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_15_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 629735,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_15_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_16_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 883536,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_16_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_17_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1962262,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_17_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_17_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1594915,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_17_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_18_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1413470,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_18_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_18_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1012169,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_18_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_19_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 817896,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_19_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_20_2011_1.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1416100,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_20_2011_1.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_21_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1464270,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_21_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_23_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 825913,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_23_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_05_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 344494,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_03_05_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_24_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1965930,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_24_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_25_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1366388,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_25_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_26_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 917522,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_26_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_27_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 509895,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_27_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_28_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1187835,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_28_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_22_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1069593,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_22_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_29_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 437445,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_29_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_20_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 964790,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_20_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_30_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1187766,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_30_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_31_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 444955,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_31_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_33_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 881139,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_33_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_35_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1105002,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_35_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_36_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 887533,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_36_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_34_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 822487,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_34_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_37_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2476174,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_37_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.03-01-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 430883,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.03-01-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_39_2020.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 676466,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_39_2020.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_02_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 402018,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_02_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_03_2001.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 624421,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_03_2001.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_03_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 550105,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_03_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_32_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 519466,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_32_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_04_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1267468,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_04_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_04_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 628368,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_04_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_05_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 856351,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_05_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9D%20%D0%A0%D0%9A%203.03-07-2012.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9D%20%D0%A0%D0%9A%203.03-07-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_08_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1157627,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_08_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_06_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1038071,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_06_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_09_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 522209,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_09_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_10_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 708565,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_10_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_11_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1152342,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_11_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_13_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 392246,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_13_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_12_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1236396,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_12_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_14_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 691219,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_14_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.03-15-2014_%D0%B8%D0%B7%D0%BC0522084958.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1282408,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.03-15-2014_%D0%B8%D0%B7%D0%BC0522084958.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_17_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1065447,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_17_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_19_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 934399,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_19_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_20_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 832685,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_20_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_22_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 591191,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_22_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_02_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1208843,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_02_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_01_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1248528,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_01_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_34_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 427347,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_03_34_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_03_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1279594,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_03_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_04_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 770672,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_04_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_06_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1008482,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_06_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_09_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1208248,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_09_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_10_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 459454,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_10_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_08_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 579505,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_08_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_11_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 701653,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_04_11_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.05-01-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1060829,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.05-01-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_05_25_2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1086424,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_05_25_2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.06012011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2406066,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_3.06012011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_05_04_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 689292,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_05_04_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_01_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 480134,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_01_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.01-03-2011_1_2.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4356450,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.01-03-2011_1_2.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_02_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1110971,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_02_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_04_2010.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 663290,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_04_2010.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_06_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1049707,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_06_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_05_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2822262,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_05_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.01-03-2013_58-%D0%9D%D0%9A.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 596148,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.01-03-2013_58-%D0%9D%D0%9A.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_22_2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2228964,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_01_22_2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_01_2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1983849,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_01_2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_05_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1116390,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_05_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_04_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1446388,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_04_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_09_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 308714,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_09_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_11_2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 742054,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_11_2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_12_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 648541,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_12_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_03_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1142219,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_02_03_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_01_2010.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 576127,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_01_2010.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_02_2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 848058,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_03_02_2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_07_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 797136,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_07_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_04_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 449813,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_04_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_10_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1119265,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_10_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_05_05_2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1257276,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_05_05_2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_01_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1485949,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_01_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_02_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 526899,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_02_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.03-01-2011.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 944325,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D_%D0%A0%D0%9A_4.03-01-2011.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_03_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 688358,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_03_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_06_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1060409,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_06_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_06_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1267985,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_06_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_08_2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 479726,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4_04_08_2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_05_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1397673,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_05_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_12_2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 600721,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_01_12_2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_02_2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 134943,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_02_2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_05_2001.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 722438,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_05_2001.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_07_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1502911,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_03_07_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_02_01_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 998307,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_02_01_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/9_01_01_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 8754062,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/9_01_01_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_04_01_2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 803432,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/5_04_01_2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1.05.03-87.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 987648,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1.05.03-87.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2.03-01-2001.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 177152,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2.03-01-2001.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.02-05-2010.docx": {
+   "status": 200,
+   "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "bytes": 64137,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.02-05-2010.docx"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2.05.11-83.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 505344,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2.05.11-83.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.04.03-85.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 258560,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.04.03-85.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.05.03-85.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 210432,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.05.03-85.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.06.04-91.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 1483776,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.06.04-91.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/III-44-77.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 461824,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/III-44-77.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.02.03-84.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 145408,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.02.03-84.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.06.03-85.doc": {
+   "status": 200,
+   "contentType": "application/msword",
+   "bytes": 761856,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3.06.03-85.doc"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D%D0%B8%D0%9F_3.02-10-2010.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1116385,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D%D0%B8%D0%9F_3.02-10-2010.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D%D0%B8%D0%9F_%D0%A0%D0%9A_3.01-01_%D0%90%D1%81-2007-2.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4469021,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9D%D0%B8%D0%9F_%D0%A0%D0%9A_3.01-01_%D0%90%D1%81-2007-2.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_11_2010.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1983448,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_11_2010.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_101_2024.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2286246,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_101_2024.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SANPIN_4.01_02_2009.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1775349,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SANPIN_4.01_02_2009.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/C%D0%9F_%D0%A0%D0%9A_2_5p3E3XW.02-101.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2898175,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/C%D0%9F_%D0%A0%D0%9A_2_5p3E3XW.02-101.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_102_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3274464,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_102_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_104_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2334440,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_104_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_101_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2607313,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_101_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_102_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5861328,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_102_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 772102,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SNIP_RK_3-01-02AST-2016.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 597372,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SNIP_RK_3-01-02AST-2016.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_103_2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3906758,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/1_01_103_2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_103_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1075423,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_02_103_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1545590,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1032130,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-109-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 32999755,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-109-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 511585,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1529667,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-111-2017.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3464487,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-111-2017.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-110-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2581927,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-110-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-112-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1564714,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-112-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-113-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5937873,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-113-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-115-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3067268,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-115-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-116-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7004090,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-116-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-114-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2112931,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-114-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-117-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2570821,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-117-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-118-2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1448244,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-118-2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-119-2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1027151,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-119-2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-120-2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 980979,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-120-2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-121-2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1212671,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-121-2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_1.02-123_59-%D0%BD%D0%BA.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2419644,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_1.02-123_59-%D0%BD%D0%BA.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 19440502,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-102-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 16207424,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-102-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-104-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5044587,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-104-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-122-2020.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3528522,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.02-122-2020.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1143313,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_03_103_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1821347,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1_03_103_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-106-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2391381,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-106-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 691329,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2226445,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-109-2016.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 26651379,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.03-109-2016.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2289344,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-102-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2414278,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-102-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2157802,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3062349,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-106-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1139868,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-106-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1333528,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-109-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1550807,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-109-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-107-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1616458,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-107-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-111-2021.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1235023,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-111-2021.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.01-102-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 11760291,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.01-102-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.01-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1894552,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.01-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-103-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1046035,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-103-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_102_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3078313,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_102_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-110-2017.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1384448,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-110-2017.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_105_14.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 858320,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_105_14.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_106_2019tsho.rar": {
+   "status": 200,
+   "contentType": "application/x-rar-compressed",
+   "bytes": 2229533,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_02_106_2019tsho.rar"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-108-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1934688,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_1.04-108-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%202.02-107-2019%20(1).pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%202.02-107-2019%20(1).pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-108-2025.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 958181,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-108-2025.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-20-2006.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2430273,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.02-20-2006.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2145154,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-102-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 954085,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-102-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-104-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1871164,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-104-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 639191,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1102536,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7330397,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1630174,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-108-2017.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2405470,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-108-2017.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%202.03-30-2017.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%202.03-30-2017.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-31-2020.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4056894,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.03-31-2020.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_2.04-01-2017.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1536014,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_2.04-01-2017.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_2.04-101-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1805694,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_2.04-101-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-104-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2465808,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-104-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-105-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4978680,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-105-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_107_2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 7477373,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/2_04_107_2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1828374,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-109-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1122350,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-109-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-01-2008.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1248639,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-01-2008.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_Yc5s458.01-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5991778,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_Yc5s458.01-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-102-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1347646,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-102-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3151618,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_2.04-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-102-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1643625,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-102-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.01-103-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2841197,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.01-103-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-104-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1212389,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-104-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-01_%D0%90%D1%81-2007.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 371015,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-01_%D0%90%D1%81-2007.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1779940,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.01-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_iRUFCC1.02-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3389012,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_iRUFCC1.02-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-09-2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2351577,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-09-2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-01-2002.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1949785,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-01-2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-02-2008.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1578654,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-02-2008.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-103-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 977146,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-103-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-104-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2425131,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-104-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-106-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2307819,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-106-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-107-2014_80%D0%BD%D0%BA.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4943131,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-107-2014_80%D0%BD%D0%BA.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-109-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1048079,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-109-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-110-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2500712,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-110-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1633942,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-102-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1385858,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-102-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%203.02-111-2012.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%203.02-111-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-112-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2357546,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-112-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_xFtPTYS.02-113-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 11931602,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3_xFtPTYS.02-113-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-108-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 920687,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-108-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-115-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 797956,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-115-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-116-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5353490,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-116-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_118_2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2240434,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/3_02_118_2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-119-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2370726,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-119-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-120-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 5197803,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-120-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-114-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 950863,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-114-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-121-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2608314,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-121-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-123-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1177363,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-123-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-124-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2400250,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-124-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-117-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1000317,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-117-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-122-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1928508,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-122-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-125-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1399975,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-125-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-127-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 870053,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.02-127-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-128-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3012724,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-128-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-130-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2241945,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-130-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-126-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1848669,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-126-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-129-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1089339,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-129-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-132-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4647643,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-132-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-131-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2425449,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-131-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-134-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1606120,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-134-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-135-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1317914,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-135-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-136-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2252231,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-136-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-137-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6644099,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-137-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-138-2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2131482,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-138-2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-139-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1697861,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-139-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-140-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3377405,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-140-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-141-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1059564,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-141-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-142-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3048356,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-142-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-133-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6320222,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-133-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-143-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1765100,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-143-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-144-2022.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4357065,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-144-2022.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-145-2023.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1740357,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.02-145-2023.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-102-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3382419,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-102-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-101-2013_1.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3657608,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-101-2013_1.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-103-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2173810,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-103-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-104-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4596044,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-104-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-106-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1697385,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-106-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1593569,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2205049,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3145611,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-110-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2686498,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-110-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-112-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 9864582,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-112-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-111-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2688704,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-111-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-113-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3962182,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-113-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-114-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1346774,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-114-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-116-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1884551,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-116-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-109-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1777183,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-109-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-119-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4637651,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-119-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-118-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1505592,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-118-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-115-2014_%D0%B8%D0%B7%D0%BC0522084959.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4028181,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.03-115-2014_%D0%B8%D0%B7%D0%BC0522084959.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-117-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3420448,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-117-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-121-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1477849,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-121-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-122-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2132328,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-122-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-120-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2267023,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-120-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-123-2016.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 748916,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.03-123-2016.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-103-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2916846,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-103-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1842677,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-102-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3119276,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-102-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-104-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2931260,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-104-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-106-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2483369,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-106-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-107-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6946411,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-107-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2682274,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-109-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1381195,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-109-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-110-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3345434,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-110-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-111-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2172927,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-111-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-113-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1866071,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-113-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.05-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2380500,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.05-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.05-103-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1088670,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.05-103-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4544529,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-104-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1889965,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-104-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3647417,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-112-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2178095,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.04-112-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-23-2001.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1809644,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-23-2001.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.06-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 9009975,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_3.06-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-102-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1193762,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.05-102-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.06-31-2005.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1285675,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_3.06-31-2005.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1907844,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1629871,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1404530,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1494577,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-106-2018.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3806349,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-106-2018.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-102-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1694991,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-102-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-14-2005.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 906296,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.01-14-2005.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-101-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4459950,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-101-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-102-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2511159,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-102-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-04-2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 534872,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-04-2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1795810,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-103-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2732995,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-103-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2874610,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1274129,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-107-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1395055,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-107-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 6245933,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-03-2003.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 519957,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-03-2003.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-110-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1361867,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-110-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-109-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1268098,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-109-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-111-2019.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2929560,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-111-2019.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-16-2005.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1094725,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.02-16-2005.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.03-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2405336,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.03-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-102-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1398068,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-102-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1504598,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2223447,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-105-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2645568,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-105-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2223455,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1667893,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3170181,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-108-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1347361,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-108-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-109-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1713909,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-109-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-111-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1412539,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-111-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-112-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1428917,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-112-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-110-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1635173,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-110-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-113-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1618573,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-113-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-114-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1476605,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_4.04-114-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.04-117-2026_%D0%92%D0%9B%D0%97_6-20_%D0%BA%D0%92.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 15435412,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.04-117-2026_%D0%92%D0%9B%D0%97_6-20_%D0%BA%D0%92.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.04.-116-2026__%D0%A1%D0%98%D0%9F4_0.38_%D0%9A%D0%B2.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4704919,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/%D0%A1%D0%9F_%D0%A0%D0%9A_4.04.-116-2026__%D0%A1%D0%98%D0%9F4_0.38_%D0%9A%D0%B2.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-102-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4082887,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-102-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4090340,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-101-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2204379,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-101-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1671168,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1783250,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3546722,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2009642,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-11-2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2935275,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-11-2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-108-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2786079,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.01-108-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.02-101-2014.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1860769,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.02-101-2014.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-102-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2405726,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-102-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-103-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1800916,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-103-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-104-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1979740,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-104-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-105-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1403465,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-105-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-106-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 1755797,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-106-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-107-2013.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 3505950,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.03-107-2013.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-10-2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 4225634,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-10-2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-11-2004.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 2884792,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-11-2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-19-2012.pdf": {
+   "status": 200,
+   "contentType": "application/pdf",
+   "bytes": 862038,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/SP_RK_5.06-19-2012.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-1-2002.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-1-2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/4.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3162812,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/4.zip"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-4-2005.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-4-2005.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/6.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 704807,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/6.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/7.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 599351,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/7.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/8.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1399823,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/8.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/9.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3816698,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/9.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/10.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1303197,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/10.zip"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-2-2002.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201991-1-2-2002.pdf"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201990-2002.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201990-2002.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/11.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 6692627,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/11.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/14.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1431862,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/14.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/13.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1968251,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/13.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/15.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1347943,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/15.zip"
+  },
+  "https://new-shop.ksm.kz/%D0%9D%D0%9F%20%D0%BA%20%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201993-1-1.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%9D%D0%9F%20%D0%BA%20%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201993-1-1.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/17.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2945329,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/17.zip"
+  },
+  "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201992-1-1-2004.pdf": {
+   "status": 404,
+   "contentType": "text/html; charset=utf-8",
+   "bytes": null,
+   "finalUrl": "https://new-shop.ksm.kz/%D0%A1%D0%9F%20%D0%A0%D0%9A%20EN%201992-1-1-2004.pdf"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/18.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 4600875,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/18.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/19.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2086450,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/19.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/21.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3037254,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/21.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/22.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1650800,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/22.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/23.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1771186,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/23.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/20.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2783926,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/20.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/25.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 567422,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/25.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/26.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1056499,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/26.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/27.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 384209,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/27.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/24.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3253057,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/24.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/29.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3197921,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/29.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/30.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 694088,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/30.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/31.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 4678229,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/31.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/32.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2012274,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/32.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/33.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1168750,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/33.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/34.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1766698,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/34.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/35.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1107229,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/35.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/36.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2235550,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/36.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/38.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1766011,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/38.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/39.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1387647,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/39.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/28.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3245393,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/28.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/41.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 536810,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/41.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/40.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1973467,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/40.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/43.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1196874,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/43.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/42.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1674999,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/42.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/45.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 654276,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/45.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/37.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2521594,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/37.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/46.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1754845,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/46.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/48.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 2735291,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/48.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/47.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1748866,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/47.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/44.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 638933,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/44.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/50.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1029420,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/50.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/49.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1798352,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/49.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/51.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1867070,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/51.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/53.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 876001,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/53.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/54.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 4089924,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/54.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/55.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3402320,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/55.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/56.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 19908475,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/56.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/58.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3414447,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/58.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-1.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 883308,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-1.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-2.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1015410,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-2.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/52.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 932922,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/52.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-5.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1138952,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-5.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/57.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 1992717,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/57.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-7.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 6664397,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-7.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-8.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 15597046,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-8.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-9.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 10117705,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-9.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-3.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 15080567,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-3.zip"
+  },
+  "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-6.zip": {
+   "status": 200,
+   "contentType": "application/zip",
+   "bytes": 3202141,
+   "finalUrl": "https://new-shop.ksm.kz/media/egfntd/ntdgo/126-6.zip"
+  }
+ }
+}

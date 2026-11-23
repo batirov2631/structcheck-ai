@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "setup": "npm --prefix mobile install && npm --prefix server install",
-    "test": "npm --prefix mobile test && npm --prefix server test"
+    "test": "npm --prefix mobile test && npm --prefix server test && node --test scripts/egfntd-lib.test.mjs",
+    "import:egfntd": "node scripts/import-egfntd.mjs"
   }
 }
