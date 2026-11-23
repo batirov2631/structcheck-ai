@@ -5,15 +5,18 @@
  * 2. Веб-страницу или обычный PDF открываем во встроенном браузере (Safari).
  * 3. Word (.doc) или файл «как вложение» скачиваем во временную папку и открываем
  *    в системном просмотрщике iOS — встроенный браузер такие файлы не показывает.
+ *    ZIP-архив (Еврокоды на ЕГФНТД) скачиваем, достаём из него PDF или Word и показываем так же.
  * 4. Если ссылку открыть нельзя — показываем понятное сообщение, а не молчим.
  */
 
 import { File, Paths } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
+import { unzipSync } from 'fflate';
 import { Alert } from 'react-native';
 
 import { toOpenableUrl } from './catalog';
 import { planOpen, type LinkCheck } from './open-plan';
+import { extractedFileName, pickDocuments, type ZipDocument } from './zip-docs';
 
 const CHECK_TIMEOUT_MS = 8000;
 
@@ -92,6 +95,73 @@ async function openAsFile(url: string, extension: string, mimeType: string, titl
   }
 }
 
+/** Показать документ из уже распакованных байтов во встроенном просмотрщике iPhone. */
+async function previewExtracted(data: Uint8Array, doc: ZipDocument, safeId: string, index: number) {
+  try {
+    const out = unzipSync(data, { filter: (f) => f.name === doc.entry });
+    const bytes = out[doc.entry];
+    if (!bytes) throw new Error('нет файла в архиве');
+    const dest = new File(Paths.cache, extractedFileName(safeId, index, doc.extension));
+    if (dest.exists) dest.delete();
+    await dest.write(bytes);
+    if (!(await dest.canPreview({ mimeType: doc.mimeType }))) {
+      Alert.alert('Файл не открывается', `iPhone не умеет показывать такие файлы (.${doc.extension}).`);
+      return;
+    }
+    await dest.preview({ title: doc.label, mimeType: doc.mimeType });
+  } catch {
+    Alert.alert('Не удалось открыть документ из архива', 'Архив на сайте может быть повреждён. Попробуйте открыть его на компьютере.');
+  }
+}
+
+/**
+ * ZIP с сайта (так выложены Еврокоды): скачиваем архив, достаём PDF (или Word) и показываем.
+ * В архиве несколько документов (Еврокод и национальное приложение) — спрашиваем, какой открыть.
+ */
+async function openZip(url: string, title: string, fileId: string) {
+  const safeId = fileId.replace(/[^a-z0-9.-]/gi, '-');
+  let data: Uint8Array;
+  let docs: ZipDocument[];
+  try {
+    const zip = await File.downloadFileAsync(url, new File(Paths.cache, `${safeId}.zip`), { idempotent: true });
+    data = await zip.bytes();
+    const names: string[] = [];
+    // Первый проход — только имена, без распаковки.
+    unzipSync(data, {
+      filter: (f) => {
+        names.push(f.name);
+        return false;
+      },
+    });
+    docs = pickDocuments(names);
+  } catch {
+    Alert.alert('Не удалось скачать архив', 'Проверьте подключение к интернету и попробуйте ещё раз.', [
+      { text: 'Закрыть', style: 'cancel' },
+      { text: 'Открыть в браузере', onPress: () => openInBrowser(url) },
+    ]);
+    return;
+  }
+
+  if (docs.length === 0) {
+    Alert.alert('В архиве нет PDF или Word', 'Откройте архив на компьютере.', [
+      { text: 'Закрыть', style: 'cancel' },
+      { text: 'Скачать архив', onPress: () => openInBrowser(url) },
+    ]);
+    return;
+  }
+  if (docs.length === 1) {
+    await previewExtracted(data, docs[0], safeId, 0);
+    return;
+  }
+  Alert.alert(title, 'В архиве несколько документов. Что открыть?', [
+    ...docs.slice(0, 4).map((d, i) => ({
+      text: d.annex ? `${d.label} (нац. приложение)` : d.label,
+      onPress: () => void previewExtracted(data, d, safeId, i),
+    })),
+    { text: 'Отмена', style: 'cancel' as const },
+  ]);
+}
+
 export interface OpenLinkOptions {
   /** Заголовок в просмотрщике файла, например номер документа. */
   title?: string;
@@ -122,6 +192,9 @@ export async function openLink(url: string, options: OpenLinkOptions = {}): Prom
       return;
     case 'file':
       await openAsFile(openable, plan.extension, plan.mimeType, options.title ?? 'Документ', options.fileId ?? 'source');
+      return;
+    case 'zip':
+      await openZip(openable, options.title ?? 'Документ', options.fileId ?? 'source');
       return;
     case 'not-found':
       Alert.alert(

@@ -17,6 +17,8 @@ export interface LinkCheck {
 export type OpenPlan =
   | { action: 'browser' }
   | { action: 'file'; extension: string; mimeType: string }
+  /** ZIP-архив (так на ЕГФНТД лежат Еврокоды): скачать, достать PDF/Word и показать. */
+  | { action: 'zip' }
   | { action: 'not-found'; status: number }
   | { action: 'server-error'; status: number };
 
@@ -50,6 +52,11 @@ export function planOpen(check: LinkCheck, url: string): OpenPlan {
 
   const type = check.contentType.split(';')[0].trim().toLowerCase();
   const isAttachment = /attachment/i.test(check.disposition);
+
+  // ZIP iPhone сам не открывает — приложение достанет документ из архива.
+  if (/zip/.test(type) || extensionFromUrl(url) === 'zip' || extensionFromDisposition(check.disposition) === 'zip') {
+    return { action: 'zip' };
+  }
 
   // Обычные веб-страницы и PDF без «скачать» встроенный браузер показывает сам.
   if (type === 'text/html' || type === 'application/xhtml+xml') return { action: 'browser' };

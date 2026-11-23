@@ -12,6 +12,16 @@ describe('как открыть ссылку-источник', () => {
     ).toEqual({ action: 'file', extension: 'doc', mimeType: 'application/msword' });
   });
 
+  it('ZIP с ЕГФНТД (Еврокоды) → достать документ из архива', () => {
+    expect(planOpen({ status: 200, contentType: 'application/zip', disposition: '' }, 'https://new-shop.ksm.kz/media/egfntd/ntdgo/126-8.zip')).toEqual({
+      action: 'zip',
+    });
+    // тип не указан — по расширению в адресе
+    expect(planOpen({ status: 200, contentType: '', disposition: '' }, 'https://x.kz/a/23.zip')).toEqual({ action: 'zip' });
+    // архив удалён — всё равно «не найдено», а не попытка распаковать
+    expect(planOpen({ status: 404, contentType: 'text/html', disposition: '' }, 'https://x.kz/a/23.zip').action).toBe('not-found');
+  });
+
   it('PDF «как вложение» с ecoportal.kz → скачать и открыть в просмотрщике', () => {
     expect(
       planOpen(
