@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   rowTitle: { fontSize: 16 },
   flex: { flex: 1 },

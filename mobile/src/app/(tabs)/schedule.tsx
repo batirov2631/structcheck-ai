@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassFab } from '@/components/glass-fab';
 import { EmptyState } from '@/components/illustrations';
 import { FadeInItem, PressableScale } from '@/components/motion';
+import { SectionHeader } from '@/components/section-header';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,7 +37,21 @@ export default function ScheduleScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <TabScreenScroll withFab contentContainerStyle={styles.content}>
+      <TabScreenScroll
+        withFab
+        contentContainerStyle={styles.content}
+        header={
+          <SectionHeader section="today">
+            <View>
+              <ThemedText type="title" style={styles.headerWhite}>
+                Пары
+              </ThemedText>
+              <ThemedText type="smallBold" style={[styles.headerWhite, styles.headerDim]}>
+                Расписание по неделям: чётная и нечётная
+              </ThemedText>
+            </View>
+          </SectionHeader>
+        }>
         {/* Плашка недели */}
         <ThemedView type="backgroundElement" style={styles.weekCard}>
           <View style={styles.weekRow}>
@@ -189,6 +204,8 @@ function ArrowButton({
 }
 
 const styles = StyleSheet.create({
+  headerWhite: { color: '#FFFFFF' },
+  headerDim: { opacity: 0.85 },
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three },
   weekCard: { padding: Spacing.three, borderRadius: 16, gap: Spacing.two },
@@ -216,7 +233,7 @@ const styles = StyleSheet.create({
   todayBadge: { paddingHorizontal: Spacing.two, borderRadius: 999 },
   todayBadgeText: { color: '#ffffff' },
   flex: { flex: 1 },
-  lesson: { padding: Spacing.three, borderRadius: 12, gap: 2 },
+  lesson: { padding: Spacing.three, borderRadius: 14, gap: 2 },
   lessonSubject: { fontSize: 16 },
   pressed: { opacity: 0.6 },
 });

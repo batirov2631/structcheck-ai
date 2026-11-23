@@ -90,13 +90,14 @@ export default function TabsLayout() {
           // Подпись внизу короче, чтобы все шесть вкладок влезали целиком.
           tabBarLabel: 'Пары',
           href: onlyStudent,
+          headerShown: false,
           tabBarIcon: tabIcon(ScheduleIcon),
           tabBarActiveTintColor: theme.todayText,
         }}
       />
       <Tabs.Screen
         name="home"
-        options={{ title: 'Главная', href: onlySpecialist, tabBarIcon: tabIcon(HomeIcon) }}
+        options={{ title: 'Главная', href: onlySpecialist, headerShown: false, tabBarIcon: tabIcon(HomeIcon) }}
       />
       {/* Цвет активной вкладки — цвет её раздела (дизайн-система «Чертёж»). */}
       <Tabs.Screen
@@ -128,7 +129,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Профиль', tabBarIcon: tabIcon(ProfileIcon) }}
+        options={{ title: 'Профиль', headerShown: false, tabBarIcon: tabIcon(ProfileIcon) }}
       />
     </Tabs>
   );

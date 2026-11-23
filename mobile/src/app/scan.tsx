@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
   field: { gap: Spacing.one },
-  input: { fontSize: 16, paddingHorizontal: Spacing.three, paddingVertical: 12, borderRadius: 12 },
+  input: { fontSize: 16, paddingHorizontal: Spacing.three, paddingVertical: 12, borderRadius: 14 },
   row: { flexDirection: 'row', gap: Spacing.two },
   action: {
     flex: 1,
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     borderRadius: 14,
   },
-  allDoc: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
+  allDoc: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 14 },
   pageRow: {
     height: ROW_HEIGHT,
     flexDirection: 'row',

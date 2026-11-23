@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 999 },
   headerSave: { fontSize: 17, fontWeight: '600' },
-  saveButton: { paddingVertical: Spacing.three, borderRadius: 12, alignItems: 'center' },
+  saveButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   saveButtonText: { color: '#ffffff', fontSize: 16 },
   deleteButton: { paddingVertical: Spacing.three, alignItems: 'center' },
   pressed: { opacity: 0.6 },

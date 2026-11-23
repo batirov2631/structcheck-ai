@@ -52,6 +52,8 @@ export const Colors = {
     chat: '#6D4AFF',
     chatSoft: '#ECE7FF',
     chatText: '#5236D6',
+    /** Профиль и «Главная» специалиста — тёмно-синие («чернила»). */
+    profile: '#13315C',
     /** Плитки «Расчётов»: тёмно-синие. */
     navy: '#0B2545',
     navy2: '#13315C',
@@ -84,13 +86,14 @@ export const Colors = {
     chat: '#4B32C9',
     chatSoft: '#221A4A',
     chatText: '#A08CFF',
+    profile: '#13315C',
     navy: '#13315C',
     navy2: '#1D3F6E',
   },
 } as const;
 
 /** Разделы приложения и их цвета (шапки, активная вкладка). */
-export type Section = 'today' | 'calc' | 'norms' | 'chat';
+export type Section = 'today' | 'calc' | 'norms' | 'chat' | 'profile';
 
 /** Фон экранов: ровный, без градиента (стиль «Чертёж»). */
 export const Gradients = {

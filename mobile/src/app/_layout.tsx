@@ -160,12 +160,12 @@ function RootNavigator() {
         <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', animation: formAnimation }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
-        <Stack.Screen name="calc-group/[topic]" options={{ title: 'Расчёты', ...withBackButton }} />
-        <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', ...withBackButton }} />
+        <Stack.Screen name="calc-group/[topic]" options={{ title: 'Расчёты', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
+        <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
-        <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', ...withBackButton }} />
-        <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', ...withBackButton }} />
+        <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
+        <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
       </Stack.Protected>
       {/* Имя и аватар: при первом входе, у пользователя из старой версии и из профиля. */}
       <Stack.Screen name="name" options={{ headerShown: false }} />

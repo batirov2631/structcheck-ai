@@ -80,5 +80,5 @@ export default function SchoolScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.two },
-  notice: { padding: Spacing.three, borderRadius: 12, gap: Spacing.one, marginBottom: Spacing.two },
+  notice: { padding: Spacing.three, borderRadius: 14, gap: Spacing.one, marginBottom: Spacing.two },
 });

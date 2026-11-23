@@ -61,7 +61,7 @@ export function StepsBlock({ steps }: { steps: CalcStep[] }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
   headerText: { flex: 1, fontSize: 16 },
   step: {

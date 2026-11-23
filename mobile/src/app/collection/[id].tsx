@@ -97,7 +97,7 @@ export default function CollectionScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three },
-  card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 14 },
   flex: { flex: 1, gap: 4 },
   flexShrink: { flexShrink: 1 },
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

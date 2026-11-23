@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   block: { gap: 10 },
   cards: { gap: 10, paddingRight: Spacing.three },
   card: { width: 150, minHeight: 140, padding: 14, borderRadius: Radius.xl, gap: Spacing.two, borderWidth: 1 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, lineHeight: 20 },
   count: { marginTop: 'auto', fontSize: 12, lineHeight: 16 },
   guide: { padding: Spacing.three, borderRadius: Radius.md, gap: Spacing.four, borderWidth: 1 },

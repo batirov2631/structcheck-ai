@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   head: { gap: Spacing.two },
   number: { fontSize: 20, lineHeight: 28 },
   title: { fontSize: 17, lineHeight: 24 },
-  card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
+  card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
   row: { gap: 2 },
   rowValue: { fontWeight: 600 },
   sourceTitle: { fontSize: 16, marginTop: Spacing.two },

@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   texts: { flex: 1 },
   label: { fontSize: 16 },

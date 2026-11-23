@@ -16,7 +16,7 @@ interface PlaceholderScreenProps {
   icon: ComponentProps<typeof Ionicons>['name'];
   title: string;
   text: string;
-  /** Дополнительный блок над заглушкой, например строка профиля. */
+  /** Цветная шапка раздела над заглушкой (components/section-header.tsx). */
   header?: ReactNode;
 }
 
@@ -24,9 +24,8 @@ export function PlaceholderScreen({ icon, title, text, header }: PlaceholderScre
   const theme = useTheme();
   return (
     <ThemedView style={styles.container}>
-      <TabScreenScroll contentContainerStyle={styles.content}>
-        {header}
-        <ThemedView type="backgroundElement" style={styles.card}>
+      <TabScreenScroll contentContainerStyle={styles.content} header={header}>
+        <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
           <Ionicons name={icon} size={40} color={theme.textSecondary} />
           <ThemedText type="smallBold" style={styles.title}>
             {title}
@@ -42,10 +41,11 @@ export function PlaceholderScreen({ icon, title, text, header }: PlaceholderScre
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.three },
+  content: { paddingHorizontal: Spacing.four, gap: Spacing.three },
   card: {
     padding: Spacing.four,
-    borderRadius: 16,
+    borderRadius: 22,
+    borderWidth: 1,
     alignItems: 'center',
     gap: Spacing.two,
   },

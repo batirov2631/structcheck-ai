@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  setup: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
+  setup: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
   setupButton: {
     alignSelf: 'flex-start',
     paddingVertical: Spacing.two,

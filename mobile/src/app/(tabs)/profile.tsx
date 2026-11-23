@@ -16,6 +16,7 @@ import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { AvatarView } from '@/components/avatar-view';
+import { SectionHeader } from '@/components/section-header';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -58,29 +59,33 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <TabScreenScroll contentContainerStyle={styles.content}>
-        {/* Шапка: аватар, крупно имя, под ним «ИДМП · 2 курс» и школа с ролью. */}
-        <ThemedView
-          type="backgroundElement"
-          style={styles.header}
-          accessible
-          accessibilityLabel={[identity?.name, profileSummary(profile)].filter(Boolean).join(', ')}>
-          <AvatarView avatar={identity?.avatar ?? null} name={identity?.name ?? ''} size={64} />
-          <View style={styles.headerText}>
-            {identity && (
-              <ThemedText type="smallBold" style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit>
-                {identity.name}
-              </ThemedText>
-            )}
-            <ThemedText type="smallBold" themeColor="textSecondary" numberOfLines={1}>
-              {group?.name ?? profile.groupId}
-              {profile.role === 'student' ? ` · ${courseLabel(profile.course)}` : ''}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {[group?.school?.name, ROLE_LABELS[profile.role]].filter(Boolean).join(' · ')}
-            </ThemedText>
-          </View>
-        </ThemedView>
+      <TabScreenScroll
+        contentContainerStyle={styles.content}
+        header={
+          // Тёмно-синяя шапка: аватар, крупно имя, под ним «ИДМП · 2 курс» и школа с ролью.
+          <SectionHeader section="profile">
+            <View
+              style={styles.header}
+              accessible
+              accessibilityLabel={[identity?.name, profileSummary(profile)].filter(Boolean).join(', ')}>
+              <View style={styles.avatarRing}>
+                <AvatarView avatar={identity?.avatar ?? null} name={identity?.name ?? ''} size={64} />
+              </View>
+              <View style={styles.headerText}>
+                <ThemedText type="title" style={styles.headerWhite} numberOfLines={1} adjustsFontSizeToFit>
+                  {identity?.name ?? 'Профиль'}
+                </ThemedText>
+                <ThemedText type="smallBold" style={styles.headerWhite} numberOfLines={1}>
+                  {group?.name ?? profile.groupId}
+                  {profile.role === 'student' ? ` · ${courseLabel(profile.course)}` : ''}
+                </ThemedText>
+                <ThemedText type="small" style={[styles.headerWhite, styles.headerDim]}>
+                  {[group?.school?.name, ROLE_LABELS[profile.role]].filter(Boolean).join(' · ')}
+                </ThemedText>
+              </View>
+            </View>
+          </SectionHeader>
+        }>
 
         <ActionRow label="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
         <ActionRow label="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
@@ -355,16 +360,13 @@ function ActionRow({ label, hint, onPress }: { label: string; hint?: string; onP
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.three },
-  card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
+  content: { paddingHorizontal: Spacing.four, gap: Spacing.three },
+  card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: 16,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  avatarRing: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 34 },
+  headerWhite: { color: '#FFFFFF' },
+  headerDim: { opacity: 0.85 },
   headerText: { flex: 1, gap: 2 },
   headerTitle: { fontSize: 22, lineHeight: 28 },
   separated: {

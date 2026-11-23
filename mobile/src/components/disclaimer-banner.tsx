@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
   },
   text: { flex: 1 },

@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17 },
   done: { fontSize: 17 },
   content: { padding: Spacing.three, gap: Spacing.two },
-  input: { fontSize: 16, lineHeight: 22, padding: Spacing.three, borderRadius: 12, minHeight: 200, textAlignVertical: 'top' },
+  input: { fontSize: 16, lineHeight: 22, padding: Spacing.three, borderRadius: 14, minHeight: 200, textAlignVertical: 'top' },
   footer: { padding: Spacing.three, gap: Spacing.three, borderTopWidth: StyleSheet.hairlineWidth },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
