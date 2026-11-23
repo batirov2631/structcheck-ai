@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -14,10 +13,11 @@ import {
 } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
+import { SectionHeader } from '@/components/section-header';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
@@ -41,7 +41,6 @@ interface Message {
  */
 export default function ChatScreen() {
   const theme = useTheme();
-  const headerHeight = useHeaderHeight();
   const { profile } = useProfile();
   const address = useServerAddress();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -98,12 +97,31 @@ export default function ChatScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}>
+        <SectionHeader section="chat">
+          <View style={styles.titleRow}>
+            <View style={[styles.aiMark, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
+              <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.flex}>
+              <ThemedText type="title" style={styles.white}>
+                ИИ-чат
+              </ThemedText>
+              <ThemedText type="smallBold" style={[styles.white, styles.dim]}>
+                Gemini · вопросы о строительных нормах
+              </ThemedText>
+            </View>
+            {messages.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Очистить переписку" hitSlop={10} onPress={() => setMessages([])}>
+                <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+              </Pressable>
+            )}
+          </View>
+        </SectionHeader>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
           contentInsetAdjustmentBehavior="never"
-          scrollIndicatorInsets={{ top: headerHeight }}
-          contentContainerStyle={[styles.list, { paddingTop: headerHeight + Spacing.three }]}
+          contentContainerStyle={[styles.list, { paddingTop: Spacing.three }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
@@ -150,8 +168,8 @@ export default function ChatScreen() {
                     accessibilityHint="Отправить этот вопрос"
                     disabled={isThinking}
                     onPress={() => send(q)}
-                    style={[styles.suggestion, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                    <Ionicons name="sparkles-outline" size={16} color={theme.tint} />
+                    style={[styles.suggestion, { backgroundColor: theme.chatSoft, borderColor: theme.chatSoft }]}>
+                    <Ionicons name="sparkles-outline" size={16} color={theme.chatText} />
                     <ThemedText type="small" style={styles.flex}>
                       {q}
                     </ThemedText>
@@ -161,24 +179,12 @@ export default function ChatScreen() {
             </View>
           )}
 
-          {messages.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setMessages([])}
-              hitSlop={8}
-              style={styles.clear}>
-              <ThemedText type="small" style={{ color: theme.tint }}>
-                Очистить переписку
-              </ThemedText>
-            </Pressable>
-          )}
-
           {messages.map((m) => (
             <FadeInItem key={m.id}><Bubble message={m} /></FadeInItem>
           ))}
 
           {isThinking && (
-            <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement }]}>
+            <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               <View style={styles.thinking}>
                 <ActivityIndicator size="small" color={theme.textSecondary} />
                 <ThemedText type="small" themeColor="textSecondary">
@@ -219,7 +225,7 @@ export default function ChatScreen() {
             <Ionicons
               name="arrow-up-circle"
               size={38}
-              color={canSend ? theme.primary : theme.backgroundSelected}
+              color={canSend ? theme.chat : theme.backgroundSelected}
             />
           </Pressable>
         </GlassSurface>
@@ -232,7 +238,7 @@ function Bubble({ message }: { message: Message }) {
   const theme = useTheme();
   if (message.role === 'user') {
     return (
-      <View style={[styles.bubble, styles.right, { backgroundColor: theme.primary }]}>
+      <View style={[styles.bubble, styles.right, { backgroundColor: theme.chat, borderColor: theme.chat }]}>
         <ThemedText style={styles.white} selectable>
           {message.text}
         </ThemedText>
@@ -250,7 +256,13 @@ function Bubble({ message }: { message: Message }) {
     );
   }
   return (
-    <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement }]}>
+    <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <View style={styles.aiLabel}>
+        <Ionicons name="sparkles" size={12} color={theme.chatText} />
+        <ThemedText type="smallBold" style={[styles.aiLabelText, { color: theme.chatText }]}>
+          ИИ
+        </ThemedText>
+      </View>
       <ThemedText selectable>{message.text}</ThemedText>
     </View>
   );
@@ -259,6 +271,12 @@ function Bubble({ message }: { message: Message }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
+  white: { color: '#FFFFFF' },
+  dim: { opacity: 0.85 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  aiMark: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  aiLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 },
+  aiLabelText: { fontSize: 12, lineHeight: 16 },
   list: { padding: Spacing.three, gap: Spacing.two },
   banner: {
     flexDirection: 'row',
@@ -277,8 +295,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingVertical: Spacing.three - 2,
     paddingHorizontal: Spacing.three,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.md,
+    borderWidth: 1,
   },
   setup: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
   setupButton: {
@@ -289,12 +307,11 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center', marginTop: Spacing.three },
   clear: { alignSelf: 'center', padding: Spacing.one },
-  bubble: { maxWidth: '85%', paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 16 },
+  bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: Radius.lg, borderWidth: 1 },
   left: { alignSelf: 'flex-start', borderBottomLeftRadius: 4 },
   right: { alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   errorBubble: { borderWidth: 1, gap: 2 },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  white: { color: '#ffffff' },
   hint: { textAlign: 'center', paddingHorizontal: Spacing.three },
   inputBar: {
     flexDirection: 'row',
@@ -310,6 +327,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two + 2,
     paddingHorizontal: Spacing.three,
     borderRadius: 18,
+    fontFamily: FontFamily[500],
   },
   pressed: { opacity: 0.6 },
 });

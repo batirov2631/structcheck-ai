@@ -119,7 +119,12 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="chat"
-        options={{ title: 'ИИ-чат', tabBarIcon: tabIcon(ChatIcon), tabBarActiveTintColor: theme.chatText }}
+        options={{
+          title: 'ИИ-чат',
+          headerShown: false,
+          tabBarIcon: tabIcon(ChatIcon),
+          tabBarActiveTintColor: theme.chatText,
+        }}
       />
       <Tabs.Screen
         name="profile"
