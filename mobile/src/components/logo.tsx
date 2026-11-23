@@ -1,37 +1,25 @@
 /**
- * Логотип StructCheck AI — своя эмблема (без символики вуза):
- * сечение двутавра (стальная балка) в скруглённом квадрате с синим градиентом
- * и оранжевая галочка «проверено».
+ * Логотип StructCheck AI, вариант А «Калька» (выбран 2026-11-23):
+ * сечение двутавра на тёмно-синей «кальке» с тонкой сеткой и оранжевая искра ИИ.
+ * Те же формы — в иконке приложения (assets/images/icon.png) и на экране загрузки.
  */
 
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
+
+/** Контур двутавра и искры в системе 128×128 — общие для логотипа и иконки. */
+export const BEAM_PATH = 'M34 34H82V46H64V82H82V94H34V82H52V46H34Z';
+export const SPARK_PATH = 'M98 22 L102 34 L114 38 L102 42 L98 54 L94 42 L82 38 L94 34 Z';
+const GRID_PATH = 'M0 32H128M0 64H128M0 96H128M32 0V128M64 0V128M96 0V128';
 
 export function Logo({ size = 72 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityLabel="StructCheck AI">
-      <Defs>
-        <LinearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#3B82F6" />
-          <Stop offset="1" stopColor="#1E3A8A" />
-        </LinearGradient>
-      </Defs>
-      <Rect x={2} y={2} width={60} height={60} rx={16} fill="url(#logoBg)" />
-      {/* Лёгкий блик сверху — как у стекла. */}
-      <Path d="M2 18 A16 16 0 0 1 18 2 H46 A16 16 0 0 1 62 18 V22 Q32 30 2 22 Z" fill="#FFFFFF" fillOpacity={0.12} />
-      {/* Сечение двутавра: верхняя полка, стенка, нижняя полка. */}
-      <Rect x={16} y={15} width={28} height={6} rx={2} fill="#FFFFFF" />
-      <Rect x={27} y={20} width={6} height={24} rx={1.5} fill="#FFFFFF" />
-      <Rect x={16} y={43} width={28} height={6} rx={2} fill="#FFFFFF" />
-      {/* Галочка «проверено». */}
-      <Circle cx={47} cy={47} r={11} fill="#F97316" stroke="#1E3A8A" strokeWidth={2.5} />
-      <Path
-        d="M41.8 47.3 L45.4 50.8 L52.3 43.6"
-        stroke="#FFFFFF"
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
+    <Svg width={size} height={size} viewBox="0 0 128 128" accessibilityLabel="StructCheck AI">
+      <Rect width={128} height={128} rx={30} fill="#0B2545" />
+      <G stroke="#1E3A5F" strokeWidth={1}>
+        <Path d={GRID_PATH} />
+      </G>
+      <Path d={BEAM_PATH} fill="#FFFFFF" />
+      <Path d={SPARK_PATH} fill="#F28C28" />
     </Svg>
   );
 }
