@@ -143,6 +143,7 @@ function RootNavigator() {
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
         <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', ...withBackButton }} />
         <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', ...withBackButton }} />
+        <Stack.Screen name="doc-ask/[id]" options={{ title: 'Спросить ИИ', ...withBackButton }} />
       </Stack.Protected>
       {/* Имя и аватар: при первом входе, у пользователя из старой версии и из профиля. */}
       <Stack.Screen name="name" options={{ headerShown: false }} />

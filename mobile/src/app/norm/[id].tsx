@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { DocAiSection } from '@/components/doc-ai-section';
 import { GlossaryText } from '@/components/glossary-text';
 import { LevelBadge } from '@/components/norms-study';
 import { SourceButton } from '@/components/source-button';
@@ -112,6 +113,9 @@ export default function NormDocumentScreen() {
             <ThemedText type="small">{doc.note}</ThemedText>
           </ThemedView>
         )}
+
+        {/* «Кратко о документе» и «Спросить ИИ» — только для проиндексированных документов. */}
+        <DocAiSection docId={doc.id} />
 
         <ThemedText type="smallBold" style={styles.sourceTitle}>
           {doc.file ? 'Официальный файл (ЕГФНТД)' : 'Источник'}
