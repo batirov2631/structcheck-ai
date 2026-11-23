@@ -4,6 +4,7 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
@@ -11,14 +12,30 @@ import { FadeInItem } from '@/components/motion';
 import { NumberGuide } from '@/components/norms-study';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeForSearch } from '@/norms/catalog';
 import { GLOSSARY } from '@/norms/study';
 
 export default function GlossaryScreen() {
   const theme = useTheme();
+  // Кнопка «Номер» в шапке «Норм» открывает только разбор номера документа.
+  const onlyNumber = useLocalSearchParams<{ show?: string }>().show === 'number';
   const [query, setQuery] = useState('');
+
+  if (onlyNumber) {
+    return (
+      <ThemedView style={styles.container}>
+        <Stack.Screen options={{ title: 'Как читать номер' }} />
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Из номера документа видно, что это за документ, к какой теме он относится и какого он года.
+          </ThemedText>
+          <NumberGuide />
+        </ScrollView>
+      </ThemedView>
+    );
+  }
   const q = normalizeForSearch(query);
   const terms = GLOSSARY.terms.filter((t) => !q || normalizeForSearch(`${t.term} ${t.definition}`).includes(q));
 
@@ -44,7 +61,7 @@ export default function GlossaryScreen() {
 
         {terms.map((t, i) => (
           <FadeInItem key={t.id} index={i}>
-            <ThemedView type="backgroundElement" style={styles.card}>
+            <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
               <ThemedText type="smallBold" style={styles.term}>
                 {t.term}
               </ThemedText>
@@ -74,9 +91,9 @@ export default function GlossaryScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.six },
-  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 10 },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: Spacing.three },
-  card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.one },
+  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 14, borderRadius: Radius.md },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 12, fontFamily: FontFamily[500] },
+  card: { padding: 14, borderRadius: Radius.md, gap: Spacing.one, borderWidth: 1 },
   term: { fontSize: 16 },
   heading: { fontSize: 20, lineHeight: 28, marginTop: Spacing.three },
 });

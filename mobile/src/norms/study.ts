@@ -1,6 +1,6 @@
 /**
  * «Нормы для студентов»: подборки под задачу, уровень документа, словарь с подсветкой терминов,
- * разбор номера и «Недавно открытые». Данные — data/norms/collections.json и glossary.json (правит автор).
+ * разбор номера. Данные — data/norms/collections.json и glossary.json (правит автор).
  * Чистые функции без React — их проверяют тесты.
  */
 
@@ -152,30 +152,4 @@ export function highlightTerms(text: string, terms: readonly GlossaryTerm[] = GL
 
 export function findTerm(id: string, terms: readonly GlossaryTerm[] = GLOSSARY.terms): GlossaryTerm | undefined {
   return terms.find((t) => t.id === id);
-}
-
-// ---- недавно открытые ----
-
-export const RECENT_MAX = 10;
-
-/** Открыли документ — он первый в списке, без повторов, не больше 10. */
-export function pushRecent(list: readonly string[], id: string): string[] {
-  return [id, ...list.filter((x) => x !== id)].slice(0, RECENT_MAX);
-}
-
-export function serializeRecent(list: readonly string[]): string {
-  return JSON.stringify({ version: 1, ids: list });
-}
-
-/** Испорченные данные → пусто; документов, которых больше нет в каталоге, — убираем. */
-export function parseRecent(raw: string | null, knownIds: ReadonlySet<string>): string[] {
-  if (raw === null) return [];
-  try {
-    const data = JSON.parse(raw) as { version?: unknown; ids?: unknown };
-    if (data?.version !== 1 || !Array.isArray(data.ids)) return [];
-    const ids = data.ids.filter((x): x is string => typeof x === 'string' && knownIds.has(x));
-    return [...new Set(ids)].slice(0, RECENT_MAX);
-  } catch {
-    return [];
-  }
 }

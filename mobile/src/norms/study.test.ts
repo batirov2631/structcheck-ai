@@ -8,11 +8,7 @@ import {
   GLOSSARY,
   highlightTerms,
   levelOf,
-  parseRecent,
-  pushRecent,
-  RECENT_MAX,
   resolveCollection,
-  serializeRecent,
 } from './study';
 
 describe('подборки', () => {
@@ -95,24 +91,5 @@ describe('словарь и подсветка', () => {
     for (const g of GLOSSARY.numberGuide) {
       for (const p of g.parts) expect(g.example.includes(p.part), `${g.example}: ${p.part}`).toBe(true);
     }
-  });
-});
-
-describe('недавно открытые', () => {
-  it('открытый — первый, без повторов, не больше 10', () => {
-    let list: string[] = [];
-    for (let i = 0; i < 12; i++) list = pushRecent(list, `d${i}`);
-    expect(list).toHaveLength(RECENT_MAX);
-    expect(list[0]).toBe('d11');
-    expect(pushRecent(list, 'd5')[0]).toBe('d5');
-    expect(pushRecent(list, 'd5')).toHaveLength(RECENT_MAX);
-  });
-
-  it('сохранение; мусор и удалённые из каталога документы отбрасываются', () => {
-    const known = new Set(['a', 'b']);
-    expect(parseRecent(serializeRecent(['b', 'a']), known)).toEqual(['b', 'a']);
-    expect(parseRecent(serializeRecent(['x', 'a']), known)).toEqual(['a']);
-    expect(parseRecent('мусор', known)).toEqual([]);
-    expect(parseRecent(null, known)).toEqual([]);
   });
 });

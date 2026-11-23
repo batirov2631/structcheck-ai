@@ -110,7 +110,12 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="norms"
-        options={{ title: 'Нормы', tabBarIcon: tabIcon(NormsIcon), tabBarActiveTintColor: theme.normsText }}
+        options={{
+          title: 'Нормы',
+          headerShown: false,
+          tabBarIcon: tabIcon(NormsIcon),
+          tabBarActiveTintColor: theme.normsText,
+        }}
       />
       <Tabs.Screen
         name="chat"

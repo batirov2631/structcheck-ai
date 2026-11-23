@@ -18,7 +18,6 @@ import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
 import { Colors, FontFamily } from '@/constants/theme';
 import { FavoritesProvider } from '@/norms/favorites-context';
-import { RecentNormsProvider } from '@/norms/recent-context';
 import { IdentityProvider, useIdentity } from '@/profile/identity-context';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
 import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
@@ -40,11 +39,9 @@ export default function RootLayout() {
             <LessonsProvider>
               <TasksProvider>
                 <FavoritesProvider>
-                  <RecentNormsProvider>
-                    <PinProvider>
-                      <ThemedNavigator />
-                    </PinProvider>
-                  </RecentNormsProvider>
+                  <PinProvider>
+                    <ThemedNavigator />
+                  </PinProvider>
                 </FavoritesProvider>
               </TasksProvider>
             </LessonsProvider>

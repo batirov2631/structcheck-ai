@@ -11,7 +11,8 @@ import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { SectionHeader } from '@/components/section-header';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   CATALOG,
@@ -106,33 +107,47 @@ export default function NormsScreen() {
       <TabScreenScroll
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.content}>
-        {/* Подборки, «Как читать номер», словарь, недавно открытые. «Оформление чертежей» — в подборке. */}
+        contentContainerStyle={styles.content}
+        header={
+          // Синяя шапка: заголовок, маленькие кнопки «Как читать номер» и «Словарь», поиск.
+          <SectionHeader section="norms">
+            <View style={styles.titleRow}>
+              <ThemedText type="title" style={styles.white}>
+                Нормы
+              </ThemedText>
+              <View style={styles.headerButtons}>
+                <HeaderPill icon="help-circle-outline" label="Номер" a11y="Как читать номер документа" onPress={() => router.push({ pathname: '/glossary', params: { show: 'number' } })} />
+                <HeaderPill icon="book-outline" label="Словарь" a11y="Словарь терминов" onPress={() => router.push('/glossary')} />
+              </View>
+            </View>
+            <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
+              <Ionicons name="search" size={18} color={theme.textSecondary} />
+              <TextInput
+                style={[styles.searchInput, { color: theme.text }]}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Поиск по номеру или названию"
+                placeholderTextColor={theme.textSecondary}
+                returnKeyType="search"
+                autoCorrect={false}
+                accessibilityLabel="Поиск по нормам"
+              />
+              {isSearching && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Очистить поиск"
+                  hitSlop={10}
+                  onPress={() => setQuery('')}>
+                  <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
+                </Pressable>
+              )}
+            </View>
+          </SectionHeader>
+        }>
+        {/* Подборки под задачу. «Оформление чертежей» — тоже подборка. */}
         {!isSearching && <NormsStudyHeader />}
 
         <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
-
-        <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
-          <Ionicons name="search" size={18} color={theme.textSecondary} />
-          <TextInput
-            style={[styles.searchInput, { color: theme.text }]}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Поиск по номеру или названию"
-            placeholderTextColor={theme.textSecondary}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-          {isSearching && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Очистить поиск"
-              hitSlop={10}
-              onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
-            </Pressable>
-          )}
-        </View>
 
         <ChoiceChips options={filterOptions} value={filter} onChange={(v) => { haptic.tick(); setFilter(v); }} />
 
@@ -221,6 +236,28 @@ export default function NormsScreen() {
   );
 }
 
+/** Маленькая кнопка в синей шапке. */
+function HeaderPill({
+  icon,
+  label,
+  a11y,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  a11y: string;
+  onPress: () => void;
+}) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.pill}>
+      <Ionicons name={icon} size={16} color="#FFFFFF" />
+      <ThemedText type="smallBold" style={styles.pillText}>
+        {label}
+      </ThemedText>
+    </PressableScale>
+  );
+}
+
 function EmptyAction({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -242,7 +279,7 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
       accessibilityRole="button"
       accessibilityLabel={`${doc.number}${favorite ? ', в избранном' : ''}`}
       onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}>
-      <ThemedView type="backgroundElement" style={styles.doc}>
+      <ThemedView type="backgroundElement" style={[styles.doc, { borderColor: theme.border }]}>
         <View style={styles.flex}>
           <View style={styles.numberRow}>
             {favorite && <Ionicons name="star" size={14} color={theme.accent} />}
@@ -272,7 +309,21 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.three, gap: Spacing.three },
+  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
+  white: { color: '#FFFFFF' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  headerButtons: { flexDirection: 'row', gap: Spacing.two },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.7)',
+  },
+  pillText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18 },
   flex: { flex: 1, gap: 4 },
   flexShrink: { flexShrink: 1 },
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -282,10 +333,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: Radius.md,
   },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: Spacing.three },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 12, fontFamily: FontFamily[500] },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -303,17 +354,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingVertical: Spacing.three,
+    paddingVertical: 14,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.md,
   },
   groupTitle: { flex: 1 },
   doc: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    borderWidth: 1,
     marginLeft: Spacing.three,
   },
   footer: { marginTop: Spacing.two },

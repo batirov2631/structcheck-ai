@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { GlossaryText } from '@/components/glossary-text';
@@ -23,7 +22,6 @@ import {
   type NormDocument,
 } from '@/norms/catalog';
 import { useFavorites } from '@/norms/favorites-context';
-import { useRecentNorms } from '@/norms/recent-context';
 import { formatDate, isIsoDate } from '@/schedule/dates';
 
 /** Карточка документа. */
@@ -32,14 +30,6 @@ export default function NormDocumentScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const doc = id ? findDocument(CATALOG, id) : undefined;
   const { isFavorite, toggle } = useFavorites();
-  const { markOpened } = useRecentNorms();
-
-  // Открыли карточку — документ попадает в «Недавно открытые».
-  const docId = doc?.id;
-  useEffect(() => {
-    if (docId) markOpened(docId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- только при смене документа
-  }, [docId]);
 
   if (!doc) {
     return (
