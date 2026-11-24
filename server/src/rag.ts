@@ -16,9 +16,9 @@ export const TOP_K = 5;
 
 /**
  * Порог близости вопроса и фрагмента (косинус векторов gemini-embedding-2). Ниже — фрагмент «не про то».
- * Подобран на живом тесте (npm run test:rag-live в server/).
+ * Подобран на живом тесте 2026-11-24: нужные фрагменты — 0,75–0,79, вопрос «не про нормы» — до 0,64.
  */
-export const MIN_SCORE = 0.5;
+export const MIN_SCORE = 0.66;
 
 /** «6.2.3» → «п. 6.2.3»; «НП 2.1» → «НП, п. 2.1»; «вводная часть» — как есть. */
 export function clauseLabel(clause: string): string {

@@ -230,6 +230,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
 
   before(async () => {
     const handler = createHandler({
+      overloadPauseMs: 0,
       ...testSearch,
       config,
       limiter: createRateLimiter(config.perMinute, config.perDay),
@@ -281,6 +282,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   it('ошибка Gemini → понятное сообщение', async () => {
     // Свежий сервер-обработчик не нужен: кэш и лимит проверены выше, проверяем перевод ошибки отдельно.
     const handler = createHandler({
+      overloadPauseMs: 0,
       ...testSearch,
       config,
       limiter: createRateLimiter(10, 10),
@@ -301,6 +303,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
 
   it('ключ не задан → 503 NO_KEY, health показывает hasKey: false', async () => {
     const handler = createHandler({
+      overloadPauseMs: 0,
       ...testSearch,
       config: { ...config, apiKey: '' },
       limiter: createRateLimiter(10, 10),
@@ -327,6 +330,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   async function withFallback(primary: GeminiResult, fallback: GeminiResult) {
     const calls: string[] = [];
     const handler = createHandler({
+      overloadPauseMs: 0,
       ...testSearch,
       config: { ...config, model: 'main', fallbackModel: 'lite' },
       limiter: createRateLimiter(10, 10),
@@ -352,7 +356,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
     const r = await withFallback({ ok: false, code: 'OVERLOADED' }, { ok: true, text: 'Привет' });
     assert.equal(r.status, 200);
     assert.equal(r.body.model, 'lite');
-    assert.deepEqual(r.calls, ['main:20000', 'lite:30000']);
+    assert.deepEqual(r.calls, ['main:35000', 'lite:40000']);
   });
 
   it('основная молчит (таймаут) → отвечает запасная', async () => {
@@ -363,7 +367,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   it('основная ответила — запасную не трогаем', async () => {
     const r = await withFallback({ ok: true, text: 'Привет' }, { ok: true, text: 'не должно' });
     assert.equal(r.body.model, 'main');
-    assert.deepEqual(r.calls, ['main:20000']);
+    assert.deepEqual(r.calls, ['main:35000']);
   });
 
   it('неверный ключ — запасная не поможет, сразу ошибка', async () => {

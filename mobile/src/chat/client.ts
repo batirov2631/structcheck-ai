@@ -95,8 +95,8 @@ export async function sendChat(
   serverUrl: string,
   payload: ChatPayload,
   fetchFn: typeof fetch = fetch,
-  // Сервер может попробовать две модели (20 с + 30 с), поэтому ждём с запасом.
-  timeoutMs = 65_000,
+  // Сервер может попробовать две модели (35 с + 40 с) — ждём с запасом.
+  timeoutMs = 85_000,
 ): Promise<ChatOutcome> {
   const r = await request(
     fetchFn,

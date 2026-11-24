@@ -45,6 +45,7 @@ describe('HTTP /api/ocr (Gemini подменён)', () => {
     const logs: string[] = [];
     const s = createServer(
       createHandler({
+      overloadPauseMs: 0,
         config,
         limiter: createRateLimiter(10, 100),
         photoLimiter: createRateLimiter(2, 40),

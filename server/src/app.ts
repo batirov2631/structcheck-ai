@@ -56,6 +56,8 @@ export interface AppDeps {
   embedQuery?: (question: string) => Promise<EmbedResult>;
   /** Порог близости фрагмента (для тестов). */
   minScore?: number;
+  /** Пауза перед повтором при «перегружен» (для тестов — 0). */
+  overloadPauseMs?: number;
 }
 
 export const NO_SEARCH_MESSAGE =
@@ -87,10 +89,14 @@ export const PHOTO_PER_DAY = 40;
 
 /** При каких ошибках основной модели пробуем запасную (ключ и фильтр от смены модели не исправятся). */
 const RETRY_WITH_FALLBACK: GeminiErrorCode[] = ['OVERLOADED', 'TIMEOUT', 'GOOGLE_ERROR', 'BAD_MODEL', 'EMPTY'];
-/** Если есть запасная модель, основную ждём недолго, чтобы общий ответ уложился в минуту. */
-const PRIMARY_TIMEOUT_WITH_FALLBACK_MS = 20_000;
-const FALLBACK_TIMEOUT_MS = 30_000;
-const SINGLE_TIMEOUT_MS = 45_000;
+/** Ответ по найденным фрагментам норм (5 × до 2500 знаков) Gemini пишет дольше: основную ждём 35 с, запасную — 40 с. */
+const PRIMARY_TIMEOUT_WITH_FALLBACK_MS = 35_000;
+const FALLBACK_TIMEOUT_MS = 40_000;
+const SINGLE_TIMEOUT_MS = 70_000;
+/** «Перегружен» (503) у обеих моделей: до 2 повторов с паузой 4 и 8 с, пока не прошло 20 с. */
+const OVERLOAD_RETRIES = 2;
+const OVERLOAD_PAUSE_MS = 4_000;
+const OVERLOAD_RETRY_WINDOW_MS = 20_000;
 
 const GEMINI_ERRORS: Record<GeminiErrorCode, { status: number; message: string }> = {
   BAD_KEY: { status: 502, message: 'Ключ Gemini не подходит. Проверьте GEMINI_API_KEY в server/.env и перезапустите сервер.' },
@@ -183,18 +189,32 @@ export function createHandler(deps: AppDeps) {
     return null;
   }
 
-  /** Основная модель; если она перегружена или молчит — сразу запасная. */
+  /**
+   * Основная модель; если она перегружена или молчит — сразу запасная. Если обе ответили «перегружены»
+   * (503 приходит за 1–3 с) — ещё попытки с паузой: на бесплатном тарифе пики обычно короткие.
+   */
   async function callWithFallback(request: Omit<GeminiRequest, 'model' | 'timeoutMs'>) {
     const { fallbackModel } = deps.config;
+    const started = Date.now();
     let usedModel = deps.config.model;
-    let result = await deps.callGemini({
-      ...request,
-      model: usedModel,
-      timeoutMs: fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS,
-    });
-    if (!result.ok && fallbackModel && RETRY_WITH_FALLBACK.includes(result.code)) {
-      usedModel = fallbackModel;
-      result = await deps.callGemini({ ...request, model: usedModel, timeoutMs: FALLBACK_TIMEOUT_MS });
+    let result: GeminiResult = { ok: false, code: 'OVERLOADED' };
+    for (let attempt = 0; attempt <= OVERLOAD_RETRIES; attempt++) {
+      if (attempt > 0) {
+        // Повторяем, только пока укладываемся в ожидание приложения.
+        if (Date.now() - started > OVERLOAD_RETRY_WINDOW_MS) break;
+        await new Promise((r) => setTimeout(r, (deps.overloadPauseMs ?? OVERLOAD_PAUSE_MS) * attempt));
+      }
+      usedModel = deps.config.model;
+      result = await deps.callGemini({
+        ...request,
+        model: usedModel,
+        timeoutMs: fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS,
+      });
+      if (!result.ok && fallbackModel && RETRY_WITH_FALLBACK.includes(result.code)) {
+        usedModel = fallbackModel;
+        result = await deps.callGemini({ ...request, model: usedModel, timeoutMs: FALLBACK_TIMEOUT_MS });
+      }
+      if (result.ok || result.code !== 'OVERLOADED') break;
     }
     return { result, usedModel };
   }

@@ -219,11 +219,20 @@ async function embedBatch(texts, env) {
     })),
   };
   for (let attempt = 1; attempt <= 12; attempt++) {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify(body),
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(120_000),
+      });
+    } catch {
+      // Оборвалась связь (Wi-Fi, раздача с телефона) — подождать и повторить.
+      console.log(`  нет связи с Google, повтор через 30 с… (попытка ${attempt})`);
+      await sleep(30_000);
+      continue;
+    }
     if (res.ok) {
       const data = await res.json();
       return data.embeddings.map((e) => normalize(e.values));

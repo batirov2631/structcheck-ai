@@ -11,8 +11,8 @@ export async function recognizeText(
   serverUrl: string,
   photo: { base64: string; mimeType: 'image/jpeg' | 'image/png' },
   fetchFn: typeof fetch = fetch,
-  // Две модели по очереди (20 с + 30 с) плюс загрузка фото.
-  timeoutMs = 75_000,
+  // Две модели по очереди (35 с + 40 с) плюс загрузка фото.
+  timeoutMs = 85_000,
 ): Promise<OcrOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

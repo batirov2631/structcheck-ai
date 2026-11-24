@@ -93,6 +93,7 @@ describe('HTTP /api/chat с поиском по нормам (Gemini подме�
     const embeds = { n: 0 };
     const s = createServer(
       createHandler({
+      overloadPauseMs: 0,
         config,
         limiter: createRateLimiter(20, 100),
         cache: createCache(),
