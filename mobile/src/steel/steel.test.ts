@@ -210,6 +210,25 @@ describe('сводка и PDF', () => {
     expect(html).not.toContain('<IPE 300>');
   });
 
+  it('PDF: «Объяснение ИИ» с пометкой и источниками — только если объяснение запрашивали', () => {
+    const base = { form: FULL, input: p.input, result, fromPhoto: [], date: new Date(2026, 10, 25) };
+    expect(buildSteelReportHtml(base)).not.toContain('Объяснение ИИ');
+    const html = buildSteelReportHtml({
+      ...base,
+      explanation: {
+        answer: 'Балка проходит <b>с запасом</b>: изгиб 65 % [СП РК EN 1993-1-1:2005/2011, п. 6.2.5].',
+        disclaimer: 'Пересказ ИИ, расчёт выполнен по формулам.',
+        sources: [{ label: 'СП РК EN 1993-1-1:2005/2011, п. 6.2.5', docId: 'sp', part: 'main', number: 'СП', title: 'Стальные конструкции', edition: null, page: null, text: '…' }],
+      },
+    });
+    expect(html).toContain('<h2>Объяснение ИИ</h2>');
+    expect(html).toContain('Пересказ ИИ, расчёт выполнен по формулам.');
+    expect(html).toContain('Источники объяснения');
+    expect(html).toContain('<li>СП РК EN 1993-1-1:2005/2011, п. 6.2.5 — Стальные конструкции</li>');
+    expect(html).toContain('&lt;b&gt;с запасом&lt;/b&gt;');
+    expect(html).toContain('Предварительный расчёт, не заменяет проверку инженером.');
+  });
+
   it('имя файла без запрещённых символов', () => {
     expect(steelReportFileName('30Б1', new Date(2026, 10, 25))).toBe('Проверка — Балка 30Б1 25.11.2026.pdf');
     expect(steelReportFileName('', new Date(2026, 10, 25))).toBe('Проверка — Стальная балка 25.11.2026.pdf');

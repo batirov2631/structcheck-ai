@@ -115,7 +115,7 @@ export default function SteelBeamResultScreen() {
             .filter(Boolean)
             .join(' · ')
         : undefined;
-    const html = buildSteelReportHtml({ form, input, result, fromPhoto: c.ok ? c.fromPhoto : [], date: now, author });
+    const html = buildSteelReportHtml({ form, input, result, fromPhoto: c.ok ? c.fromPhoto : [], date: now, author, explanation });
     setPdfBusy(true);
     const shared = await sharePdf(html, steelReportFileName(form.designation, now));
     setPdfBusy(false);

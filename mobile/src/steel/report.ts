@@ -5,6 +5,7 @@
 
 import { escapeHtml, formatReportDate, LOGO_SVG, pad2, REPORT_DISCLAIMER, REPORT_STYLE } from '../report/html';
 import type { SteelBeamInput, SteelBeamResult } from '../core/beam/steelBeam';
+import type { Explanation } from './explain';
 import { BEAM_FIELDS, formWarnings, SECTION_FIELDS, type SteelForm } from './form';
 import { checkRows, statusIcon, verdictText } from './summary';
 
@@ -18,6 +19,8 @@ export interface SteelReportData {
   fromPhoto: string[];
   date: Date;
   author?: string;
+  /** Объяснение ИИ — только если его запрашивали на экране результата. */
+  explanation?: Explanation | null;
 }
 
 export function steelReportFileName(designation: string, date: Date): string {
@@ -29,9 +32,26 @@ const EXTRA_STYLE = `
   .verdict { font-size: 14pt; font-weight: 700; margin: 6px 0 4px; }
   .verdict.ok { color: #15803d; } .verdict.fail { color: #b91c1c; } .verdict.unsupported { color: #b45309; }
   .ref { color: #64748b; font-size: 9.5pt; margin: 2px 0 0 28px; }
+  .ai { border: 1.5px solid #6d4aff; border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; }
+  .ai-note { color: #5236d6; font-style: italic; font-size: 10.5pt; margin-top: 6px; }
+  ul.sources { margin: 4px 0 0 18px; padding: 0; color: #334155; font-size: 10.5pt; }
   .step-text { margin: 4px 0 0 28px; }
   td.icon { width: 28px; font-size: 13pt; }
 `;
+
+/** Блок «Объяснение ИИ» и его источники; без объяснения — пусто. */
+function explanationHtml(e: Explanation | null | undefined): string {
+  if (!e) return '';
+  const sources = e.sources.length
+    ? `<p class="note"><b>Источники объяснения:</b></p><ul class="sources">${e.sources
+        .map((s) => `<li>${escapeHtml(s.label)}${s.title ? ` — ${escapeHtml(s.title)}` : ''}</li>`)
+        .join('')}</ul>`
+    : '';
+  return `<h2>Объяснение ИИ</h2>
+<div class="ai">${escapeHtml(e.answer)}</div>
+<p class="ai-note">${escapeHtml(e.disclaimer)}</p>
+${sources}`;
+}
 
 export function buildSteelReportHtml(r: SteelReportData): string {
   const date = formatReportDate(r.date);
@@ -112,6 +132,8 @@ ${reasons}
   <thead><tr><th></th><th>Проверка</th><th>Значения</th><th style="text-align:right">Использование</th></tr></thead>
   <tbody>${checks}</tbody>
 </table>
+
+${explanationHtml(r.explanation)}
 
 <h2>Ход расчёта</h2>
 <ol class="steps">${steps}</ol>
