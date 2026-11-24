@@ -21,7 +21,8 @@ import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
-import { historyForRequest, secondsUntilNextSend, sendChat } from '@/chat/client';
+import { historyForRequest, secondsUntilNextSend, sendChat, type ChatSource } from '@/chat/client';
+import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { groupLabel } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
 import { suggestionsFor } from '@/chat/suggestions';
@@ -33,6 +34,8 @@ interface Message {
   id: string;
   role: 'user' | 'assistant' | 'error';
   text: string;
+  /** Найденные фрагменты норм, по которым ИИ ответил. */
+  sources?: ChatSource[];
 }
 
 /**
@@ -48,6 +51,7 @@ export default function ChatScreen() {
   const [isThinking, setIsThinking] = useState(false);
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [openSource, setOpenSource] = useState<ChatSource | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabBarHeight = useTabBarHeight();
   const keyboardShown = useKeyboardShown();
@@ -55,8 +59,8 @@ export default function ChatScreen() {
   if (profile === null) return null;
   const hasServer = address.ok;
 
-  function add(role: Message['role'], body: string) {
-    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text: body }]);
+  function add(role: Message['role'], body: string, sources?: ChatSource[]) {
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text: body, sources }]);
   }
 
   /** Отправить вопрос из поля ввода или готовый пример (preset). */
@@ -84,7 +88,7 @@ export default function ChatScreen() {
       history,
     });
     setIsThinking(false);
-    if (result.ok) add('assistant', result.answer);
+    if (result.ok) add('assistant', result.answer, result.sources);
     else add('error', result.message);
   }
 
@@ -129,7 +133,7 @@ export default function ChatScreen() {
           <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="information-circle-outline" size={16} color={theme.tint} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.bannerText} numberOfLines={2}>
-              Ответ предварительный — сверяйте с нормами. Не пишите личные данные.
+              ИИ отвечает только по найденным пунктам норм и называет их. Не пишите личные данные.
             </ThemedText>
           </View>
 
@@ -180,7 +184,7 @@ export default function ChatScreen() {
           )}
 
           {messages.map((m) => (
-            <FadeInItem key={m.id}><Bubble message={m} /></FadeInItem>
+            <FadeInItem key={m.id}><Bubble message={m} onOpenSource={setOpenSource} /></FadeInItem>
           ))}
 
           {isThinking && (
@@ -230,11 +234,12 @@ export default function ChatScreen() {
           </Pressable>
         </GlassSurface>
       </KeyboardAvoidingView>
+      <SourceSheet source={openSource} onClose={() => setOpenSource(null)} />
     </ThemedView>
   );
 }
 
-function Bubble({ message }: { message: Message }) {
+function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s: ChatSource) => void }) {
   const theme = useTheme();
   if (message.role === 'user') {
     return (
@@ -264,6 +269,7 @@ function Bubble({ message }: { message: Message }) {
         </ThemedText>
       </View>
       <ThemedText selectable>{message.text}</ThemedText>
+      <SourceChips sources={message.sources ?? []} onOpen={onOpenSource} />
     </View>
   );
 }

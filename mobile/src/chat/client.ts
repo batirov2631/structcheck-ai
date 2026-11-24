@@ -42,8 +42,36 @@ export interface ChatPayload {
   history: ChatTurn[];
 }
 
+/** Источник ответа: найденный фрагмент нормы (сервер ищет по нормам и отвечает только по ним). */
+export interface ChatSource {
+  /** «СП РК EN 1993-1-1:2005/2011, п. 6.2.3». */
+  label: string;
+  number: string;
+  title: string;
+  edition: string | null;
+  /** Страница PDF, если известна. */
+  page: number | null;
+  text: string;
+}
+
+/** Источники из ответа сервера; кривые записи отбрасываются. */
+export function parseSources(raw: unknown): ChatSource[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((s) => s as Record<string, unknown>)
+    .filter((s) => typeof s?.label === 'string' && typeof s.text === 'string')
+    .map((s) => ({
+      label: s.label as string,
+      number: typeof s.number === 'string' ? s.number : '',
+      title: typeof s.title === 'string' ? s.title : '',
+      edition: typeof s.edition === 'string' ? s.edition : null,
+      page: typeof s.page === 'number' ? s.page : null,
+      text: s.text as string,
+    }));
+}
+
 export type ChatOutcome =
-  | { ok: true; answer: string; cached: boolean }
+  | { ok: true; answer: string; cached: boolean; sources: ChatSource[] }
   | { ok: false; kind: 'unreachable' | 'timeout' | 'server'; code?: string; message: string };
 
 async function request(
@@ -90,9 +118,9 @@ export async function sendChat(
   }
 
   if (r.res.ok) {
-    const d = data as { answer?: unknown; cached?: unknown } | null;
+    const d = data as { answer?: unknown; cached?: unknown; sources?: unknown } | null;
     if (typeof d?.answer === 'string' && d.answer.trim() !== '') {
-      return { ok: true, answer: d.answer, cached: d.cached === true };
+      return { ok: true, answer: d.answer, cached: d.cached === true, sources: parseSources(d.sources) };
     }
     return { ok: false, kind: 'server', message: 'Сервер прислал пустой ответ. Попробуйте ещё раз.' };
   }
