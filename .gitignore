@@ -15,3 +15,6 @@ dist/
 # Системные файлы
 .DS_Store
 Thumbs.db
+
+# Индекс норм для ИИ-чата: полные тексты норм, пересобирается (npm run index:norms)
+server/data/
