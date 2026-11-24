@@ -9,8 +9,20 @@ import { cacheKey, createCache } from './cache.ts';
 import { loadConfig, type Config } from './config.ts';
 import { callGemini, classifyHttpError, parseGeminiResponse, type GeminiRequest, type GeminiResult } from './gemini.ts';
 import { buildContents, buildSystemPrompt, DISCLAIMER, ensureDisclaimer } from './prompt.ts';
+import type { NormsIndex } from './norms-index.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import { MAX_HISTORY, parseChatRequest } from './validate.ts';
+
+/** Индекс из одного фрагмента: старые тесты чата проверяют кэш, лимиты и ошибки — поиск находит его всегда. */
+const TEST_INDEX: NormsIndex = {
+  model: 'test-embed',
+  dims: 3,
+  built: '2026-11-24',
+  documents: [{ docId: 'doc-a', number: 'СН РК 1.01-01-2011', title: 'Тест', fragments: 1 }],
+  fragments: [{ docId: 'doc-a', number: 'СН РК 1.01-01-2011', part: 'main', edition: null, clause: '1.1', page: null, text: '1.1 Тестовый пункт.' }],
+  vectors: new Float32Array([1, 0, 0]),
+};
+const testSearch = { normsIndex: TEST_INDEX, embedQuery: async () => ({ ok: true as const, vector: [1, 0, 0] }) };
 
 describe('настройки .env', () => {
   it('модель берётся из GEMINI_MODEL, остальное — по умолчанию', () => {
@@ -92,10 +104,12 @@ describe('кэш ответов', () => {
 describe('системный промпт', () => {
   const prompt = buildSystemPrompt('student', 'Школа строительства · РПЗС');
 
-  it('по правилам CLAUDE.md: русский язык, нормы РК, без номеров пунктов, «не уверен — скажи», предварительный ответ', () => {
+  it('по правилам CLAUDE.md: русский язык, нормы РК, только по фрагментам со ссылкой на пункт, «не уверен — скажи», предварительный ответ', () => {
     assert.match(prompt, /по-русски/);
     assert.match(prompt, /Республики Казахстан/);
-    assert.match(prompt, /НЕ называй номера документов, номера пунктов/);
+    assert.match(prompt, /ТОЛЬКО по фрагментам норм/);
+    assert.match(prompt, /\[СП РК EN 1993-1-1:2005\/2011, п\. 6\.2\.3\]/);
+    assert.match(prompt, /не переписывай их/);
     assert.match(prompt, /не уверен/);
     assert.match(prompt, /Не выполняй инженерные расчёты/);
     assert.ok(prompt.includes(DISCLAIMER));
@@ -216,6 +230,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
 
   before(async () => {
     const handler = createHandler({
+      ...testSearch,
       config,
       limiter: createRateLimiter(config.perMinute, config.perDay),
       cache: createCache(),
@@ -266,6 +281,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   it('ошибка Gemini → понятное сообщение', async () => {
     // Свежий сервер-обработчик не нужен: кэш и лимит проверены выше, проверяем перевод ошибки отдельно.
     const handler = createHandler({
+      ...testSearch,
       config,
       limiter: createRateLimiter(10, 10),
       cache: createCache(),
@@ -285,6 +301,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
 
   it('ключ не задан → 503 NO_KEY, health показывает hasKey: false', async () => {
     const handler = createHandler({
+      ...testSearch,
       config: { ...config, apiKey: '' },
       limiter: createRateLimiter(10, 10),
       cache: createCache(),
@@ -310,6 +327,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   async function withFallback(primary: GeminiResult, fallback: GeminiResult) {
     const calls: string[] = [];
     const handler = createHandler({
+      ...testSearch,
       config: { ...config, model: 'main', fallbackModel: 'lite' },
       limiter: createRateLimiter(10, 10),
       cache: createCache(),

@@ -1,7 +1,8 @@
 /**
  * Маршруты сервера:
  *   GET  /api/health  — сервер работает? какая модель? задан ли ключ?
- *   POST /api/chat    — вопрос → ответ Gemini.
+ *   POST /api/chat    — вопрос → поиск по нормам (RAG) → ответ Gemini только по найденным фрагментам
+ *                       + список источников (документ, пункт, текст фрагмента).
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
@@ -23,7 +24,20 @@ import {
 } from './extract.ts';
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import type { GeminiErrorCode, GeminiRequest, GeminiResult } from './gemini.ts';
-import { buildContents, buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
+import { documentTitle, searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
+import { buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
+import {
+  buildRagContents,
+  citedFragments,
+  createEmbedCache,
+  isNotFound,
+  MIN_SCORE,
+  NOT_FOUND_ANSWER,
+  sourceLabel,
+  TOP_K,
+  unknownClauses,
+  type EmbedResult,
+} from './rag.ts';
 import { createRateLimiter, type RateLimiter } from './rate-limit.ts';
 import { parseChatRequest } from './validate.ts';
 
@@ -36,6 +50,32 @@ export interface AppDeps {
   cache: AnswerCache;
   callGemini: (req: GeminiRequest) => Promise<GeminiResult>;
   log?: (line: string) => void;
+  /** Индекс норм (scripts/index-norms.mjs). Нет — ИИ-чат не отвечает (правило 3: только по найденному). */
+  normsIndex?: NormsIndex | null;
+  /** Вектор вопроса для поиска по нормам (Gemini embeddings). */
+  embedQuery?: (question: string) => Promise<EmbedResult>;
+  /** Порог близости фрагмента (для тестов). */
+  minScore?: number;
+}
+
+export const NO_SEARCH_MESSAGE =
+  'Поиск по нормам недоступен: на ноутбуке не собран индекс норм (npm run index:norms) или не задан GEMINI_EMBED_MODEL. ' +
+  'Без найденного текста норм ИИ не отвечает, чтобы не выдумывать.';
+
+export const EMBED_LIMIT_MESSAGE =
+  'Поиск по нормам на сегодня исчерпан (бесплатный лимит Google). Снова можно после 13:00 по Алматы.';
+
+/** Источник под ответом: документ, пункт и текст фрагмента. */
+function toSource(index: NormsIndex, f: NormFragment) {
+  return {
+    label: sourceLabel(f),
+    number: f.number,
+    title: documentTitle(index, f.docId),
+    clause: f.clause,
+    edition: f.edition,
+    page: f.page,
+    text: f.text,
+  };
 }
 
 const MAX_CHAT_BODY_BYTES = 32 * 1024;
@@ -105,6 +145,7 @@ function waitText(seconds: number): string {
 export function createHandler(deps: AppDeps) {
   const log = deps.log ?? ((line: string) => console.log(line));
   const photoLimiter = deps.photoLimiter ?? createRateLimiter(PHOTO_PER_MINUTE, PHOTO_PER_DAY);
+  const embedCache = createEmbedCache();
 
   /** Прочитать тело; при ошибке — сразу ответить. null → ответ уже отправлен. */
   async function body(req: IncomingMessage, res: ServerResponse, maxBytes: number): Promise<unknown | null> {
@@ -173,17 +214,53 @@ export function createHandler(deps: AppDeps) {
     const key = history.length === 0 ? cacheKey(role, group, question) : null;
     const cached = key ? deps.cache.get(key) : undefined;
     if (cached) {
-      send(res, 200, { answer: cached, cached: true });
+      send(res, 200, { ...JSON.parse(cached), cached: true });
       return 200;
+    }
+
+    // Правило 3: без поиска по нормам не отвечаем.
+    const index = deps.normsIndex;
+    if (!index || !deps.embedQuery) {
+      sendError(res, 503, 'NO_SEARCH', NO_SEARCH_MESSAGE);
+      return 503;
     }
 
     const blocked = guard(res, [{ limiter: deps.limiter, what: 'вопросов' }]);
     if (blocked) return blocked;
 
+    // 1. Вектор вопроса (одинаковый вопрос — из кэша, лимит Google не тратится).
+    let vector = embedCache.get(question);
+    if (!vector) {
+      const embedded = await deps.embedQuery(question);
+      if (!embedded.ok) {
+        if (embedded.status === 429) {
+          sendError(res, 429, 'EMBED_LIMIT', EMBED_LIMIT_MESSAGE);
+          return 429;
+        }
+        const code: GeminiErrorCode = embedded.status === 0 ? 'NETWORK' : 'GOOGLE_ERROR';
+        const e = GEMINI_ERRORS[code];
+        sendError(res, e.status, code, e.message);
+        return e.status;
+      }
+      vector = embedded.vector;
+      embedCache.set(question, vector);
+    }
+
+    // 2. Ближайшие фрагменты. Ничего близкого — честно «нет», Gemini не спрашиваем.
+    const fragments = searchNorms(index, vector, TOP_K, deps.minScore ?? MIN_SCORE).map((h) => h.fragment);
+    if (fragments.length === 0) {
+      const payload = { answer: ensureDisclaimer(NOT_FOUND_ANSWER), sources: [] };
+      if (key) deps.cache.set(key, JSON.stringify(payload));
+      send(res, 200, { ...payload, cached: false });
+      return 200;
+    }
+
+    // 3. Ответ Gemini только по найденным фрагментам.
     const { result, usedModel } = await callWithFallback({
       apiKey: deps.config.apiKey,
       systemPrompt: buildSystemPrompt(role, group),
-      contents: buildContents(history, question),
+      contents: buildRagContents(history, question, fragments),
+      generationConfig: { temperature: 0.1 },
     });
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
@@ -191,9 +268,18 @@ export function createHandler(deps: AppDeps) {
       return e.status;
     }
 
-    const answer = ensureDisclaimer(result.text);
-    if (key) deps.cache.set(key, answer);
-    send(res, 200, { answer, cached: false, model: usedModel });
+    // Номер пункта не из фрагментов — ответ «придуман», не показываем.
+    if (unknownClauses(result.text, fragments).length > 0) {
+      sendError(res, 422, 'UNVERIFIED', 'ИИ сослался на пункт, которого нет в найденных фрагментах норм, — ответ скрыт. Переформулируйте вопрос.');
+      return 422;
+    }
+
+    const notFound = isNotFound(result.text);
+    const cited = citedFragments(result.text, fragments);
+    const sources = notFound ? [] : (cited.length ? cited : fragments.slice(0, 3)).map((f) => toSource(index, f));
+    const payload = { answer: ensureDisclaimer(result.text), sources };
+    if (key) deps.cache.set(key, JSON.stringify(payload));
+    send(res, 200, { ...payload, cached: false, model: usedModel });
     return 200;
   }
 
