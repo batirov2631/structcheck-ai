@@ -4,16 +4,21 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FadeInItem, PressableScale } from '@/components/motion';
+import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { attachCalc } from '@/chat/attached-calc';
+import type { ChatSource } from '@/chat/client';
+import { useServerAddress } from '@/chat/use-server-address';
 import { checkSteelBeam, type SteelBeamInput, type SteelBeamResult } from '@/core/beam/steelBeam';
+import { groupLabel } from '@/profile/groups';
 import { courseLabel, groupName } from '@/profile/profile';
 import { reportName } from '@/profile/identity';
 import { useIdentity } from '@/profile/identity-context';
@@ -22,6 +27,7 @@ import { REPORT_DISCLAIMER } from '@/report/html';
 import { sharePdf } from '@/report/share';
 import { useSettings } from '@/settings/settings-context';
 import { formWarnings, parseSteelForm, type SteelForm } from '@/steel/form';
+import { buildExplainPayload, calcChipLabel, calcContextText, requestExplain, type Explanation } from '@/steel/explain';
 import { buildSteelReportHtml, steelReportFileName } from '@/steel/report';
 import { checkRows, statusIcon, verdictText, type CheckRow } from '@/steel/summary';
 
@@ -49,6 +55,11 @@ export default function SteelBeamResultScreen() {
   const { settings } = useSettings();
   const { profile } = useProfile();
   const { identity } = useIdentity();
+  const address = useServerAddress();
+  const [explaining, setExplaining] = useState(false);
+  const [explanation, setExplanation] = useState<Explanation | null>(null);
+  const [explainError, setExplainError] = useState<string | null>(null);
+  const [openSource, setOpenSource] = useState<ChatSource | null>(null);
 
   if (!c.ok) {
     return (
@@ -66,6 +77,34 @@ export default function SteelBeamResultScreen() {
   const warnings = formWarnings(input);
   const verdictColor =
     result.verdict === 'ok' ? theme.success : result.verdict === 'fail' ? theme.danger : theme.accentText;
+
+  /** Данные расчёта для ИИ: без имени и ФИО — только роль и группа. */
+  function payload() {
+    return buildExplainPayload(form, input, result, {
+      role: profile?.role ?? 'student',
+      group: profile ? groupLabel(profile.groupId) : 'не указана',
+    });
+  }
+
+  async function explain() {
+    if (!address.ok) {
+      setExplainError(address.message);
+      return;
+    }
+    setExplainError(null);
+    setExplaining(true);
+    const r = await requestExplain(address.url, payload());
+    setExplaining(false);
+    if (r.ok) setExplanation(r.explanation);
+    else setExplainError(r.message);
+  }
+
+  /** В ИИ-чат с прикреплённым расчётом (плашка «📎 Расчёт: …», её можно отвязать). */
+  function askInChat() {
+    const p = payload();
+    attachCalc({ label: calcChipLabel(p), context: calcContextText(p) });
+    router.navigate('/chat');
+  }
 
   async function sharePdfReport() {
     const now = new Date();
@@ -134,6 +173,51 @@ export default function SteelBeamResultScreen() {
           ))}
         </View>
 
+        {!explanation && (
+          <PressableScale
+            accessibilityRole="button"
+            disabled={explaining}
+            onPress={explain}
+            style={[styles.pdf, { borderColor: theme.chat, backgroundColor: theme.chatSoft }]}>
+            {explaining ? <ActivityIndicator color={theme.chatText} /> : <Ionicons name="sparkles" size={20} color={theme.chatText} />}
+            <ThemedText type="smallBold" style={{ color: theme.chatText }}>
+              {explaining ? 'ИИ читает пункты норм…' : 'Объяснить с ИИ'}
+            </ThemedText>
+          </PressableScale>
+        )}
+        {explainError && (
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            {explainError}
+          </ThemedText>
+        )}
+        {explanation && (
+          <FadeInItem>
+            <ThemedView type="backgroundElement" style={[styles.explain, { borderColor: theme.chat }]}>
+              <View style={styles.checkHead}>
+                <Ionicons name="sparkles" size={16} color={theme.chatText} />
+                <ThemedText type="smallBold" style={[styles.flex, { color: theme.chatText }]}>
+                  Объяснение ИИ
+                </ThemedText>
+              </View>
+              <ThemedText selectable>{explanation.answer}</ThemedText>
+              <ThemedText type="small" style={[styles.italic, { color: theme.chatText }]}>
+                {explanation.disclaimer}
+              </ThemedText>
+              <SourceChips sources={explanation.sources} onOpen={setOpenSource} />
+            </ThemedView>
+          </FadeInItem>
+        )}
+
+        <PressableScale
+          accessibilityRole="button"
+          onPress={askInChat}
+          style={[styles.pdf, { borderColor: theme.chat, backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.chatText} />
+          <ThemedText type="smallBold" style={{ color: theme.chatText }}>
+            Задать вопрос по этому расчёту
+          </ThemedText>
+        </PressableScale>
+
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Поделиться PDF-отчётом"
@@ -187,6 +271,7 @@ export default function SteelBeamResultScreen() {
           </ThemedText>
         </ThemedView>
       </ScrollView>
+      <SourceSheet source={openSource} onClose={() => setOpenSource(null)} />
     </ThemedView>
   );
 }
@@ -230,6 +315,8 @@ const styles = StyleSheet.create({
   verdict: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 2 },
   verdictText: { fontSize: 17 },
   rows: { gap: Spacing.two },
+  explain: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1.5, gap: Spacing.two },
+  italic: { fontStyle: 'italic' },
   warning: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1 },
   check: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 6 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

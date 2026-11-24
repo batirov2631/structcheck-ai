@@ -2,7 +2,7 @@
   "name": "structcheck-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Локальный сервер ИИ-чата StructCheck AI (Gemini). Запуск: npm start",
+  "description": "Р›РѕРєР°Р»СЊРЅС‹Р№ СЃРµСЂРІРµСЂ РР-С‡Р°С‚Р° StructCheck AI (Gemini). Р—Р°РїСѓСЃРє: npm start",
   "type": "module",
   "engines": {
     "node": ">=23.6"
@@ -13,7 +13,8 @@
     "test:extract-live": "node --env-file=.env scripts/extract-live.ts",
     "typecheck": "tsc --noEmit",
     "test:rag-live": "node --env-file=.env scripts/rag-live.ts",
-    "test:quality": "node --env-file=.env scripts/quality-check.ts"
+    "test:quality": "node --env-file=.env scripts/quality-check.ts",
+    "test:explain-live": "node --env-file=.env scripts/explain-live.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

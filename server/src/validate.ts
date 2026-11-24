@@ -8,12 +8,16 @@ export const MAX_QUESTION = 1000;
 export const MAX_GROUP = 100;
 export const MAX_HISTORY = 6;
 export const MAX_HISTORY_TEXT = 2000;
+/** Прикреплённый расчёт («Задать вопрос по этому расчёту»). */
+export const MAX_CALC_CONTEXT = 3000;
 
 export interface ChatRequest {
   question: string;
   role: Role;
   group: string;
   history: ChatTurn[];
+  /** Сводка расчёта: итог, проверки, ход расчёта с пунктами. Нет — обычный вопрос. */
+  calcContext?: string;
 }
 
 export type Parsed = { ok: true; value: ChatRequest } | { ok: false; message: string };
@@ -45,5 +49,13 @@ export function parseChatRequest(body: unknown): Parsed {
     .slice(-MAX_HISTORY)
     .map((t) => ({ role: t.role, text: t.text.slice(0, MAX_HISTORY_TEXT) }));
 
-  return { ok: true, value: { question, role: b.role, group, history } };
+  let calcContext: string | undefined;
+  if (b.calcContext !== undefined && b.calcContext !== null) {
+    if (typeof b.calcContext !== 'string') return { ok: false, message: 'Неправильные данные расчёта' };
+    if (b.calcContext.length > MAX_CALC_CONTEXT) return { ok: false, message: 'Слишком длинные данные расчёта' };
+    const t = b.calcContext.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
+    if (t !== '') calcContext = t;
+  }
+
+  return { ok: true, value: { question, role: b.role, group, history, ...(calcContext ? { calcContext } : {}) } };
 }

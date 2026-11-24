@@ -211,6 +211,38 @@ describe('HTTP /api/chat с поиском по нормам (Gemini подме�
     });
   });
 
+  it('вопрос по расчёту: сводка уходит в Gemini, пункты из хода расчёта добавлены к найденным фрагментам', async () => {
+    const calcContext =
+      'Стальная балка IPE 300, S275 — не проходит.\nПроверки: Срез — не проходит (105 %): VEd = 700,0 кН.\n' +
+      'Ход расчёта: Срез: Vpl,Rd = 664,4 кН [СП РК EN 1993-1-1:2005/2011, п. 6.2.4, стр. 52]';
+    const answer: GeminiResult = { ok: true, text: 'Срез не проходит: 105 % [СП РК EN 1993-1-1:2005/2011, п. 6.2.4].' };
+    // Вектор «про снег» — по вопросу найдётся только снеговой фрагмент, 6.2.4 добавится из расчёта.
+    await withServer({ answer, vector: [0, 1, 0] }, async (url, calls) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ question: 'Почему не проходит?', role: 'student', group: 'РПЗС', history: [], calcContext }),
+      });
+      assert.equal(res.status, 200);
+      const sent = JSON.stringify(calls[0].contents);
+      assert.match(sent, /Расчёт пользователя \(выполнен приложением по формулам норм; числа бери отсюда как есть/);
+      assert.match(sent, /VEd = 700,0 кН/);
+      assert.match(sent, /6\.2\.4 Центрально-сжатые элементы/);
+      const body = (await res.json()) as { sources: { label: string }[] };
+      assert.deepEqual(body.sources.map((s) => s.label), ['СП РК EN 1993-1-1:2005/2011, п. 6.2.4']);
+    });
+  });
+
+  it('тот же вопрос без расчёта и с расчётом — разные ответы в кэше; расчёт длиннее 3000 знаков — 400', async () => {
+    const answer: GeminiResult = { ok: true, text: 'Ответ [СП РК EN 1993-1-1:2005/2011, п. 6.2.3].' };
+    await withServer({ answer }, async (url, calls) => {
+      const post = (b: object) => fetch(url, { method: 'POST', body: JSON.stringify({ question: 'Как проверить?', role: 'student', group: 'РПЗС', history: [], ...b }) });
+      await post({});
+      await post({ calcContext: 'Балка, п. 6.2.3' });
+      assert.equal(calls.length, 2);
+      assert.equal((await post({ calcContext: 'x'.repeat(3001) })).status, 400);
+    });
+  });
+
   it('ничего близкого — «ответа нет», Gemini не вызывается', async () => {
     await withServer({ answer: { ok: true, text: 'x' }, vector: [0.1, 0.1, 0.1] }, async (url, calls) => {
       const body = (await (await ask(url, 'Сколько стоит бетон в Алматы?')).json()) as { answer: string; sources: unknown[] };

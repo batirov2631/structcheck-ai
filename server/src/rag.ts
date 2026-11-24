@@ -33,14 +33,25 @@ export function sourceLabel(f: Pick<NormFragment, 'number' | 'clause'>): string 
   return `${f.number}, ${clauseLabel(f.clause)}`;
 }
 
-/** История + фрагменты + вопрос → contents для Gemini. Фрагменты — в последнем сообщении, рядом с вопросом. */
-export function buildRagContents(history: readonly ChatTurn[], question: string, fragments: readonly NormFragment[]) {
+/**
+ * История + фрагменты + вопрос → contents для Gemini. Фрагменты — в последнем сообщении, рядом с вопросом.
+ * calcContext — прикреплённый расчёт («Задать вопрос по этому расчёту»): его числа ИИ берёт как есть.
+ */
+export function buildRagContents(
+  history: readonly ChatTurn[],
+  question: string,
+  fragments: readonly NormFragment[],
+  calcContext?: string,
+) {
   const block = fragments
     .map((f, i) => `[Фрагмент ${i + 1} — ${sourceLabel(f)}${f.edition ? ` (${f.edition})` : ''}]\n${f.text}`)
     .join('\n\n');
+  const calc = calcContext
+    ? `\n\nРасчёт пользователя (выполнен приложением по формулам норм; числа бери отсюда как есть, не пересчитывай; номера пунктов называй только из фрагментов):\n${calcContext}`
+    : '';
   return [
     ...history.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
-    { role: 'user', parts: [{ text: `Найденные фрагменты норм:\n\n${block}\n\nВопрос: ${question}` }] },
+    { role: 'user', parts: [{ text: `Найденные фрагменты норм:\n\n${block}${calc}\n\nВопрос: ${question}` }] },
   ];
 }
 

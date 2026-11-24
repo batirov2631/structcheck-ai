@@ -3,6 +3,7 @@
  *   GET  /api/health  — сервер работает? какая модель? задан ли ключ?
  *   POST /api/chat    — вопрос → поиск по нормам (RAG) → ответ Gemini только по найденным фрагментам
  *                       + список источников (документ, пункт, текст фрагмента).
+ *   POST /api/explain — результат проверки балки → объяснение ИИ по фрагментам норм (числа — только из результата).
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
@@ -22,6 +23,17 @@ import {
   parseExtractRequest,
   parseExtractResponse,
 } from './extract.ts';
+import {
+  buildExplainContents,
+  buildExplainSystemPrompt,
+  clauseRefs,
+  clauseRefsInText,
+  EXPLAIN_DISCLAIMER,
+  fragmentsForRefs,
+  MAX_EXPLAIN_BODY_BYTES,
+  parseExplainRequest,
+  unknownNumbers,
+} from './explain.ts';
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import type { GeminiErrorCode, GeminiRequest, GeminiResult } from './gemini.ts';
 import { documentTitle, searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
@@ -61,6 +73,9 @@ export interface AppDeps {
   /** Пауза перед повтором при «перегружен» (для тестов — 0). */
   overloadPauseMs?: number;
 }
+
+/** Сколько фрагментов добавить по пунктам прикреплённого расчёта (к найденным по вопросу). */
+const CALC_EXTRA_FRAGMENTS = 4;
 
 export const NO_SEARCH_MESSAGE =
   'Поиск по нормам недоступен: на ноутбуке не собран индекс норм (npm run index:norms) или не задан GEMINI_EMBED_MODEL. ' +
@@ -232,10 +247,12 @@ export function createHandler(deps: AppDeps) {
       sendError(res, 400, 'BAD_REQUEST', parsed.message);
       return 400;
     }
-    const { question, role, group, history } = parsed.value;
+    const { question, role, group, history, calcContext } = parsed.value;
 
     // Кэш — только для вопросов без истории: с историей ответ зависит от разговора.
-    const key = history.length === 0 ? cacheKey(role, group, question) : null;
+    // С прикреплённым расчётом ответ зависит и от него — расчёт входит в ключ.
+    const cacheText = calcContext ? `${question}\n#расчёт\n${calcContext}` : question;
+    const key = history.length === 0 ? cacheKey(role, group, cacheText) : null;
     const cached = key ? deps.cache.get(key) : undefined;
     if (cached) {
       send(res, 200, { ...JSON.parse(cached), cached: true });
@@ -273,6 +290,12 @@ export function createHandler(deps: AppDeps) {
     // 2. Ближайшие фрагменты. Ничего близкого — честно «нет», Gemini не спрашиваем.
     // Порог: не ниже MIN_SCORE и не намного хуже лучшего фрагмента (соседние темы других документов отсекаются).
     const fragments = relevantHits(searchNorms(index, vector, TOP_K, deps.minScore ?? MIN_SCORE)).map((h) => h.fragment);
+    // С прикреплённым расчётом добавляем пункты из его хода расчёта (по номерам, без эмбеддингов).
+    if (calcContext) {
+      for (const f of fragmentsForRefs(index, clauseRefsInText(calcContext), 1, CALC_EXTRA_FRAGMENTS)) {
+        if (!fragments.includes(f)) fragments.push(f);
+      }
+    }
     if (fragments.length === 0) {
       const payload = { answer: ensureDisclaimer(NOT_FOUND_ANSWER), sources: [] };
       if (key) deps.cache.set(key, JSON.stringify(payload));
@@ -284,7 +307,7 @@ export function createHandler(deps: AppDeps) {
     const { result, usedModel } = await callWithFallback({
       apiKey: deps.config.apiKey,
       systemPrompt: buildSystemPrompt(role, group),
-      contents: buildRagContents(history, question, fragments),
+      contents: buildRagContents(history, question, fragments, calcContext),
       generationConfig: { temperature: 0.1 },
     });
     if (!result.ok) {
@@ -305,6 +328,76 @@ export function createHandler(deps: AppDeps) {
     const sources = notFound ? [] : mergeByClause(cited).map((f) => toSource(index, f));
     const payload = { answer: ensureDisclaimer(result.text), sources };
     if (key) deps.cache.set(key, JSON.stringify(payload));
+    send(res, 200, { ...payload, cached: false, model: usedModel });
+    return 200;
+  }
+
+  /** «Объяснить с ИИ»: результат проверки → объяснение по фрагментам норм; числа — только из результата. */
+  async function handleExplain(req: IncomingMessage, res: ServerResponse): Promise<number> {
+    const b = await body(req, res, MAX_EXPLAIN_BODY_BYTES);
+    if (b === null) return res.statusCode;
+    const parsed = parseExplainRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+    const r = parsed.value;
+    const key = cacheKey(`explain-${r.role}`, r.group, JSON.stringify(r));
+    const cached = deps.cache.get(key);
+    if (cached) {
+      send(res, 200, { ...JSON.parse(cached), cached: true });
+      return 200;
+    }
+
+    const index = deps.normsIndex;
+    if (!index) {
+      sendError(res, 503, 'NO_SEARCH', NO_SEARCH_MESSAGE);
+      return 503;
+    }
+    const blocked = guard(res, [{ limiter: deps.limiter, what: 'вопросов' }]);
+    if (blocked) return blocked;
+
+    // 1. Фрагменты по номерам пунктов из хода расчёта (эмбеддинги не нужны).
+    let fragments = fragmentsForRefs(index, clauseRefs(r.steps));
+    // 2. Таких пунктов в индексе нет — поиск по смыслу, как в чате.
+    if (fragments.length === 0 && deps.embedQuery) {
+      const query = `${r.title}. ${r.checks.map((c) => c.title).join(', ')}`;
+      const embedded = await deps.embedQuery(query);
+      if (embedded.ok) {
+        fragments = relevantHits(searchNorms(index, embedded.vector, TOP_K, deps.minScore ?? MIN_SCORE)).map((h) => h.fragment);
+      }
+    }
+    if (fragments.length === 0) {
+      sendError(res, 422, 'NO_FRAGMENTS', 'В индексе норм нет пунктов этого расчёта — объяснить по тексту норм нельзя. Запустите npm run index:norms.');
+      return 422;
+    }
+
+    const { result, usedModel } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: buildExplainSystemPrompt(r.role),
+      contents: buildExplainContents(r, fragments),
+      generationConfig: { temperature: 0.2 },
+    });
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    if (unknownClauses(result.text, fragments).length > 0) {
+      sendError(res, 422, 'UNVERIFIED', 'ИИ сослался на пункт, которого нет в найденных фрагментах норм, — объяснение скрыто. Попробуйте ещё раз.');
+      return 422;
+    }
+    const strange = unknownNumbers(result.text, r);
+    if (strange.length > 0) {
+      sendError(res, 422, 'UNVERIFIED_NUMBERS', 'ИИ назвал числа, которых нет в расчёте, — объяснение скрыто. Попробуйте ещё раз.', {
+        numbers: strange.slice(0, 10),
+      });
+      return 422;
+    }
+
+    const sources = mergeByClause(citedFragments(result.text, fragments)).map((f) => toSource(index, f));
+    const payload = { answer: result.text.trim(), disclaimer: EXPLAIN_DISCLAIMER, sources };
+    deps.cache.set(key, JSON.stringify(payload));
     send(res, 200, { ...payload, cached: false, model: usedModel });
     return 200;
   }
@@ -406,8 +499,8 @@ export function createHandler(deps: AppDeps) {
       return 200;
     }
 
-    if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr') {
-      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/extract и /api/ocr.');
+    if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr' && path !== '/api/explain') {
+      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract и /api/ocr.');
       return 404;
     }
     if (req.method !== 'POST') {
@@ -415,6 +508,7 @@ export function createHandler(deps: AppDeps) {
       return 405;
     }
     if (path === '/api/chat') return handleChat(req, res);
+    if (path === '/api/explain') return handleExplain(req, res);
     return path === '/api/ocr' ? handleOcr(req, res) : handleExtract(req, res);
   }
 

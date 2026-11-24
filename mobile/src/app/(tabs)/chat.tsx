@@ -26,6 +26,7 @@ import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { groupLabel } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
 import { suggestionsFor } from '@/chat/suggestions';
+import { detachCalc, useAttachedCalc } from '@/chat/attached-calc';
 import { useServerAddress } from '@/chat/use-server-address';
 
 const MAX_QUESTION = 1000;
@@ -60,6 +61,7 @@ export default function ChatScreen() {
   const viewportHeight = useRef(0);
   const tabBarHeight = useTabBarHeight();
   const keyboardShown = useKeyboardShown();
+  const attached = useAttachedCalc();
 
   if (profile === null) return null;
   const hasServer = address.ok;
@@ -112,6 +114,7 @@ export default function ChatScreen() {
       role: profile.role,
       group: groupLabel(profile.groupId),
       history,
+      ...(attached ? { calcContext: attached.context } : {}),
     });
     setIsThinking(false);
     if (result.ok) add('assistant', result.answer, result.sources);
@@ -140,8 +143,15 @@ export default function ChatScreen() {
                 Gemini · вопросы о строительных нормах
               </ThemedText>
             </View>
-            {messages.length > 0 && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Очистить переписку" hitSlop={10} onPress={() => setMessages([])}>
+            {(messages.length > 0 || attached) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Очистить переписку"
+                hitSlop={10}
+                onPress={() => {
+                  setMessages([]);
+                  detachCalc();
+                }}>
                 <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
               </Pressable>
             )}
@@ -239,6 +249,18 @@ export default function ChatScreen() {
           <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
             {hint}
           </ThemedText>
+        )}
+        {/* Прикреплённый расчёт: его сводка уходит вместе с каждым вопросом; крестик — отвязать. */}
+        {attached && (
+          <View style={[styles.attached, { backgroundColor: theme.chatSoft }]}>
+            <Ionicons name="attach" size={16} color={theme.chatText} />
+            <ThemedText type="smallBold" style={[styles.flex, { color: theme.chatText }]} numberOfLines={1}>
+              Расчёт: {attached.label}
+            </ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel="Отвязать расчёт" hitSlop={10} onPress={detachCalc}>
+              <Ionicons name="close-circle" size={20} color={theme.chatText} />
+            </Pressable>
+          </View>
         )}
         {/* Поле ввода на стекле: без клавиатуры — над нижней панелью, с клавиатурой — над ней. */}
         <GlassSurface
@@ -355,6 +377,16 @@ const styles = StyleSheet.create({
   errorBubble: { borderWidth: 1, gap: 2 },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   hint: { textAlign: 'center', paddingHorizontal: Spacing.three },
+  attached: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.md,
+  },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
