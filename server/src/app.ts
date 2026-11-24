@@ -29,6 +29,8 @@ import { buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
 import {
   buildRagContents,
   citedFragments,
+  mergeByClause,
+  relevantHits,
   createEmbedCache,
   isNotFound,
   MIN_SCORE,
@@ -71,6 +73,8 @@ export const EMBED_LIMIT_MESSAGE =
 function toSource(index: NormsIndex, f: NormFragment) {
   return {
     label: sourceLabel(f),
+    docId: f.docId,
+    part: f.part,
     number: f.number,
     title: documentTitle(index, f.docId),
     clause: f.clause,
@@ -267,7 +271,8 @@ export function createHandler(deps: AppDeps) {
     }
 
     // 2. Ближайшие фрагменты. Ничего близкого — честно «нет», Gemini не спрашиваем.
-    const fragments = searchNorms(index, vector, TOP_K, deps.minScore ?? MIN_SCORE).map((h) => h.fragment);
+    // Порог: не ниже MIN_SCORE и не намного хуже лучшего фрагмента (соседние темы других документов отсекаются).
+    const fragments = relevantHits(searchNorms(index, vector, TOP_K, deps.minScore ?? MIN_SCORE)).map((h) => h.fragment);
     if (fragments.length === 0) {
       const payload = { answer: ensureDisclaimer(NOT_FOUND_ANSWER), sources: [] };
       if (key) deps.cache.set(key, JSON.stringify(payload));
@@ -296,7 +301,8 @@ export function createHandler(deps: AppDeps) {
 
     const notFound = isNotFound(result.text);
     const cited = citedFragments(result.text, fragments);
-    const sources = notFound ? [] : (cited.length ? cited : fragments.slice(0, 3)).map((f) => toSource(index, f));
+    // Источники — только пункты, на которые ответ сослался; повторы «документ + пункт» объединены.
+    const sources = notFound ? [] : mergeByClause(cited).map((f) => toSource(index, f));
     const payload = { answer: ensureDisclaimer(result.text), sources };
     if (key) deps.cache.set(key, JSON.stringify(payload));
     send(res, 200, { ...payload, cached: false, model: usedModel });

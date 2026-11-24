@@ -43,7 +43,16 @@ describe('вопрос серверу', () => {
 
   it('источники ответа: документ, пункт, текст; кривые записи отбрасываются', async () => {
     const sources = [
-      { label: 'СП РК EN 1993-1-1:2005/2011, п. 6.2.3', number: 'СП РК EN 1993-1-1:2005/2011', title: 'Сталь', edition: 'изм. 2021', page: null, text: '6.2.3 …' },
+      {
+        label: 'СП РК EN 1993-1-1:2005/2011, п. 6.2.3',
+        docId: 'sp-rk-en-1993-1-1-2005-2011',
+        part: 'main',
+        number: 'СП РК EN 1993-1-1:2005/2011',
+        title: 'Сталь',
+        edition: 'изм. 2021',
+        page: null,
+        text: '6.2.3 …',
+      },
       { label: 5 },
     ];
     const r = await sendChat('http://x:1', payload, fakeFetch(200, { answer: 'Ответ', sources }));

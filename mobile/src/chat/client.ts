@@ -46,6 +46,10 @@ export interface ChatPayload {
 export interface ChatSource {
   /** «СП РК EN 1993-1-1:2005/2011, п. 6.2.3». */
   label: string;
+  /** id документа в каталоге норм — по нему находим официальный файл. */
+  docId: string;
+  /** 'main' — основной текст, 'na' — национальное приложение. */
+  part: string;
   number: string;
   title: string;
   edition: string | null;
@@ -62,6 +66,8 @@ export function parseSources(raw: unknown): ChatSource[] {
     .filter((s) => typeof s?.label === 'string' && typeof s.text === 'string')
     .map((s) => ({
       label: s.label as string,
+      docId: typeof s.docId === 'string' ? s.docId : '',
+      part: s.part === 'na' ? 'na' : 'main',
       number: typeof s.number === 'string' ? s.number : '',
       title: typeof s.title === 'string' ? s.title : '',
       edition: typeof s.edition === 'string' ? s.edition : null,

@@ -87,17 +87,69 @@ function mentionsClause(text: string, clause: string): boolean {
   return new RegExp(`(^|[^\\d.])${esc}(?!\\d|\\.\\d)`).test(text);
 }
 
+/** Номер документа в тексте целиком: «СП РК EN 1993-1-1» не находится внутри «СП РК EN 1993-1-10». */
+function mentionsDocument(text: string, number: string): boolean {
+  const base = number.split(':')[0].trim();
+  const at = text.indexOf(base);
+  return at >= 0 && !/^[-\d]/.test(text.slice(at + base.length));
+}
+
+/** Фрагмент упомянут в тексте: документ + номер пункта (или граница диапазона «3.1–3.5»). */
+function mentionsFragment(text: string, f: NormFragment): boolean {
+  if (!mentionsDocument(text, f.number)) return false;
+  const c = f.clause.replace(/^НП /, '');
+  if (!/\d/.test(c)) return true; // «вводная часть» — достаточно документа
+  const [from, to] = c.split('–');
+  return mentionsClause(text, from) || (to !== undefined && mentionsClause(text, to));
+}
+
+/** Ссылки ответа в квадратных скобках: «[СП РК EN 1993-1-1:2005/2011, п. 6.2.6; …]» → по одной на элемент. */
+export function bracketCitations(answer: string): string[] {
+  return [...answer.matchAll(/\[([^\[\]]+)\]/g)]
+    .flatMap((m) => m[1].split(';'))
+    .map((c) => c.trim())
+    .filter((c) => /п\.\s*\S/.test(c));
+}
+
 /**
- * Фрагменты, на которые ссылается ответ: упомянут номер пункта и сам документ
- * (у разных документов бывают одинаковые номера пунктов). Для «вводной части» — только документ.
+ * Фрагменты, на которые ссылается ответ.
+ * Есть ссылки в скобках (так велит инструкция) — берём только их: документ и пункт в одной скобке.
+ * Так «см. также СП РК EN 1993-1-8» в тексте не превращается в источник.
+ * Скобок нет — ищем документ и номер пункта по всему ответу.
  */
 export function citedFragments(answer: string, fragments: readonly NormFragment[]): NormFragment[] {
-  return fragments.filter((f) => {
-    const docMentioned = answer.includes(f.number.split(':')[0]);
-    const c = f.clause.replace(/^НП /, '');
-    if (!/\d/.test(c)) return docMentioned;
-    const [from, to] = c.split('–');
-    return docMentioned && (mentionsClause(answer, from) || (to !== undefined && mentionsClause(answer, to)));
+  const brackets = bracketCitations(answer);
+  if (brackets.length > 0) return fragments.filter((f) => brackets.some((b) => mentionsFragment(b, f)));
+  return fragments.filter((f) => mentionsFragment(answer, f));
+}
+
+/**
+ * Насколько фрагмент может быть хуже лучшего, чтобы его ещё передать Gemini.
+ * Живой тест 2026-11-24: нужные фрагменты — 0,75–0,79; «соседние» по теме из другого документа — заметно ниже.
+ */
+export const RELATIVE_GAP = 0.06;
+
+/** Отсекаем фрагменты, которые намного дальше от вопроса, чем лучший (hits — по убыванию близости). */
+export function relevantHits<T extends { score: number }>(hits: readonly T[], gap = RELATIVE_GAP): T[] {
+  if (hits.length === 0) return [];
+  return hits.filter((h) => h.score >= hits[0].score - gap);
+}
+
+/**
+ * Один источник на «документ + пункт»: пункт, разрезанный на несколько фрагментов, показываем одной плашкой,
+ * тексты склеены по порядку страниц.
+ */
+export function mergeByClause(fragments: readonly NormFragment[]): NormFragment[] {
+  const groups = new Map<string, NormFragment[]>();
+  for (const f of fragments) {
+    const key = `${f.docId}|${f.part}|${f.clause}`;
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
+  return [...groups.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    const sorted = [...g].sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
+    const texts = [...new Set(sorted.map((f) => f.text))];
+    return { ...sorted[0], text: texts.join('\n\n…\n\n') };
   });
 }
 

@@ -53,6 +53,11 @@ export default function ChatScreen() {
   const [hint, setHint] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Прокрутка к НАЧАЛУ нового сообщения (а не в самый низ): иначе вопрос и начало длинного ответа уезжают под шапку.
+  const scrollTarget = useRef<{ id: string; y: number | null } | null>(null);
+  const nextId = useRef(0);
+  const contentHeight = useRef(0);
+  const viewportHeight = useRef(0);
   const tabBarHeight = useTabBarHeight();
   const keyboardShown = useKeyboardShown();
 
@@ -60,7 +65,28 @@ export default function ChatScreen() {
   const hasServer = address.ok;
 
   function add(role: Message['role'], body: string, sources?: ChatSource[]) {
-    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text: body, sources }]);
+    const id = `${Date.now()}-${nextId.current++}`;
+    scrollTarget.current = { id, y: null };
+    setMessages((m) => [...m, { id, role, text: body, sources }]);
+  }
+
+  /** Подвести начало нового сообщения к верху ленты (с небольшим отступом); дальше конца ленты не листаем. */
+  function scrollToTarget() {
+    const t = scrollTarget.current;
+    if (t === null || t.y === null) return;
+    const max = Math.max(0, contentHeight.current - viewportHeight.current);
+    scrollRef.current?.scrollTo({ y: Math.min(Math.max(0, t.y - Spacing.two), max), animated: true });
+  }
+
+  function onMessageLayout(id: string, y: number) {
+    const t = scrollTarget.current;
+    if (t === null || t.id !== id) return;
+    t.y = y;
+    scrollToTarget();
+    // Высота ленты может обновиться чуть позже — ещё одна попытка в onContentSizeChange, потом цель снимаем.
+    setTimeout(() => {
+      if (scrollTarget.current === t) scrollTarget.current = null;
+    }, 800);
   }
 
   /** Отправить вопрос из поля ввода или готовый пример (preset). */
@@ -128,7 +154,13 @@ export default function ChatScreen() {
           contentContainerStyle={[styles.list, { paddingTop: Spacing.three }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
+          onLayout={(e) => {
+            viewportHeight.current = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(_w, h) => {
+            contentHeight.current = h;
+            scrollToTarget();
+          }}>
           {/* Компактное предупреждение в 1–2 строки. */}
           <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="information-circle-outline" size={16} color={theme.tint} />
@@ -184,7 +216,11 @@ export default function ChatScreen() {
           )}
 
           {messages.map((m) => (
-            <FadeInItem key={m.id}><Bubble message={m} onOpenSource={setOpenSource} /></FadeInItem>
+            <View key={m.id} onLayout={(e) => onMessageLayout(m.id, e.nativeEvent.layout.y)}>
+              <FadeInItem>
+                <Bubble message={m} onOpenSource={setOpenSource} />
+              </FadeInItem>
+            </View>
           ))}
 
           {isThinking && (

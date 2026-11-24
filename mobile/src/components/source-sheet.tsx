@@ -12,6 +12,9 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { ChatSource } from '@/chat/client';
+import { sourceFile } from '@/chat/source-file';
+import { SourceButton } from '@/components/source-button';
+import { CATALOG, fileLabel } from '@/norms/catalog';
 
 /** Плашки источников под ответом. */
 export function SourceChips({ sources, onOpen }: { sources: readonly ChatSource[]; onOpen: (s: ChatSource) => void }) {
@@ -70,6 +73,7 @@ export function SourceSheet({ source, onClose }: { source: ChatSource | null; on
                   {[source.edition, source.page ? `стр. ${source.page} PDF` : null].filter(Boolean).join(' · ')}
                 </ThemedText>
               </View>
+              <OpenDocument source={source} />
               <ThemedText type="small" themeColor="textSecondary">
                 Текст извлечён из файла нормы автоматически: формулы и таблицы могли распознаться неточно — сверяйте с
                 оригиналом (вкладка «Нормы»).
@@ -83,7 +87,44 @@ export function SourceSheet({ source, onClose }: { source: ChatSource | null; on
   );
 }
 
+/** «Открыть документ» — официальный файл из каталога ЕГФНТД (как на карточке документа во вкладке «Нормы»). */
+function OpenDocument({ source }: { source: ChatSource }) {
+  const theme = useTheme();
+  const f = sourceFile(CATALOG, source);
+  const hint = source.page ? ` Пункт — на стр. ${source.page} PDF.` : '';
+  if (f.kind === 'file') {
+    return (
+      <View style={styles.open}>
+        <SourceButton
+          url={f.file.url}
+          variant="primary"
+          label={`Открыть документ (${fileLabel(f.file)})`}
+          title={f.title}
+          fileId={f.fileId}
+        />
+        {hint !== '' && (
+          <ThemedText type="small" themeColor="textSecondary">
+            Нужен интернет.{hint}
+          </ThemedText>
+        )}
+      </View>
+    );
+  }
+  if (f.kind === 'page') return <SourceButton url={f.url} variant="primary" label="Открыть документ" title={f.title} fileId={f.fileId} />;
+  return (
+    <View style={[styles.head, { backgroundColor: theme.backgroundElement }]}>
+      <ThemedText type="smallBold">{f.kind === 'broken' ? 'Файл на сайте недоступен' : 'Документа нет в каталоге'}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {f.kind === 'broken'
+          ? 'Ссылка на официальный файл сейчас не работает. Текст пункта — ниже.'
+          : 'Официальный файл не найден в разделе «Нормы». Текст пункта — ниже.'}
+      </ThemedText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  open: { gap: 6 },
   flex: { flex: 1 },
   chipsBlock: { gap: 6, marginTop: Spacing.two },
   caption: { fontSize: 11, lineHeight: 14, letterSpacing: 0.5 },

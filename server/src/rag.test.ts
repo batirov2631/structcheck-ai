@@ -9,7 +9,18 @@ import { createCache } from './cache.ts';
 import type { Config } from './config.ts';
 import type { GeminiRequest, GeminiResult } from './gemini.ts';
 import { searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
-import { buildRagContents, citedFragments, clauseLabel, isNotFound, NOT_FOUND_ANSWER, sourceLabel, unknownClauses } from './rag.ts';
+import {
+  bracketCitations,
+  buildRagContents,
+  citedFragments,
+  clauseLabel,
+  isNotFound,
+  mergeByClause,
+  NOT_FOUND_ANSWER,
+  relevantHits,
+  sourceLabel,
+  unknownClauses,
+} from './rag.ts';
 import { createRateLimiter } from './rate-limit.ts';
 
 const frag = (docId: string, number: string, clause: string, text: string): NormFragment => ({
@@ -81,6 +92,44 @@ describe('правила ответа', () => {
   });
 });
 
+describe('отбор источников', () => {
+  const shear1 = frag('en1993', 'СП РК EN 1993-1-1:2005/2011', '6.2.6', '6.2.6 Срез\n(1) Начало пункта');
+  const shear2 = { ...frag('en1993', 'СП РК EN 1993-1-1:2005/2011', '6.2.6', '(4) Продолжение пункта'), page: 13 };
+  const joints = frag('en1993-8', 'СП РК EN 1993-1-8:2005/2011', '6.2.2', '6.2.2 Соединения на срез');
+
+  it('порог от лучшего: фрагменты намного хуже лучшего отбрасываются', () => {
+    const hits = [{ score: 0.79 }, { score: 0.76 }, { score: 0.7 }];
+    assert.deepEqual(relevantHits(hits).map((h) => h.score), [0.79, 0.76]);
+    assert.deepEqual(relevantHits([]), []);
+  });
+
+  it('ссылки в скобках разбираются по одной; без «п.» — не ссылка', () => {
+    assert.deepEqual(bracketCitations('Текст [СП РК EN 1993-1-1:2005/2011, п. 6.2.6; СН РК 5.01-02-2013, п. 5.2.2] и [пример]'), [
+      'СП РК EN 1993-1-1:2005/2011, п. 6.2.6',
+      'СН РК 5.01-02-2013, п. 5.2.2',
+    ]);
+  });
+
+  it('источник — только то, что в скобках: «см. также СП РК EN 1993-1-8» в тексте не считается', () => {
+    const answer = 'Срез проверяют по (6.17) [СП РК EN 1993-1-1:2005/2011, п. 6.2.6]. Соединения — см. СП РК EN 1993-1-8, п. 6.2.2.';
+    assert.deepEqual(citedFragments(answer, [shear1, shear2, joints]).map((f) => f.number), [
+      'СП РК EN 1993-1-1:2005/2011',
+      'СП РК EN 1993-1-1:2005/2011',
+    ]);
+  });
+
+  it('«EN 1993-1-1» не путается с «EN 1993-1-10»', () => {
+    assert.deepEqual(citedFragments('[СП РК EN 1993-1-10:2005/2011, п. 6.2.6]', [shear1]), []);
+  });
+
+  it('один пункт в нескольких фрагментах → одна плашка, тексты склеены по страницам', () => {
+    const merged = mergeByClause([shear2, joints, shear1]);
+    assert.equal(merged.length, 2);
+    assert.equal(merged[0].page, 12);
+    assert.match(merged[0].text, /^6\.2\.6 Срез[\s\S]*…[\s\S]*Продолжение пункта$/);
+  });
+});
+
 describe('HTTP /api/chat с поиском по нормам (Gemini подменён)', () => {
   const config: Config = { apiKey: 'KEY', model: 'main', fallbackModel: '', port: 0, perMinute: 20, perDay: 100 };
 
@@ -132,6 +181,33 @@ describe('HTTP /api/chat с поиском по нормам (Gemini подме�
       assert.equal(body.sources[0].page, 12);
       assert.match(JSON.stringify(calls[0].contents), /6\.2\.3 Центрально-растянутые/);
       assert.ok(!logs.join('').includes('растянутый'));
+    });
+  });
+
+  it('пункт из двух фрагментов — один источник; несосланный фрагмент — не источник', async () => {
+    const index: NormsIndex = {
+      ...INDEX,
+      fragments: [
+        frag('en1993', 'СП РК EN 1993-1-1:2005/2011', '6.2.6', '6.2.6 Срез, начало'),
+        { ...frag('en1993', 'СП РК EN 1993-1-1:2005/2011', '6.2.6', '6.2.6 Срез, продолжение'), page: 13 },
+        frag('en1991', 'СП РК EN 1991-1-3:2004/2011', '5.2', '5.2 Схемы'),
+      ],
+      vectors: new Float32Array([1, 0, 0, 0.99, 0.1, 0, 0.98, 0.15, 0]),
+    };
+    const answer: GeminiResult = { ok: true, text: 'Срез — по [СП РК EN 1993-1-1:2005/2011, п. 6.2.6].' };
+    await withServer({ answer, index }, async (url) => {
+      const body = (await (await ask(url, 'Срез балки')).json()) as { sources: { label: string; docId: string; part: string; text: string }[] };
+      assert.deepEqual(body.sources.map((s) => s.label), ['СП РК EN 1993-1-1:2005/2011, п. 6.2.6']);
+      assert.equal(body.sources[0].docId, 'en1993');
+      assert.equal(body.sources[0].part, 'main');
+      assert.match(body.sources[0].text, /начало[\s\S]*продолжение/);
+    });
+  });
+
+  it('ответ без ссылок — источников нет (запасных «первых трёх» больше нет)', async () => {
+    await withServer({ answer: { ok: true, text: 'Растянутый элемент проверяют по условию прочности.' } }, async (url) => {
+      const body = (await (await ask(url, 'Как проверить растянутый элемент?')).json()) as { sources: unknown[] };
+      assert.deepEqual(body.sources, []);
     });
   });
 
