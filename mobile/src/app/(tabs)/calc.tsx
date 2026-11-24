@@ -18,6 +18,7 @@ import { calcCountLabel, CALCULATORS, searchCalculators, topicTiles } from '@/ca
 import type { CalculatorDef, TopicId } from '@/calculators/types';
 import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { hasBeamCalc } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
 
 /** Короткие подписи на плитках. */
@@ -48,6 +49,9 @@ export default function CalcCatalogScreen() {
   const searching = query.trim() !== '';
   const found = searching ? searchCalculators(profile.groupId, query) : [];
   const toolMatches = searching && /фото|pdf|пдф|скан/i.test(query);
+  // Проверка по нормам — только для конструкторов (РПЗС), см. CLAUDE.md «Режимы по роли».
+  const withSteel = hasBeamCalc(profile.groupId);
+  const steelMatches = withSteel && searching && /балк|стал|двутавр|норм|en 1993|сп рк/i.test(query);
 
   return (
     <ThemedView style={styles.container}>
@@ -88,8 +92,16 @@ export default function CalcCatalogScreen() {
         {searching ? (
           <>
             <ThemedText type="small" themeColor="textSecondary">
-              Найдено: {found.length + (toolMatches ? 1 : 0)}
+              Найдено: {found.length + (toolMatches ? 1 : 0) + (steelMatches ? 1 : 0)}
             </ThemedText>
+            {steelMatches && (
+              <ListRow
+                icon="construct-outline"
+                title="Стальная балка по СП РК EN 1993-1-1"
+                text="Проверка по нормам: изгиб, срез, прогиб, ход расчёта с пунктами, PDF"
+                onPress={() => router.push('/steel-beam')}
+              />
+            )}
             {toolMatches && (
               <ListRow
                 icon="document-attach-outline"
@@ -103,7 +115,7 @@ export default function CalcCatalogScreen() {
                 <ListRow icon={TOPIC_ICONS[c.topic]} title={c.title} text={c.description} onPress={() => openCalc(c)} />
               </FadeInItem>
             ))}
-            {found.length === 0 && !toolMatches && (
+            {found.length === 0 && !toolMatches && !steelMatches && (
               <ThemedText type="small" themeColor="textSecondary">
                 Ничего не нашлось. Попробуйте другое слово: «балка», «давление», «бетон», «уклон».
               </ThemedText>
@@ -111,6 +123,18 @@ export default function CalcCatalogScreen() {
           </>
         ) : (
           <View style={styles.grid}>
+            {withSteel && (
+              <FadeInItem style={styles.wide}>
+                <Tile
+                  kind="navy2"
+                  icon="construct-outline"
+                  title="Стальная балка по нормам"
+                  text="СП РК EN 1993-1-1: изгиб, срез, прогиб; ход расчёта с пунктами; PDF"
+                  count="Проверка по нормам"
+                  onPress={() => router.push('/steel-beam')}
+                />
+              </FadeInItem>
+            )}
             <FadeInItem style={styles.cell}>
               <Tile
                 kind="navy"
@@ -141,8 +165,10 @@ export default function CalcCatalogScreen() {
         )}
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-          Здесь расчёты без норм: сопромат, геометрия, перевод единиц. Расчёты по нормам РК появятся, когда будут
-          проверенные тексты документов. Все результаты — предварительные, не заменяют проверку инженером.
+          {withSteel
+            ? 'Плитки ниже — расчёты без норм: сопромат, геометрия, перевод единиц. По нормам РК — «Стальная балка».'
+            : 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц.'}{' '}
+          Все результаты — предварительные, не заменяют проверку инженером.
         </ThemedText>
       </TabScreenScroll>
     </ThemedView>
@@ -236,6 +262,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 12, fontFamily: FontFamily[500] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', flexGrow: 1 },
+  wide: { width: '100%' },
   tile: { minHeight: 156, padding: Spacing.three, borderRadius: Radius.xl, gap: Spacing.two, borderWidth: 1 },
   tileTitle: { fontSize: 17, lineHeight: 22, fontWeight: 800 },
   tileText: { fontSize: 13, lineHeight: 18, opacity: 0.9 },

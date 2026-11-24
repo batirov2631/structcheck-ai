@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+
+import { checkSteelBeam } from '../core/beam/steelBeam';
+import { applyToFields, requestFieldsFor } from '../photo/apply';
+import { applyExample, NTP_EXAMPLES, parseSteelForm, SECTION_FIELDS, type SteelForm } from './form';
+import { buildSteelReportHtml, steelReportFileName } from './report';
+import { checkRows } from './summary';
+
+/** Пример 20 НТП + условные Iy, Wel,y и нагрузки (их в примере нет). */
+const FULL: SteelForm = {
+  designation: '406×178×74 UB',
+  grade: 'S275',
+  values: {
+    h: '412,8', b: '179,5', tw: '9,5', tf: '16', r: '10,2', A: '94,5', Wpl: '1501',
+    Iy: '21500', Wel: '1320', L: '6', qEd: '60', qSls: '40', n: '250',
+  },
+};
+
+describe('форма: разбор ввода', () => {
+  it('единицы сортамента → мм: A см² ×100, Iy см⁴ ×10⁴, W см³ ×10³; запятая — десятичная', () => {
+    const p = parseSteelForm(FULL);
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.input.section.A_mm2).toBeCloseTo(9450, 6);
+    expect(p.input.section.Iy_mm4).toBeCloseTo(2.15e8, 0);
+    expect(p.input.section.Wpl_y_mm3).toBeCloseTo(1_501_000, 3);
+    expect(p.input.section.h_mm).toBeCloseTo(412.8, 6);
+    expect(p.input.deflectionLimitN).toBe(250);
+    expect(p.designation).toBe('406×178×74 UB');
+  });
+
+  it('допустимый прогиб пустой — не ошибка, а «не проверяем» (null); значения по умолчанию нет', () => {
+    const p = parseSteelForm({ ...FULL, values: { ...FULL.values, n: '' } });
+    expect(p.ok && p.input.deflectionLimitN).toBeNull();
+  });
+
+  it('пустые и неверные поля — ошибки у полей', () => {
+    const p = parseSteelForm({ ...FULL, values: { ...FULL.values, h: '', tw: 'abc', qEd: '-1', r: '0' } });
+    expect(p.ok).toBe(false);
+    if (p.ok) return;
+    expect(p.errors.h).toMatch(/Заполните/);
+    expect(p.errors.tw).toMatch(/число/);
+    expect(p.errors.qEd).toMatch(/меньше 0/);
+    expect(p.errors.r).toBeUndefined(); // r = 0 допустим
+  });
+});
+
+describe('«Пример из НТП»', () => {
+  it('пример 20: числа ровно как в НТП (стр. 120): h 412,8; b 179,5; tw 9,5; tf 16,0; r 10,2; A 9450 мм²; Wpl 1501000 мм³', () => {
+    const f = applyExample(NTP_EXAMPLES.find((e) => e.id === 'ntp-20')!);
+    expect(f.grade).toBe('S275');
+    expect(f.values).toEqual({ h: '412,8', b: '179,5', tw: '9,5', tf: '16', r: '10,2', A: '94,5', Wpl: '1501' });
+  });
+
+  it('пример 28: L = 5 м, fk = 30 кН/м, I = 231,3·10⁶ мм⁴ = 23130 см⁴ (стр. 185)', () => {
+    const f = applyExample(NTP_EXAMPLES.find((e) => e.id === 'ntp-28')!);
+    expect(f.values).toEqual({ L: '5', qSls: '30', Iy: '23130' });
+  });
+
+  it('ни один пример не подставляет «допустимый прогиб» и данные, которых в примере нет', () => {
+    for (const ex of NTP_EXAMPLES) {
+      expect(ex.form.values.n).toBeUndefined();
+      const p = parseSteelForm(applyExample(ex));
+      expect(p.ok).toBe(false); // чего нет в примере — пусто, пользователь вводит сам
+    }
+  });
+});
+
+describe('фото строки сортамента', () => {
+  it('на сервер уходят 9 полей сечения (лимит сервера — 10)', () => {
+    const fields = requestFieldsFor(SECTION_FIELDS);
+    expect(fields.map((f) => f.key)).toEqual(['h', 'b', 'tw', 'tf', 'r', 'A', 'Iy', 'Wpl', 'Wel']);
+    expect(fields.every((f) => f.label.length <= 60)).toBe(true);
+  });
+
+  it('число без единицы — в единице поля; мм⁴ → см⁴; низкая уверенность — «введите вручную»', () => {
+    const r = applyToFields(SECTION_FIELDS, {
+      h: { value: 300, unit: null, confidence: 'high' },
+      Iy: { value: 83560000, unit: 'мм⁴', confidence: 'medium' },
+      Wel: { value: 557, unit: 'см³', confidence: 'low' },
+    });
+    expect(r.values.h).toBe('300');
+    expect(r.values.Iy).toBe('8356');
+    expect(r.status).toEqual({ h: 'filled', Iy: 'filled', Wel: 'unsure' });
+  });
+});
+
+describe('сводка и PDF', () => {
+  const p = parseSteelForm(FULL);
+  if (!p.ok) throw new Error('пример не разобрался');
+  const result = checkSteelBeam(p.input);
+
+  it('✅/❌ и проценты: изгиб 65 %, срез 27 %, прогиб 62 %', () => {
+    const rows = checkRows(result);
+    expect(rows.map((r) => [r.key, r.status, r.percent])).toEqual([
+      ['bending', 'ok', 65],
+      ['shear', 'ok', 27],
+      ['deflection', 'ok', 62],
+    ]);
+  });
+
+  it('предел прогиба не задан — прогиб «не проверено», без процента', () => {
+    const p2 = parseSteelForm({ ...FULL, values: { ...FULL.values, n: '' } });
+    if (!p2.ok) throw new Error();
+    const d = checkRows(checkSteelBeam(p2.input))[2];
+    expect(d.status).toBe('none');
+    expect(d.percent).toBeNull();
+    expect(d.detail).toMatch(/не задан/);
+  });
+
+  it('PDF: проверки, ход расчёта с пунктами, пометки, предупреждение, отметка «по фото», экранирование', () => {
+    const html = buildSteelReportHtml({
+      form: { ...FULL, designation: '<IPE 300>' },
+      input: p.input,
+      result,
+      fromPhoto: ['h'],
+      date: new Date(2026, 10, 25, 14, 5),
+      author: 'Иванов И. И.',
+    });
+    expect(html).toContain('СП РК EN 1993-1-1:2005/2011, п. 6.2.5');
+    expect(html).toContain('п. 6.2.6');
+    expect(html).toContain('65 %');
+    expect(html).toContain('раскреплена от бокового выпучивания');
+    expect(html).toContain('НТП РК 03-01-1.1-2011 в примерах тоже принимает γM0 = 1,0');
+    expect(html).toContain('задан пользователем');
+    expect(html).toContain('Предварительный расчёт, не заменяет проверку инженером.');
+    expect(html).toContain('📷 распознано по фото');
+    expect(html).toContain('&lt;IPE 300&gt;');
+    expect(html).not.toContain('<IPE 300>');
+  });
+
+  it('имя файла без запрещённых символов', () => {
+    expect(steelReportFileName('30Б1', new Date(2026, 10, 25))).toBe('Проверка — Балка 30Б1 25.11.2026.pdf');
+    expect(steelReportFileName('', new Date(2026, 10, 25))).toBe('Проверка — Стальная балка 25.11.2026.pdf');
+  });
+});

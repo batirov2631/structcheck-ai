@@ -1,0 +1,286 @@
+/**
+ * «Стальная балка» — ввод данных для проверки по СП РК EN 1993-1-1.
+ * Считает код по кнопке «Проверить» (экран результата). «Пример из НТП» подставляет только то,
+ * что есть в примере; «по фото строки сортамента» — значения с пометкой «проверьте».
+ */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+
+import { ChoiceChips } from '@/components/choice-chips';
+import { PressableScale } from '@/components/motion';
+import { FormField } from '@/components/number-field';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Radius, Spacing } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
+import { useTheme } from '@/hooks/use-theme';
+import { useServerAddress } from '@/chat/use-server-address';
+import { STEEL_GRADES } from '@/core/beam/steelBeam';
+import { applyToFields, requestFieldsFor, type PhotoStatus } from '@/photo/apply';
+import { extractFromPhoto } from '@/photo/client';
+import { pickPhoto } from '@/photo/pick';
+import {
+  applyExample,
+  BEAM_FIELDS,
+  CALC_ID,
+  EMPTY_FORM,
+  NTP_EXAMPLES,
+  parseSteelForm,
+  PHOTO_TITLE,
+  SECTION_FIELDS,
+  type NtpExample,
+  type SteelForm,
+} from '@/steel/form';
+
+type Notice = { tone: 'info' | 'error'; text: string } | null;
+
+export default function SteelBeamInputScreen() {
+  const theme = useTheme();
+  const address = useServerAddress();
+  const [form, setForm] = useState<SteelForm>(EMPTY_FORM);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+
+  function setValue(key: string, value: string) {
+    setForm((f) => ({ ...f, values: { ...f.values, [key]: value } }));
+    setErrors(({ [key]: _e, ...rest }) => rest);
+    setPhotoStatus(({ [key]: _p, ...rest }) => rest);
+  }
+
+  function applyNtpExample(ex: NtpExample) {
+    setForm(applyExample(ex));
+    setErrors({});
+    setPhotoStatus({});
+    setNotice({ tone: 'info', text: `${ex.source}. ${ex.missing}` });
+  }
+
+  function askExample() {
+    Alert.alert('Пример из НТП', 'НТП РК 03-01-1.1-2011 (решённые примеры). Подставятся только данные из примера.', [
+      ...NTP_EXAMPLES.map((ex) => ({ text: ex.title, onPress: () => applyNtpExample(ex) })),
+      { text: 'Отмена', style: 'cancel' as const },
+    ]);
+  }
+
+  async function fillFromPhoto(source: 'camera' | 'library') {
+    if (!address.ok) {
+      setNotice({ tone: 'error', text: address.message });
+      return;
+    }
+    setNotice(null);
+    const photo = await pickPhoto(source);
+    if (!photo.ok) {
+      if (!photo.cancelled) setNotice({ tone: 'error', text: photo.message });
+      return;
+    }
+    setPhotoBusy(true);
+    const outcome = await extractFromPhoto(address.url, {
+      imageBase64: photo.base64,
+      mimeType: photo.mimeType,
+      calcId: CALC_ID,
+      calcTitle: PHOTO_TITLE,
+      fields: requestFieldsFor(SECTION_FIELDS),
+    });
+    setPhotoBusy(false);
+    if (!outcome.ok) {
+      haptic.error();
+      setNotice({ tone: 'error', text: outcome.message });
+      return;
+    }
+    const applied = applyToFields(SECTION_FIELDS, outcome.fields);
+    setForm((f) => ({ ...f, values: { ...f.values, ...applied.values } }));
+    setPhotoStatus(applied.status);
+    setErrors({});
+    if (applied.filledCount === 0) {
+      haptic.error();
+      setNotice({ tone: 'error', text: 'Не удалось уверенно распознать строку. Введите значения вручную или сфотографируйте ближе.' });
+    } else {
+      haptic.success();
+      setNotice({
+        tone: 'info',
+        text: `Распознано полей: ${applied.filledCount} из ${SECTION_FIELDS.length}. Сверьте каждое значение с таблицей сортамента.`,
+      });
+    }
+  }
+
+  function askPhoto() {
+    Alert.alert(
+      'Строка сортамента',
+      'Сфотографируйте одну строку таблицы сортамента вместе с шапкой (единицы измерения). Фото уходит в Google Gemini.',
+      [
+        { text: 'Камера', onPress: () => fillFromPhoto('camera') },
+        { text: 'Галерея', onPress: () => fillFromPhoto('library') },
+        { text: 'Отмена', style: 'cancel' },
+      ],
+    );
+  }
+
+  function check() {
+    const parsed = parseSteelForm(form);
+    if (!parsed.ok) {
+      setErrors(parsed.errors);
+      haptic.error();
+      setNotice({ tone: 'error', text: 'Заполните поля, отмеченные красным.' });
+      return;
+    }
+    setNotice(null);
+    const fromPhoto = Object.keys(photoStatus).filter((k) => photoStatus[k] === 'filled');
+    router.push({
+      pathname: '/steel-beam-result',
+      params: { form: JSON.stringify(form), photo: JSON.stringify(fromPhoto) },
+    });
+  }
+
+  const field = (f: (typeof SECTION_FIELDS)[number]) => (
+    <FormField
+      key={f.key}
+      field={f}
+      value={form.values[f.key] ?? ''}
+      error={errors[f.key]}
+      photo={photoStatus[f.key]}
+      onChange={(v) => setValue(f.key, v)}
+    />
+  );
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: 'Стальная балка' }} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.content}>
+        <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
+          <ThemedText type="smallBold">Проверка по СП РК EN 1993-1-1:2005/2011</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. Изгиб, срез, прогиб. Балка
+            раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).
+          </ThemedText>
+        </ThemedView>
+
+        <View style={styles.buttons}>
+          <ActionButton icon="book-outline" label="Пример из НТП" onPress={askExample} />
+          <ActionButton
+            icon="camera-outline"
+            label={photoBusy ? 'Распознаю фото…' : 'Заполнить по фото строки сортамента'}
+            busy={photoBusy}
+            onPress={askPhoto}
+          />
+          {notice && (
+            <ThemedText type="small" style={{ color: notice.tone === 'error' ? theme.danger : theme.accentText }}>
+              {notice.text}
+            </ThemedText>
+          )}
+        </View>
+
+        <ThemedText type="smallBold" style={styles.section}>
+          Профиль и сталь
+        </ThemedText>
+        <View style={styles.field}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Обозначение профиля
+          </ThemedText>
+          <TextInput
+            accessibilityLabel="Обозначение профиля"
+            style={[styles.text, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            value={form.designation}
+            onChangeText={(designation) => setForm((f) => ({ ...f, designation }))}
+            placeholder="Например, 30Б1 или IPE 300"
+            placeholderTextColor={theme.textSecondary}
+            autoCorrect={false}
+            maxLength={40}
+          />
+        </View>
+        <View style={styles.field}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Сталь
+          </ThemedText>
+          <ChoiceChips
+            options={STEEL_GRADES.map((g) => ({ value: g, label: g }))}
+            value={form.grade}
+            onChange={(grade) => setForm((f) => ({ ...f, grade }))}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            fy — по Таблице 3.1 (EN 10025-2) в зависимости от толщины
+          </ThemedText>
+        </View>
+
+        <ThemedText type="smallBold" style={styles.section}>
+          Сечение (из сортамента)
+        </ThemedText>
+        {SECTION_FIELDS.map(field)}
+
+        <ThemedText type="smallBold" style={styles.section}>
+          Балка и нагрузки
+        </ThemedText>
+        {BEAM_FIELDS.map(field)}
+
+        <PressableScale accessibilityRole="button" onPress={check} style={[styles.checkButton, { backgroundColor: theme.primary }]}>
+          <ThemedText type="smallBold" style={styles.checkText}>
+            Проверить
+          </ThemedText>
+        </PressableScale>
+
+        <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
+          Предварительный расчёт, не заменяет проверку инженером.
+        </ThemedText>
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+function ActionButton({
+  icon,
+  label,
+  busy = false,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={busy}
+      onPress={onPress}
+      style={[styles.action, { borderColor: theme.tint, backgroundColor: theme.backgroundElement }]}>
+      {busy ? <ActivityIndicator color={theme.tint} /> : <Ionicons name={icon} size={20} color={theme.tint} />}
+      <ThemedText type="smallBold" style={[styles.actionText, { color: theme.tint }]}>
+        {label}
+      </ThemedText>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: Spacing.four, gap: Spacing.three, paddingBottom: Spacing.six },
+  card: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 4 },
+  buttons: { gap: Spacing.two },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.three - 2,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  actionText: { flexShrink: 1, textAlign: 'center' },
+  section: { fontSize: 16, marginTop: Spacing.two },
+  field: { gap: Spacing.one },
+  text: { fontSize: 18, paddingVertical: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: 10 },
+  checkButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
+  checkText: { color: '#ffffff', fontSize: 17 },
+  disclaimer: { fontStyle: 'italic' },
+});

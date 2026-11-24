@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ChoiceChips } from '@/components/choice-chips';
 import { FadeInItem, PressableScale } from '@/components/motion';
+import { FormField } from '@/components/number-field';
 import { StepsBlock } from '@/components/steps-block';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -13,7 +13,7 @@ import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { formatOutput, initialInputs, runCalculator, type RunResult } from '@/calculators/engine';
 import { findCalculator } from '@/calculators/registry';
-import type { CalculatorDef, FieldDef } from '@/calculators/types';
+import type { CalculatorDef } from '@/calculators/types';
 import { useServerAddress } from '@/chat/use-server-address';
 import { applyExtraction, photoRequestFields, supportsPhoto, type PhotoStatus } from '@/photo/apply';
 import { extractFromPhoto } from '@/photo/client';
@@ -214,7 +214,7 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
         )}
 
         {calc.fields.map((field) => (
-          <Field
+          <FormField
             key={field.key}
             field={field}
             value={inputs[field.key] ?? ''}
@@ -293,90 +293,6 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   );
 }
 
-function Field({
-  field,
-  value,
-  error,
-  photo,
-  onChange,
-}: {
-  field: FieldDef;
-  value: string;
-  error?: string;
-  /** Пометка распознавания по фото. */
-  photo?: PhotoStatus;
-  onChange: (value: string) => void;
-}) {
-  const theme = useTheme();
-
-  if (field.kind === 'choice') {
-    return (
-      <View style={styles.field}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {field.label}
-        </ThemedText>
-        <ChoiceChips options={field.options} value={value} onChange={onChange} />
-      </View>
-    );
-  }
-
-  const allowsMinus = field.range === 'any';
-  const border = error
-    ? { borderColor: theme.danger, borderWidth: 1 }
-    : photo === 'filled'
-      ? { borderColor: theme.accent, borderWidth: 2 }
-      : null;
-
-  return (
-    <View style={styles.field}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {field.label}
-      </ThemedText>
-      <View style={[styles.inputRow, { backgroundColor: theme.backgroundElement }, border]}>
-        <TextInput
-          accessibilityLabel={field.unit ? `${field.label}, ${field.unit}` : field.label}
-          accessibilityHint={photo === 'filled' ? 'Распознано по фото, проверьте значение' : undefined}
-          style={[styles.input, { color: theme.text }]}
-          value={value}
-          onChangeText={onChange}
-          // На iPhone в decimal-pad нет минуса — для полей, где он нужен, обычная цифровая клавиатура.
-          keyboardType={allowsMinus ? 'numbers-and-punctuation' : 'decimal-pad'}
-          placeholder="0"
-          placeholderTextColor={theme.textSecondary}
-          returnKeyType="done"
-        />
-        {field.unit && (
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            {field.unit}
-          </ThemedText>
-        )}
-      </View>
-      {error ? (
-        <ThemedText type="small" style={{ color: theme.danger }}>
-          {error}
-        </ThemedText>
-      ) : photo === 'filled' ? (
-        <View style={styles.photoMark}>
-          <Ionicons name="camera" size={13} color={theme.accent} />
-          <ThemedText type="small" style={{ color: theme.accent }}>
-            распознано по фото — проверьте
-          </ThemedText>
-        </View>
-      ) : photo === 'unsure' ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
-          не удалось уверенно распознать — введите вручную
-        </ThemedText>
-      ) : (
-        field.hint && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {field.hint}
-          </ThemedText>
-        )
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.three },
@@ -393,16 +309,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   photoHint: { fontSize: 12, lineHeight: 16 },
-  photoMark: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  field: { gap: Spacing.one },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 10,
-  },
-  input: { flex: 1, fontSize: 18, paddingVertical: Spacing.three },
   calcButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   calcButtonText: { color: '#ffffff', fontSize: 17 },
   result: { padding: Spacing.three, borderRadius: 14, borderWidth: 1, gap: Spacing.two },

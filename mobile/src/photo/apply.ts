@@ -29,7 +29,12 @@ export function supportsPhoto(def: CalculatorDef): boolean {
 
 /** Описание полей для сервера: ключ, подпись, допустимые единицы. */
 export function photoRequestFields(def: CalculatorDef) {
-  return photoFields(def).map((f) => ({
+  return requestFieldsFor(photoFields(def));
+}
+
+/** То же для любого списка полей (например, строка сортамента на экране проверки балки). */
+export function requestFieldsFor(fields: readonly NumberField[]) {
+  return fields.filter((f) => (f.photoUnits?.length ?? 0) > 0).map((f) => ({
     key: f.key,
     label: f.label,
     units: f.photoUnits!.map((u) => u.unit),
@@ -52,10 +57,19 @@ export interface ApplyResult {
 }
 
 export function applyExtraction(def: CalculatorDef, fields: Record<string, ExtractedField | undefined>): ApplyResult {
+  return applyToFields(photoFields(def), fields);
+}
+
+/** Распознанное → значения для любого списка полей с photoUnits. */
+export function applyToFields(
+  defs: readonly NumberField[],
+  fields: Record<string, ExtractedField | undefined>,
+): ApplyResult {
   const values: Record<string, string> = {};
   const status: Record<string, PhotoStatus> = {};
 
-  for (const field of photoFields(def)) {
+  for (const field of defs) {
+    if (!field.photoUnits?.length) continue;
     const e = fields[field.key];
     if (!e || e.value === null) continue; // на фото этого нет — поле не трогаем
 

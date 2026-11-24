@@ -164,6 +164,8 @@ function RootNavigator() {
         <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
+        <Stack.Screen name="steel-beam" options={{ title: 'Стальная балка', ...withBackButton }} />
+        <Stack.Screen name="steel-beam-result" options={{ title: 'Результат', ...withBackButton }} />
         <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
         <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
       </Stack.Protected>

@@ -44,7 +44,7 @@ export function formulaToHtml(f: Formula): string {
     .join('');
 }
 
-function pad2(n: number): string {
+export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
@@ -67,9 +67,9 @@ function inputValue(calc: CalculatorDef, key: string, raw: string): string {
   return Number.isFinite(n) ? formatNumber(n, 6) : raw;
 }
 
-const LOGO_SVG = `<svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1E3A8A"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/><rect x="16" y="15" width="28" height="6" rx="2" fill="#fff"/><rect x="27" y="20" width="6" height="24" rx="1.5" fill="#fff"/><rect x="16" y="43" width="28" height="6" rx="2" fill="#fff"/><circle cx="47" cy="47" r="11" fill="#F97316" stroke="#1E3A8A" stroke-width="2.5"/><path d="M41.8 47.3 L45.4 50.8 L52.3 43.6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+export const LOGO_SVG = `<svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1E3A8A"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/><rect x="16" y="15" width="28" height="6" rx="2" fill="#fff"/><rect x="27" y="20" width="6" height="24" rx="1.5" fill="#fff"/><rect x="16" y="43" width="28" height="6" rx="2" fill="#fff"/><circle cx="47" cy="47" r="11" fill="#F97316" stroke="#1E3A8A" stroke-width="2.5"/><path d="M41.8 47.3 L45.4 50.8 L52.3 43.6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
 
-const STYLE = `
+export const REPORT_STYLE = `
   :root { color-scheme: light only; }
   @page { size: A4; margin: 16mm 14mm; }
   * { box-sizing: border-box; }
@@ -141,7 +141,7 @@ export function buildReportHtml(r: ReportData): string {
 <meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(reportFileName(calc, r.date))}</title>
-<style>${STYLE}</style>
+<style>${REPORT_STYLE}</style>
 </head>
 <body>
 <header>
