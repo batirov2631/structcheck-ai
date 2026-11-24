@@ -5,7 +5,7 @@
 
 import { escapeHtml, formatReportDate, LOGO_SVG, pad2, REPORT_DISCLAIMER, REPORT_STYLE } from '../report/html';
 import type { SteelBeamInput, SteelBeamResult } from '../core/beam/steelBeam';
-import { BEAM_FIELDS, SECTION_FIELDS, type SteelForm } from './form';
+import { BEAM_FIELDS, formWarnings, SECTION_FIELDS, type SteelForm } from './form';
 import { checkRows, statusIcon, verdictText } from './summary';
 
 export const STEEL_TITLE = 'Проверка стальной балки по СП РК EN 1993-1-1:2005/2011';
@@ -59,7 +59,9 @@ export function buildSteelReportHtml(r: SteelReportData): string {
     )
     .join('');
 
-  const reasons = r.result.reasons.map((x) => `<p class="note">⚠️ ${escapeHtml(x)}</p>`).join('');
+  const reasons = [...r.result.reasons, ...formWarnings(r.input)]
+    .map((x) => `<p class="note">⚠️ ${escapeHtml(x)}</p>`)
+    .join('');
 
   const steps = r.result.steps
     .map(

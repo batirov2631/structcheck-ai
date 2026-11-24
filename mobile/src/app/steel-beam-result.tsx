@@ -21,7 +21,7 @@ import { useProfile } from '@/profile/profile-context';
 import { REPORT_DISCLAIMER } from '@/report/html';
 import { sharePdf } from '@/report/share';
 import { useSettings } from '@/settings/settings-context';
-import { parseSteelForm, type SteelForm } from '@/steel/form';
+import { formWarnings, parseSteelForm, type SteelForm } from '@/steel/form';
 import { buildSteelReportHtml, steelReportFileName } from '@/steel/report';
 import { checkRows, statusIcon, verdictText, type CheckRow } from '@/steel/summary';
 
@@ -63,6 +63,7 @@ export default function SteelBeamResultScreen() {
 
   const { form, input, result } = c;
   const rows = checkRows(result);
+  const warnings = formWarnings(input);
   const verdictColor =
     result.verdict === 'ok' ? theme.success : result.verdict === 'fail' ? theme.danger : theme.accentText;
 
@@ -115,6 +116,15 @@ export default function SteelBeamResultScreen() {
             </View>
           </ThemedView>
         </FadeInItem>
+
+        {warnings.map((w) => (
+          <ThemedView key={w} type="backgroundElement" style={[styles.warning, { borderColor: theme.accent }]}>
+            <Ionicons name="warning-outline" size={18} color={theme.accentText} />
+            <ThemedText type="small" style={[styles.flex, { color: theme.accentText }]}>
+              {w}
+            </ThemedText>
+          </ThemedView>
+        ))}
 
         <View style={styles.rows}>
           {rows.map((row, i) => (
@@ -220,6 +230,7 @@ const styles = StyleSheet.create({
   verdict: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 2 },
   verdictText: { fontSize: 17 },
   rows: { gap: Spacing.two },
+  warning: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1 },
   check: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 6 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   icon: { fontSize: 20 },

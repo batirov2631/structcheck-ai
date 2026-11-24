@@ -64,6 +64,19 @@ export interface CheckResult {
   ok: boolean;
 }
 
+/**
+ * Изгиб. resistance/utilization/ok = null, если момент не определяется: VEd > Vpl,Rd —
+ * сечение не проходит по срезу, 6.2.8 не применяем (notDetermined).
+ */
+export interface BendingCheck {
+  value: number;
+  resistance: number | null;
+  utilization: number | null;
+  ok: boolean | null;
+  reducedByShear: boolean;
+  notDetermined: boolean;
+}
+
 export interface SteelBeamResult {
   /** ok — все проверки прошли; fail — какая-то не прошла; unsupported — эта версия не может проверить (причины в reasons). */
   verdict: 'ok' | 'fail' | 'unsupported';
@@ -72,7 +85,7 @@ export interface SteelBeamResult {
   sectionClass: SectionClass | null;
   MEd_kNm: number;
   VEd_kN: number;
-  bending: CheckResult & { reducedByShear: boolean };
+  bending: BendingCheck;
   shear: CheckResult;
   deflection: { value: number; limit: number | null; utilization: number | null; ok: boolean | null };
   steps: CalcStep[];
@@ -162,10 +175,19 @@ export function shearBucklingCheck(s: Pick<SteelSection, 'h_mm' | 'tf_mm' | 'tw_
   return { ratio, limit, needed: ratio > limit };
 }
 
+export type ReducedBending =
+  | { state: 'full'; rho: 0; M_Nmm: number }
+  | { state: 'reduced'; rho: number; M_Nmm: number }
+  /** VEd > Vpl,Rd: сечение не проходит по срезу, изгиб с учётом среза не определяется. */
+  | { state: 'notDetermined'; rho: null; M_Nmm: null };
+
 /**
- * Изгиб с учётом среза, 6.2.8: при VEd ≤ 0,5·Vpl,Rd — без снижения (2); иначе ρ = (2VEd/Vpl,Rd − 1)² и
+ * Изгиб с учётом среза, 6.2.8: при VEd ≤ 0,5·Vpl,Rd — без снижения (2);
+ * при 0,5·Vpl,Rd < VEd ≤ Vpl,Rd — ρ = (2VEd/Vpl,Rd − 1)² (тогда 0 < ρ ≤ 1) и
  * классы 1–2: My,V,Rd = (Wpl,y − ρ·Aw²/(4tw))·fy/γM0, но ≤ Mc,Rd (6.30), Aw = hw·tw;
  * класс 3: по сниженному пределу текучести (1 − ρ)·fy (6.29).
+ * При VEd > Vpl,Rd ρ стало бы больше 1, а момент — отрицательным: такое сечение не проходит по срезу,
+ * изгиб с учётом среза не определяется. Результат всегда в пределах 0 ≤ M ≤ Mc,Rd.
  */
 export function reducedBendingResistance(
   cls: SectionClass,
@@ -174,14 +196,15 @@ export function reducedBendingResistance(
   gM0: number,
   VEd_N: number,
   Vpl_N: number,
-) {
+): ReducedBending {
   const Mc = bendingResistance(cls, s, fy, gM0);
-  if (VEd_N <= 0.5 * Vpl_N) return { reduced: false, rho: 0, M_Nmm: Mc };
+  if (VEd_N <= 0.5 * Vpl_N) return { state: 'full', rho: 0, M_Nmm: Mc };
+  if (VEd_N > Vpl_N) return { state: 'notDetermined', rho: null, M_Nmm: null };
   const rho = (2 * VEd_N / Vpl_N - 1) ** 2;
-  if (cls === 3) return { reduced: true, rho, M_Nmm: (s.Wel_y_mm3 * (1 - rho) * fy) / gM0 };
   const Aw = (s.h_mm - 2 * s.tf_mm) * s.tw_mm;
-  const M = ((s.Wpl_y_mm3 - (rho * Aw * Aw) / (4 * s.tw_mm)) * fy) / gM0;
-  return { reduced: true, rho, M_Nmm: Math.min(M, Mc) };
+  const M =
+    cls === 3 ? (s.Wel_y_mm3 * (1 - rho) * fy) / gM0 : ((s.Wpl_y_mm3 - (rho * Aw * Aw) / (4 * s.tw_mm)) * fy) / gM0;
+  return { state: 'reduced', rho, M_Nmm: Math.min(Math.max(M, 0), Mc) };
 }
 
 // ---------- проверка целиком ----------
@@ -205,6 +228,8 @@ function validate(i: SteelBeamInput) {
   positive(s.Iy_mm4, 'Момент инерции Iy');
   positive(s.Wpl_y_mm3, 'Момент сопротивления Wpl,y');
   positive(s.Wel_y_mm3, 'Момент сопротивления Wel,y');
+  if (s.tw_mm >= s.b_mm) throw new Error('Толщина стенки tw должна быть меньше ширины полки b.');
+  if (2 * s.tf_mm >= s.h_mm) throw new Error('Две толщины полки 2·tf должны быть меньше высоты h.');
   if (s.h_mm - 2 * s.tf_mm - 2 * s.r_mm <= 0) throw new Error('Размеры сечения несовместимы: h − 2tf − 2r ≤ 0.');
   if (i.deflectionLimitN !== null) positive(i.deflectionLimitN, 'Предельный прогиб L/n: n');
 }
@@ -234,7 +259,7 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
     ref: STATICS_REF,
   });
 
-  const empty = { value: 0, resistance: 0, utilization: 0, ok: false };
+  const empty: CheckResult = { value: 0, resistance: 0, utilization: 0, ok: false };
   const fail = (why: string): SteelBeamResult => ({
     verdict: 'unsupported',
     reasons: [...reasons, why],
@@ -242,7 +267,7 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
     sectionClass: null,
     MEd_kNm: MEd,
     VEd_kN: VEd,
-    bending: { ...empty, reducedByShear: false },
+    bending: { value: MEd, resistance: null, utilization: null, ok: null, reducedByShear: false, notDetermined: false },
     shear: empty,
     deflection: { value: 0, limit: null, utilization: null, ok: null },
     steps,
@@ -279,7 +304,7 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
   // 4. Срез.
   const av = shearArea(s, eta);
   const Vpl = plasticShearResistance(av.Av_mm2, fy, gM0);
-  const shear: CheckResult = { value: VEd, resistance: Vpl / 1e3, utilization: (VEd * 1e3) / Vpl, ok: VEd * 1e3 <= Vpl };
+  const shear: CheckResult = { value: VEd, resistance: Vpl / 1e3, utilization: Math.max(0, (VEd * 1e3) / Vpl), ok: VEd * 1e3 <= Vpl };
   steps.push({
     title: 'Срез',
     text:
@@ -300,13 +325,18 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
   const Mc = bendingResistance(c.cls, s, fy, gM0);
   const red = reducedBendingResistance(c.cls, s, fy, gM0, VEd * 1e3, Vpl);
   const W = c.cls <= 2 ? `Wpl,y = ${f(s.Wpl_y_mm3, 0)}` : `Wel,y = ${f(s.Wel_y_mm3, 0)}`;
-  const bending = {
-    value: MEd,
-    resistance: red.M_Nmm / 1e6,
-    utilization: (MEd * 1e6) / red.M_Nmm,
-    ok: MEd * 1e6 <= red.M_Nmm,
-    reducedByShear: red.reduced,
-  };
+  const bending: BendingCheck =
+    red.state === 'notDetermined'
+      ? { value: MEd, resistance: null, utilization: null, ok: null, reducedByShear: false, notDetermined: true }
+      : {
+          value: MEd,
+          resistance: red.M_Nmm / 1e6,
+          // Проценты не бывают отрицательными; M,Rd = 0 — несущей способности нет, использование бесконечное.
+          utilization: red.M_Nmm > 0 ? Math.max(0, (MEd * 1e6) / red.M_Nmm) : Number.POSITIVE_INFINITY,
+          ok: MEd * 1e6 <= red.M_Nmm,
+          reducedByShear: red.state === 'reduced',
+          notDetermined: false,
+        };
   steps.push({
     title: 'Изгиб',
     text: `Mc,Rd = ${W} мм³ · ${fy} / ${f(gM0, 2)} = ${f(Mc / 1e6)} кН·м`,
@@ -314,11 +344,15 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
   });
   steps.push({
     title: 'Изгиб с учётом среза',
-    text: red.reduced
-      ? `VEd = ${f(VEd)} > 0,5·Vpl,Rd = ${f(Vpl / 2e3)} кН → ρ = (2VEd/Vpl,Rd − 1)² = ${f(red.rho, 3)}; ` +
-        `M,Rd = ${f(bending.resistance)} кН·м (в запас: Mmax и Vmax в одном сечении). MEd/M,Rd = ${f(bending.utilization, 2)} ${bending.ok ? '≤' : '>'} 1,0`
-      : `VEd = ${f(VEd)} ≤ 0,5·Vpl,Rd = ${f(Vpl / 2e3)} кН → влиянием среза пренебрегаем. ` +
-        `MEd/Mc,Rd = ${f(MEd)}/${f(bending.resistance)} = ${f(bending.utilization, 2)} ${bending.ok ? '≤' : '>'} 1,0`,
+    text:
+      red.state === 'notDetermined'
+        ? `VEd = ${f(VEd)} > Vpl,Rd = ${f(Vpl / 1e3)} кН → изгиб с учётом среза не определяется: сечение не проходит по срезу ` +
+          `(п. 6.2.8 применяем при 0,5·Vpl,Rd < VEd ≤ Vpl,Rd).`
+        : red.state === 'reduced'
+          ? `0,5·Vpl,Rd = ${f(Vpl / 2e3)} < VEd = ${f(VEd)} ≤ Vpl,Rd = ${f(Vpl / 1e3)} кН → ρ = (2VEd/Vpl,Rd − 1)² = ${f(red.rho, 3)}; ` +
+            `M,Rd = ${f(red.M_Nmm / 1e6)} кН·м (в запас: Mmax и Vmax в одном сечении). MEd/M,Rd = ${f(bending.utilization ?? 0, 2)} ${bending.ok ? '≤' : '>'} 1,0`
+          : `VEd = ${f(VEd)} ≤ 0,5·Vpl,Rd = ${f(Vpl / 2e3)} кН → влиянием среза пренебрегаем. ` +
+            `MEd/Mc,Rd = ${f(MEd)}/${f(red.M_Nmm / 1e6)} = ${f(bending.utilization ?? 0, 2)} ${bending.ok ? '≤' : '>'} 1,0`,
     ref: `${ref(norms.clauses.bendingShear)}; ${ref(norms.clauses.bending)}`,
   });
 
@@ -341,7 +375,7 @@ export function checkSteelBeam(input: SteelBeamInput): SteelBeamResult {
   });
   if (limit !== null) notes.push(`Предельный прогиб L/${n} задан пользователем: в документах (СП РК EN 1993-1-1 п. 7.2.1, НП.2.21) числа нет.`);
 
-  const allOk = shear.ok && bending.ok && deflection.ok !== false;
+  const allOk = shear.ok && bending.ok === true && deflection.ok !== false;
   return {
     verdict: reasons.length > 0 ? 'unsupported' : allOk ? 'ok' : 'fail',
     reasons,

@@ -117,15 +117,36 @@ describe('пример 20 НТП (стр. 119–123, PDF 125–129): изгиб,
   it('M+V (6.2.8, 6.30): VEd = 525 > 0,5·689,2 → ρ = 0,27, My,V,Rd = 386,8 кН·м', () => {
     const Vpl = plasticShearResistance(shearArea(UB_406, 1.2).Av_mm2, 275, 1.0);
     const r = reducedBendingResistance(1, UB_406, 275, 1.0, 525e3, Vpl);
-    expect(r.reduced).toBe(true);
+    expect(r.state).toBe('reduced');
     expect(r.rho).toBeCloseTo(0.274, 3);
-    expect(r.M_Nmm / 1e6).toBeCloseTo(386.8, 1);
+    expect(r.M_Nmm! / 1e6).toBeCloseTo(386.8, 1);
   });
 
   it('VEd ≤ 0,5·Vpl,Rd — влиянием среза пренебрегаем (6.2.8(2))', () => {
     const r = reducedBendingResistance(1, UB_406, 275, 1.0, 300e3, 689.2e3);
-    expect(r.reduced).toBe(false);
-    expect(r.M_Nmm / 1e6).toBeCloseTo(412.8, 1);
+    expect(r.state).toBe('full');
+    expect(r.M_Nmm! / 1e6).toBeCloseTo(412.8, 1);
+  });
+
+  it('VEd > Vpl,Rd — изгиб с учётом среза не определяется (раньше было ρ = 6,05 и M = −76 кН·м)', () => {
+    // ρ = (2·1,73 − 1)² = 6,05 — случай со скриншота: VEd = 1,73·Vpl,Rd
+    const r = reducedBendingResistance(1, UB_406, 275, 1.0, 1.73 * 664.37e3, 664.37e3);
+    expect(r).toEqual({ state: 'notDetermined', rho: null, M_Nmm: null });
+  });
+
+  it('0,5·Vpl < VEd ≤ Vpl,Rd — снижение по 6.2.8, и всегда 0 ≤ M ≤ Mc,Rd (граница VEd = Vpl: ρ = 1)', () => {
+    const Mc = bendingResistance(1, UB_406, 275, 1.0);
+    for (const k of [0.51, 0.75, 0.99, 1.0]) {
+      const r = reducedBendingResistance(1, UB_406, 275, 1.0, k * 664.37e3, 664.37e3);
+      expect(r.state).toBe('reduced');
+      expect(r.rho!).toBeGreaterThan(0);
+      expect(r.rho!).toBeLessThanOrEqual(1);
+      expect(r.M_Nmm!).toBeGreaterThanOrEqual(0);
+      expect(r.M_Nmm!).toBeLessThanOrEqual(Mc);
+    }
+    // Класс 3: (1 − ρ)·fy при ρ = 1 даёт 0, а не отрицательное число.
+    const c3 = reducedBendingResistance(3, UB_406, 275, 1.0, 664.37e3, 664.37e3);
+    expect(c3.M_Nmm).toBe(0);
   });
 
   it('местная устойчивость стенки при сдвиге (6.22): hw/tw = 380,8/9,5 = 40,1 ≤ 72ε/η — не нужна', () => {
@@ -192,6 +213,17 @@ describe('checkSteelBeam — вся проверка шарнирной балк
     const r = checkSteelBeam({ ...base, span_m: 1.4, qEd_kN_per_m: 800 });
     expect(r.bending.reducedByShear).toBe(true);
     expect(r.bending.resistance).toBeCloseTo(368.2, 1);
+    expect(r.shear.ok).toBe(true);
+  });
+
+  it('VEd > Vpl,Rd: срез не проходит, изгиб «не определяется», отрицательных чисел нет', () => {
+    // L = 1,4 м, q = 1000 → VEd = 700 > Vpl,Rd = 664,4 кН
+    const r = checkSteelBeam({ ...base, span_m: 1.4, qEd_kN_per_m: 1000 });
+    expect(r.verdict).toBe('fail');
+    expect(r.shear.ok).toBe(false);
+    expect(r.bending).toMatchObject({ notDetermined: true, resistance: null, utilization: null, ok: null });
+    expect(r.steps.find((s) => s.title === 'Изгиб с учётом среза')!.text).toMatch(/не определяется/);
+    expect(r.steps.map((s) => s.text).join(' ')).not.toMatch(/−\d|-\d+,\d+ кН·м/);
   });
 
   it('предел прогиба не задан — прогиб считается, но не проверяется', () => {
@@ -217,5 +249,7 @@ describe('checkSteelBeam — вся проверка шарнирной балк
   it('неверные данные — понятная ошибка', () => {
     expect(() => checkSteelBeam({ ...base, span_m: 0 })).toThrow(/Пролёт/);
     expect(() => checkSteelBeam({ ...base, section: { ...UB_406, Wel_y_mm3: -1 } })).toThrow(/Wel/);
+    expect(() => checkSteelBeam({ ...base, section: { ...UB_406, tw_mm: 200 } })).toThrow(/tw/);
+    expect(() => checkSteelBeam({ ...base, section: { ...UB_406, tf_mm: 210 } })).toThrow(/2·tf/);
   });
 });

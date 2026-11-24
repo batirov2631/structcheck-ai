@@ -21,6 +21,12 @@ export function fmt(n: number, digits = 1): string {
   return n.toFixed(digits).replace('.', ',');
 }
 
+/** Процент использования: целый, никогда не отрицательный; бесконечность (нет несущей способности) — 999+. */
+export function percentOf(utilization: number): number {
+  if (!Number.isFinite(utilization)) return 999;
+  return Math.max(0, Math.round(utilization * 100));
+}
+
 export function statusIcon(s: CheckStatus): string {
   return s === 'ok' ? '✅' : s === 'fail' ? '❌' : '—';
 }
@@ -30,16 +36,25 @@ export function checkRows(r: SteelBeamResult): CheckRow[] {
   const computed = r.sectionClass !== null && r.sectionClass !== 4 && r.fy !== null;
   const rows: CheckRow[] = [];
 
+  const b = r.bending;
   rows.push(
-    computed
-      ? {
-          key: 'bending',
-          title: 'Изгиб',
-          status: r.bending.ok ? 'ok' : 'fail',
-          percent: Math.round(r.bending.utilization * 100),
-          detail: `MEd = ${fmt(r.MEd_kNm)} кН·м; ${r.bending.reducedByShear ? 'M,Rd с учётом среза' : 'Mc,Rd'} = ${fmt(r.bending.resistance)} кН·м`,
-        }
-      : { key: 'bending', title: 'Изгиб', status: 'none', percent: null, detail: 'Не проверено' },
+    !computed
+      ? { key: 'bending', title: 'Изгиб', status: 'none', percent: null, detail: 'Не проверено' }
+      : b.notDetermined || b.resistance === null || b.utilization === null
+        ? {
+            key: 'bending',
+            title: 'Изгиб',
+            status: 'none',
+            percent: null,
+            detail: `MEd = ${fmt(r.MEd_kNm)} кН·м; не определяется — сечение не проходит по срезу`,
+          }
+        : {
+            key: 'bending',
+            title: 'Изгиб',
+            status: b.ok ? 'ok' : 'fail',
+            percent: percentOf(b.utilization),
+            detail: `MEd = ${fmt(r.MEd_kNm)} кН·м; ${b.reducedByShear ? 'M,Rd с учётом среза' : 'Mc,Rd'} = ${fmt(b.resistance)} кН·м`,
+          },
   );
   rows.push(
     computed
@@ -47,7 +62,7 @@ export function checkRows(r: SteelBeamResult): CheckRow[] {
           key: 'shear',
           title: 'Срез',
           status: r.shear.ok ? 'ok' : 'fail',
-          percent: Math.round(r.shear.utilization * 100),
+          percent: percentOf(r.shear.utilization),
           detail: `VEd = ${fmt(r.VEd_kN)} кН; Vpl,Rd = ${fmt(r.shear.resistance)} кН`,
         }
       : { key: 'shear', title: 'Срез', status: 'none', percent: null, detail: 'Не проверено' },
@@ -69,7 +84,7 @@ export function checkRows(r: SteelBeamResult): CheckRow[] {
             key: 'deflection',
             title: 'Прогиб',
             status: d.ok ? 'ok' : 'fail',
-            percent: Math.round(d.utilization * 100),
+            percent: percentOf(d.utilization),
             detail: `w = ${fmt(d.value, 2)} мм; допустимый ${fmt(d.limit, 2)} мм`,
           },
   );

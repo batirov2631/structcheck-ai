@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { checkSteelBeam } from '../core/beam/steelBeam';
 import { applyToFields, requestFieldsFor } from '../photo/apply';
-import { applyExample, NTP_EXAMPLES, parseSteelForm, SECTION_FIELDS, type SteelForm } from './form';
+import { applyExample, formWarnings, NTP_EXAMPLES, parseSteelForm, SECTION_FIELDS, type SteelForm } from './form';
 import { buildSteelReportHtml, steelReportFileName } from './report';
-import { checkRows } from './summary';
+import { checkRows, percentOf } from './summary';
 
 /** Пример 20 НТП + условные Iy, Wel,y и нагрузки (их в примере нет). */
 const FULL: SteelForm = {
@@ -42,6 +42,24 @@ describe('форма: разбор ввода', () => {
     expect(p.errors.tw).toMatch(/число/);
     expect(p.errors.qEd).toMatch(/меньше 0/);
     expect(p.errors.r).toBeUndefined(); // r = 0 допустим
+  });
+
+  it('геометрия: tw < b и 2·tf < h — иначе ошибка у поля', () => {
+    const p = parseSteelForm({ ...FULL, values: { ...FULL.values, tw: '200', tf: '220' } });
+    expect(!p.ok && p.errors.tw).toMatch(/меньше ширины b/);
+    expect(!p.ok && p.errors.tf).toMatch(/2·tf < h/);
+  });
+
+  it('предупреждения: перепутаны Wpl и Wel; нагрузка больше 200 кН/м — «проверьте единицы»', () => {
+    const swapped = parseSteelForm({ ...FULL, values: { ...FULL.values, Wpl: '1320', Wel: '1501' } });
+    if (!swapped.ok) throw new Error();
+    expect(formWarnings(swapped.input).join(' ')).toMatch(/перепутаны Wpl и Wel/);
+    const heavy = parseSteelForm({ ...FULL, values: { ...FULL.values, qEd: '60000' } });
+    if (!heavy.ok) throw new Error();
+    expect(formWarnings(heavy.input).join(' ')).toMatch(/проверьте единицы/);
+    const normal = parseSteelForm(FULL);
+    if (!normal.ok) throw new Error();
+    expect(formWarnings(normal.input)).toEqual([]);
   });
 });
 
@@ -97,6 +115,22 @@ describe('сводка и PDF', () => {
       ['shear', 'ok', 27],
       ['deflection', 'ok', 62],
     ]);
+  });
+
+  it('VEd > Vpl,Rd: изгиб «не определяется — сечение не проходит по срезу», срез ❌, проценты не отрицательные', () => {
+    const p3 = parseSteelForm({ ...FULL, values: { ...FULL.values, L: '1,4', qEd: '1000' } });
+    if (!p3.ok) throw new Error();
+    const rows = checkRows(checkSteelBeam(p3.input));
+    expect(rows[0]).toMatchObject({ key: 'bending', status: 'none', percent: null });
+    expect(rows[0].detail).toMatch(/не определяется — сечение не проходит по срезу/);
+    expect(rows[1]).toMatchObject({ key: 'shear', status: 'fail' });
+    for (const r of rows) if (r.percent !== null) expect(r.percent).toBeGreaterThanOrEqual(0);
+  });
+
+  it('процент: никогда не отрицательный', () => {
+    expect(percentOf(-13.91)).toBe(0);
+    expect(percentOf(0.654)).toBe(65);
+    expect(percentOf(Number.POSITIVE_INFINITY)).toBe(999);
   });
 
   it('предел прогиба не задан — прогиб «не проверено», без процента', () => {

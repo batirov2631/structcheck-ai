@@ -133,6 +133,9 @@ export function parseSteelForm(form: SteelForm): ParsedForm {
     else nums[f.key] = x;
   }
   if (!STEEL_GRADES.includes(form.grade)) errors.grade = 'Выберите сталь';
+  // Геометрия двутавра: стенка тоньше ширины полки, две полки ниже высоты.
+  if (nums.tw !== undefined && nums.b !== undefined && nums.tw >= nums.b) errors.tw = 'Толщина стенки tw должна быть меньше ширины b';
+  if (nums.tf !== undefined && nums.h !== undefined && 2 * nums.tf >= nums.h) errors.tf = 'Должно быть 2·tf < h';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   return {
@@ -157,6 +160,27 @@ export function parseSteelForm(form: SteelForm): ParsedForm {
       },
     },
   };
+}
+
+/** Нагрузка больше этой — скорее всего, ошибка единиц (Н/м вместо кН/м и т. п.). */
+export const LOAD_WARNING_KN_PER_M = 200;
+
+/**
+ * Предупреждения: расчёт возможен, но данные похожи на ошибку. Пользователь подтверждает,
+ * и они же попадают в пометки результата и PDF.
+ */
+export function formWarnings(input: SteelBeamInput): string[] {
+  const w: string[] = [];
+  if (input.section.Wpl_y_mm3 < input.section.Wel_y_mm3) {
+    w.push('Wpl,y меньше Wel,y — похоже, перепутаны Wpl и Wel (у двутавра Wpl,y больше Wel,y).');
+  }
+  if (input.qEd_kN_per_m > LOAD_WARNING_KN_PER_M) {
+    w.push(`Расчётная нагрузка qEd больше ${LOAD_WARNING_KN_PER_M} кН/м — проверьте единицы.`);
+  }
+  if (input.qSls_kN_per_m > LOAD_WARNING_KN_PER_M) {
+    w.push(`Нагрузка для прогиба больше ${LOAD_WARNING_KN_PER_M} кН/м — проверьте единицы.`);
+  }
+  return w;
 }
 
 /** Применить пример: поля примера заменяют введённое, остальные очищаются (чтобы не смешать с чужими числами). */

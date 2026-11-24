@@ -61,8 +61,6 @@ export function FormField({
           onChangeText={onChange}
           // На iPhone в decimal-pad нет минуса — для полей, где он нужен, обычная цифровая клавиатура.
           keyboardType={allowsMinus ? 'numbers-and-punctuation' : 'decimal-pad'}
-          placeholder="0"
-          placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
         />
         {field.unit && (

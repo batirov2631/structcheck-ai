@@ -27,6 +27,7 @@ import {
   BEAM_FIELDS,
   CALC_ID,
   EMPTY_FORM,
+  formWarnings,
   NTP_EXAMPLES,
   parseSteelForm,
   PHOTO_TITLE,
@@ -124,15 +125,26 @@ export default function SteelBeamInputScreen() {
     if (!parsed.ok) {
       setErrors(parsed.errors);
       haptic.error();
-      setNotice({ tone: 'error', text: 'Заполните поля, отмеченные красным.' });
+      setNotice({ tone: 'error', text: 'Исправьте поля, отмеченные красным.' });
       return;
     }
     setNotice(null);
     const fromPhoto = Object.keys(photoStatus).filter((k) => photoStatus[k] === 'filled');
-    router.push({
-      pathname: '/steel-beam-result',
-      params: { form: JSON.stringify(form), photo: JSON.stringify(fromPhoto) },
-    });
+    const open = () =>
+      router.push({
+        pathname: '/steel-beam-result',
+        params: { form: JSON.stringify(form), photo: JSON.stringify(fromPhoto) },
+      });
+    const warnings = formWarnings(parsed.input);
+    if (warnings.length === 0) {
+      open();
+      return;
+    }
+    haptic.error();
+    Alert.alert('Проверьте данные', warnings.join('\n\n'), [
+      { text: 'Исправить', style: 'cancel' },
+      { text: 'Всё равно проверить', onPress: open },
+    ]);
   }
 
   const field = (f: (typeof SECTION_FIELDS)[number]) => (
