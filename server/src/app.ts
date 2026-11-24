@@ -342,7 +342,7 @@ export function createHandler(deps: AppDeps) {
       sendError(res, 422, 'UNREADABLE', 'Не удалось распознать данные на фото. Сфотографируйте ближе и ровнее.');
       return 422;
     }
-    const found = Object.values(fields).filter((f) => f.value !== null).length;
+    const found = Object.values(fields).filter((f) => f.value !== null || (f.text ?? null) !== null).length;
     if (found === 0) {
       sendError(res, 422, 'NOTHING_FOUND', 'На фото не нашлось значений для этого расчёта. Попробуйте другое фото.');
       return 422;

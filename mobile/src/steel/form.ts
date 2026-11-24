@@ -8,6 +8,7 @@ import { parseNumber } from '../calculators/engine';
 import { INERTIA_TO_CM4, LENGTH_TO_M, LINE_LOAD_TO_KN_PER_M, type PhotoUnit } from '../calculators/photo-units';
 import type { NumberField } from '../calculators/types';
 import { STEEL_GRADES, type SteelBeamInput, type SteelGrade } from '../core/beam/steelBeam';
+import { applyToFields, type ExtractedField } from '../photo/apply';
 
 const MM: PhotoUnit[] = [
   { unit: 'мм', factor: 1 },
@@ -65,6 +66,68 @@ export const BEAM_FIELDS: NumberField[] = [
 
 export const CALC_ID = 'steel-beam-section';
 export const PHOTO_TITLE = 'строка таблицы сортамента прокатного двутавра (одна строка: h, b, s/tw, t/tf, r, A, I, W)';
+
+// ---------- фото эскиза: пролёт, нагрузки, обозначение профиля, марка стали ----------
+
+export const SKETCH_CALC_ID = 'steel-beam-sketch';
+export const SKETCH_TITLE = 'Стальная балка: шарнирная, равномерная нагрузка (эскиз или условие задачи)';
+
+/** Числа с эскиза (подписи — для Gemini: какая нагрузка куда). */
+export const SKETCH_NUMBER_FIELDS: NumberField[] = BEAM_FIELDS.filter((f) => f.key !== 'n').map((f) =>
+  f.key === 'qEd'
+    ? { ...f, label: 'Расчётная нагрузка qEd (подписана как расчётная, qd, q_Ed)' }
+    : f.key === 'qSls'
+      ? { ...f, label: 'Нормативная нагрузка qk (подписана как нормативная, qn, q_k)' }
+      : f,
+);
+
+/** Описание полей эскиза для сервера: 3 числа + 2 текста. */
+export function sketchRequestFields() {
+  return [
+    ...SKETCH_NUMBER_FIELDS.map((f) => ({ key: f.key, label: f.label, units: f.photoUnits!.map((u) => u.unit) })),
+    { key: 'designation', label: 'Обозначение профиля (например, 30Б1, IPE 300, I30)', units: [], kind: 'text' as const },
+    { key: 'grade', label: 'Марка стали', units: [], kind: 'text' as const, options: [...STEEL_GRADES] },
+  ];
+}
+
+export interface SketchApplied {
+  form: SteelForm;
+  /** Пометки у полей: числа и 'designation', 'grade'. */
+  status: Record<string, 'filled' | 'unsure'>;
+  filledCount: number;
+}
+
+/**
+ * Распознанное с эскиза → форма. Числа — через перевод единиц (как в калькуляторах);
+ * текст — если уверенность не низкая; марка стали — только из списка. Сечение не трогаем.
+ */
+export function applySketch(
+  form: SteelForm,
+  fields: Record<string, ExtractedField | undefined>,
+): SketchApplied {
+  const nums = applyToFields(SKETCH_NUMBER_FIELDS, fields);
+  const status: Record<string, 'filled' | 'unsure'> = { ...nums.status };
+  let next: SteelForm = { ...form, values: { ...form.values, ...nums.values } };
+
+  const d = fields.designation;
+  if (d?.text) {
+    if (d.confidence === 'low') status.designation = 'unsure';
+    else {
+      next = { ...next, designation: d.text };
+      status.designation = 'filled';
+    }
+  }
+  const g = fields.grade;
+  if (g?.text) {
+    const grade = STEEL_GRADES.find((x) => x === g.text);
+    if (!grade || g.confidence === 'low') status.grade = 'unsure';
+    else {
+      next = { ...next, grade };
+      status.grade = 'filled';
+    }
+  }
+  return { form: next, status, filledCount: Object.values(status).filter((s) => s === 'filled').length };
+}
 
 export interface SteelForm {
   /** «30Б1», «IPE 300». */

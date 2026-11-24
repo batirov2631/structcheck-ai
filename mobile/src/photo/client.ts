@@ -11,7 +11,7 @@ export interface ExtractPayload {
   mimeType: 'image/jpeg' | 'image/png';
   calcId: string;
   calcTitle: string;
-  fields: { key: string; label: string; units: string[] }[];
+  fields: { key: string; label: string; units: string[]; kind?: 'number' | 'text'; options?: string[] }[];
 }
 
 export type ExtractOutcome =

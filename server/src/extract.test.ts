@@ -132,6 +132,57 @@ describe('разбор ответа модели', () => {
   });
 });
 
+describe('текстовые поля (обозначение профиля, марка стали)', () => {
+  const STEEL_FIELDS: ExtractFieldSpec[] = [
+    { key: 'L', label: 'Пролёт L', units: ['м', 'мм'] },
+    { key: 'designation', label: 'Обозначение профиля', units: [], kind: 'text' },
+    { key: 'grade', label: 'Марка стали', units: [], kind: 'text', options: ['S235', 'S275', 'S355'] },
+  ];
+
+  it('запрос с текстовыми полями принимается; options у числа — нельзя', () => {
+    const body = { imageBase64: 'A'.repeat(200), mimeType: 'image/jpeg', calcId: 'steel-beam-sketch', calcTitle: 'Балка', fields: STEEL_FIELDS };
+    assert.equal(parseExtractRequest(body).ok, true);
+    const bad = { ...body, fields: [{ key: 'L', label: 'L', units: ['м'], options: ['x'] }] };
+    assert.equal(parseExtractRequest(bad).ok, false);
+  });
+
+  it('инструкция: текст — в "text"; список марок; одна нагрузка без пометки — low', () => {
+    const p = buildExtractPrompt({ calcTitle: 'Балка', fields: STEEL_FIELDS });
+    assert.match(p, /"designation".*верни его в "text"/);
+    assert.match(p, /только одно из: S235, S275, S355/);
+    assert.match(p, /без пометки «расчётная» или «нормативная»/);
+  });
+
+  it('обозначение — как на фото; марка — только из списка («С 275» кириллицей → S275; «Ст3» → пусто)', () => {
+    const r = parseExtractResponse(
+      JSON.stringify({
+        fields: [
+          { key: 'L', value: 6, unit: 'м', confidence: 'high' },
+          { key: 'designation', value: null, text: '  30Б1 ', unit: null, confidence: 'medium' },
+          { key: 'grade', value: null, text: 'С 275', unit: null, confidence: 'high' },
+        ],
+      }),
+      STEEL_FIELDS,
+    )!;
+    assert.deepEqual(r.designation, { value: null, text: '30Б1', unit: null, confidence: 'medium' });
+    assert.equal(r.grade.text, 'S275');
+    const r2 = parseExtractResponse(
+      JSON.stringify({ fields: [{ key: 'grade', value: null, text: 'Ст3', unit: null, confidence: 'high' }] }),
+      STEEL_FIELDS,
+    )!;
+    assert.deepEqual(r2.grade, { value: null, text: null, unit: null, confidence: 'low' });
+  });
+
+  it('текст без разметки и не длиннее 40 знаков', () => {
+    const r = parseExtractResponse(
+      JSON.stringify({ fields: [{ key: 'designation', text: '<b>IPE 300</b>' + 'x'.repeat(60), confidence: 'high' }] }),
+      STEEL_FIELDS,
+    )!;
+    assert.ok(!r.designation.text!.includes('<'));
+    assert.equal(r.designation.text!.length, 40);
+  });
+});
+
 describe('HTTP /api/extract (Gemini подменён)', () => {
   const config: Config = { apiKey: 'KEY', model: 'main', fallbackModel: '', port: 0, perMinute: 10, perDay: 100 };
 

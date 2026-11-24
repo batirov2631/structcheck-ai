@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { checkSteelBeam } from '../core/beam/steelBeam';
 import { applyToFields, requestFieldsFor } from '../photo/apply';
-import { applyExample, formWarnings, NTP_EXAMPLES, parseSteelForm, SECTION_FIELDS, type SteelForm } from './form';
+import {
+  applyExample,
+  applySketch,
+  EMPTY_FORM,
+  formWarnings,
+  NTP_EXAMPLES,
+  parseSteelForm,
+  SECTION_FIELDS,
+  sketchRequestFields,
+  type SteelForm,
+} from './form';
 import { buildSteelReportHtml, steelReportFileName } from './report';
 import { checkRows, percentOf } from './summary';
 
@@ -81,6 +91,43 @@ describe('«Пример из НТП»', () => {
       const p = parseSteelForm(applyExample(ex));
       expect(p.ok).toBe(false); // чего нет в примере — пусто, пользователь вводит сам
     }
+  });
+});
+
+describe('фото эскиза', () => {
+  it('на сервер: пролёт, qEd, qk (числа) + обозначение и марка (текст, марка — из списка)', () => {
+    const f = sketchRequestFields();
+    expect(f.map((x) => x.key)).toEqual(['L', 'qEd', 'qSls', 'designation', 'grade']);
+    expect(f.find((x) => x.key === 'grade')).toMatchObject({ kind: 'text', options: ['S235', 'S275', 'S355'] });
+    expect(f.find((x) => x.key === 'qEd')!.label).toMatch(/расчётная/);
+    expect(f.find((x) => x.key === 'qSls')!.label).toMatch(/нормативная/);
+  });
+
+  it('6000 мм → 6 м; обозначение и сталь подставляются; сечение не трогается', () => {
+    const start: SteelForm = { ...FULL, designation: '', grade: 'S235' };
+    const r = applySketch(start, {
+      L: { value: 6000, unit: 'мм', confidence: 'high' },
+      qEd: { value: 25, unit: 'кН/м', confidence: 'medium' },
+      designation: { value: null, text: '30Б1', unit: null, confidence: 'high' },
+      grade: { value: null, text: 'S355', unit: null, confidence: 'high' },
+    });
+    expect(r.form.values.L).toBe('6');
+    expect(r.form.values.qEd).toBe('25');
+    expect(r.form.values.h).toBe(FULL.values.h);
+    expect(r.form.designation).toBe('30Б1');
+    expect(r.form.grade).toBe('S355');
+    expect(r.status).toEqual({ L: 'filled', qEd: 'filled', designation: 'filled', grade: 'filled' });
+    expect(r.filledCount).toBe(4);
+  });
+
+  it('одна нагрузка без пометки (low) — поле пустое, «введите вручную»; неизвестная марка — не подставляется', () => {
+    const r = applySketch(EMPTY_FORM, {
+      qEd: { value: 20, unit: 'кН/м', confidence: 'low' },
+      grade: { value: null, text: 'С345', unit: null, confidence: 'high' },
+    });
+    expect(r.form.values.qEd).toBeUndefined();
+    expect(r.form.grade).toBe(EMPTY_FORM.grade);
+    expect(r.status).toEqual({ qEd: 'unsure', grade: 'unsure' });
   });
 });
 

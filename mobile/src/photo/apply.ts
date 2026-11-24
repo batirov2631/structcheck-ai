@@ -11,6 +11,8 @@ import type { CalculatorDef, NumberField } from '../calculators/types';
 
 export interface ExtractedField {
   value: number | null;
+  /** Текстовое поле (обозначение профиля, марка стали). */
+  text?: string | null;
   unit: string | null;
   confidence: 'high' | 'medium' | 'low';
 }

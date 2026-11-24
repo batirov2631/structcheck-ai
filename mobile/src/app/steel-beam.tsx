@@ -32,11 +32,27 @@ import {
   parseSteelForm,
   PHOTO_TITLE,
   SECTION_FIELDS,
+  SKETCH_CALC_ID,
+  SKETCH_TITLE,
+  applySketch,
+  sketchRequestFields,
   type NtpExample,
   type SteelForm,
 } from '@/steel/form';
 
 type Notice = { tone: 'info' | 'error'; text: string } | null;
+type PhotoMode = 'sketch' | 'section';
+
+/** Пометка у обозначения профиля и стали (у числовых полей она внутри FormField). */
+function PhotoMark({ status }: { status?: PhotoStatus }) {
+  const theme = useTheme();
+  if (!status) return null;
+  return (
+    <ThemedText type="small" style={{ color: theme.accentText }}>
+      {status === 'filled' ? '📷 распознано по фото — проверьте' : 'не удалось уверенно распознать — выберите вручную'}
+    </ThemedText>
+  );
+}
 
 export default function SteelBeamInputScreen() {
   const theme = useTheme();
@@ -44,13 +60,17 @@ export default function SteelBeamInputScreen() {
   const [form, setForm] = useState<SteelForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
-  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState<PhotoMode | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+
+  function clearMark(key: string) {
+    setPhotoStatus(({ [key]: _p, ...rest }) => rest);
+  }
 
   function setValue(key: string, value: string) {
     setForm((f) => ({ ...f, values: { ...f.values, [key]: value } }));
     setErrors(({ [key]: _e, ...rest }) => rest);
-    setPhotoStatus(({ [key]: _p, ...rest }) => rest);
+    clearMark(key);
   }
 
   function applyNtpExample(ex: NtpExample) {
@@ -67,7 +87,8 @@ export default function SteelBeamInputScreen() {
     ]);
   }
 
-  async function fillFromPhoto(source: 'camera' | 'library') {
+  /** mode: 'sketch' — эскиз (пролёт, нагрузки, профиль, сталь); 'section' — строка сортамента. */
+  async function fillFromPhoto(mode: PhotoMode, source: 'camera' | 'library') {
     if (!address.ok) {
       setNotice({ tone: 'error', text: address.message });
       return;
@@ -78,43 +99,61 @@ export default function SteelBeamInputScreen() {
       if (!photo.cancelled) setNotice({ tone: 'error', text: photo.message });
       return;
     }
-    setPhotoBusy(true);
+    setPhotoBusy(mode);
     const outcome = await extractFromPhoto(address.url, {
       imageBase64: photo.base64,
       mimeType: photo.mimeType,
-      calcId: CALC_ID,
-      calcTitle: PHOTO_TITLE,
-      fields: requestFieldsFor(SECTION_FIELDS),
+      ...(mode === 'sketch'
+        ? { calcId: SKETCH_CALC_ID, calcTitle: SKETCH_TITLE, fields: sketchRequestFields() }
+        : { calcId: CALC_ID, calcTitle: PHOTO_TITLE, fields: requestFieldsFor(SECTION_FIELDS) }),
     });
-    setPhotoBusy(false);
+    setPhotoBusy(null);
     if (!outcome.ok) {
       haptic.error();
       setNotice({ tone: 'error', text: outcome.message });
       return;
     }
-    const applied = applyToFields(SECTION_FIELDS, outcome.fields);
-    setForm((f) => ({ ...f, values: { ...f.values, ...applied.values } }));
-    setPhotoStatus(applied.status);
+
+    let filled: number;
+    let total: number;
+    if (mode === 'sketch') {
+      const applied = applySketch(form, outcome.fields);
+      setForm(applied.form);
+      setPhotoStatus((s) => ({ ...s, ...applied.status }));
+      filled = applied.filledCount;
+      total = sketchRequestFields().length;
+    } else {
+      const applied = applyToFields(SECTION_FIELDS, outcome.fields);
+      setForm((f) => ({ ...f, values: { ...f.values, ...applied.values } }));
+      setPhotoStatus((s) => ({ ...s, ...applied.status }));
+      filled = applied.filledCount;
+      total = SECTION_FIELDS.length;
+    }
     setErrors({});
-    if (applied.filledCount === 0) {
+    if (filled === 0) {
       haptic.error();
-      setNotice({ tone: 'error', text: 'Не удалось уверенно распознать строку. Введите значения вручную или сфотографируйте ближе.' });
+      setNotice({ tone: 'error', text: 'Не удалось уверенно распознать значения. Введите их вручную или сфотографируйте ближе.' });
     } else {
       haptic.success();
       setNotice({
         tone: 'info',
-        text: `Распознано полей: ${applied.filledCount} из ${SECTION_FIELDS.length}. Сверьте каждое значение с таблицей сортамента.`,
+        text:
+          `Распознано полей: ${filled} из ${total}. Проверьте значения с оранжевой рамкой` +
+          (mode === 'sketch' ? '; характеристики сечения — по сортаменту.' : ' по таблице сортамента.'),
       });
     }
   }
 
-  function askPhoto() {
+  function askPhoto(mode: PhotoMode) {
     Alert.alert(
-      'Строка сортамента',
-      'Сфотографируйте одну строку таблицы сортамента вместе с шапкой (единицы измерения). Фото уходит в Google Gemini.',
+      mode === 'sketch' ? 'Фото эскиза' : 'Строка сортамента',
+      (mode === 'sketch'
+        ? 'Сфотографируйте эскиз балки или условие задачи: пролёт, нагрузки, профиль, сталь.'
+        : 'Сфотографируйте одну строку таблицы сортамента вместе с шапкой (единицы измерения).') +
+        ' Фото уходит в Google Gemini — без личных данных.',
       [
-        { text: 'Камера', onPress: () => fillFromPhoto('camera') },
-        { text: 'Галерея', onPress: () => fillFromPhoto('library') },
+        { text: 'Камера', onPress: () => fillFromPhoto(mode, 'camera') },
+        { text: 'Галерея', onPress: () => fillFromPhoto(mode, 'library') },
         { text: 'Отмена', style: 'cancel' },
       ],
     );
@@ -176,13 +215,19 @@ export default function SteelBeamInputScreen() {
         </ThemedView>
 
         <View style={styles.buttons}>
-          <ActionButton icon="book-outline" label="Пример из НТП" onPress={askExample} />
+          <ActionButton
+            icon="image-outline"
+            label={photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Заполнить по фото эскиза'}
+            busy={photoBusy !== null}
+            onPress={() => askPhoto('sketch')}
+          />
           <ActionButton
             icon="camera-outline"
-            label={photoBusy ? 'Распознаю фото…' : 'Заполнить по фото строки сортамента'}
-            busy={photoBusy}
-            onPress={askPhoto}
+            label={photoBusy === 'section' ? 'Распознаю строку…' : 'Заполнить по фото строки сортамента'}
+            busy={photoBusy !== null}
+            onPress={() => askPhoto('section')}
           />
+          <ActionButton icon="book-outline" label="Пример из НТП" onPress={askExample} />
           {notice && (
             <ThemedText type="small" style={{ color: notice.tone === 'error' ? theme.danger : theme.accentText }}>
               {notice.text}
@@ -199,14 +244,22 @@ export default function SteelBeamInputScreen() {
           </ThemedText>
           <TextInput
             accessibilityLabel="Обозначение профиля"
-            style={[styles.text, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            style={[
+              styles.text,
+              { color: theme.text, backgroundColor: theme.backgroundElement },
+              photoStatus.designation === 'filled' && { borderColor: theme.accent, borderWidth: 2 },
+            ]}
             value={form.designation}
-            onChangeText={(designation) => setForm((f) => ({ ...f, designation }))}
+            onChangeText={(designation) => {
+              setForm((f) => ({ ...f, designation }));
+              clearMark('designation');
+            }}
             placeholder="Например, 30Б1 или IPE 300"
             placeholderTextColor={theme.textSecondary}
             autoCorrect={false}
             maxLength={40}
           />
+          <PhotoMark status={photoStatus.designation} />
         </View>
         <View style={styles.field}>
           <ThemedText type="small" themeColor="textSecondary">
@@ -215,11 +268,18 @@ export default function SteelBeamInputScreen() {
           <ChoiceChips
             options={STEEL_GRADES.map((g) => ({ value: g, label: g }))}
             value={form.grade}
-            onChange={(grade) => setForm((f) => ({ ...f, grade }))}
+            onChange={(grade) => {
+              setForm((f) => ({ ...f, grade }));
+              clearMark('grade');
+            }}
           />
-          <ThemedText type="small" themeColor="textSecondary">
-            fy — по Таблице 3.1 (EN 10025-2) в зависимости от толщины
-          </ThemedText>
+          {photoStatus.grade ? (
+            <PhotoMark status={photoStatus.grade} />
+          ) : (
+            <ThemedText type="small" themeColor="textSecondary">
+              fy — по Таблице 3.1 (EN 10025-2) в зависимости от толщины
+            </ThemedText>
+          )}
         </View>
 
         <ThemedText type="smallBold" style={styles.section}>
