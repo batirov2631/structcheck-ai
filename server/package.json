@@ -11,7 +11,8 @@
     "start": "node --env-file=.env src/index.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:extract-live": "node --env-file=.env scripts/extract-live.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rag-live": "node --env-file=.env scripts/rag-live.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
