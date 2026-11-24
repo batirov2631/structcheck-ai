@@ -10,11 +10,12 @@
  */
 
 import { router } from 'expo-router';
+import { useRef } from 'react';
 
 import type { Course, Profile, Role } from './profile';
 import { isRole } from './profile';
 import { useProfile } from './profile-context';
-import { backTo, resetTo } from '../navigation/safe-nav';
+import { backTo, NAV_LOCK_MS, resetTo } from '../navigation/safe-nav';
 
 export type OnboardingMode = 'first' | 'edit' | 'group' | 'regroup';
 
@@ -45,8 +46,21 @@ export function useOnboardingBase(
 
 export function useFinishOnboarding() {
   const { setProfile } = useProfile();
+  // Ref, а не state: два нажатия в одном кадре оба видят старый state «не сохраняем» —
+  // и профиль сохранялся дважды, а в очередь навигации уходило два POP_TO_TOP.
+  const busy = useRef(false);
 
   return async function finish(profile: Profile, mode: OnboardingMode) {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await finishOnce(profile, mode);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  async function finishOnce(profile: Profile, mode: OnboardingMode) {
     await setProfile(profile);
     // Переходы — через safe-nav: dismissAll/dismissTo без истории падают с ошибкой POP_TO_TOP.
     if (mode === 'edit' || mode === 'group') {
@@ -57,7 +71,7 @@ export function useFinishOnboarding() {
       // один раз «Добро пожаловать», иначе — главная вкладка роли.
       resetTo(router, '/');
     }
-  };
+  }
 }
 
 /**
@@ -65,12 +79,16 @@ export function useFinishOnboarding() {
  */
 export function useContinueAfterGroup() {
   const finish = useFinishOnboarding();
+  const pushedAt = useRef(0);
 
   return async function continueAfterGroup(
     base: { role: Role; course?: Course },
     groupId: string,
     mode: OnboardingMode,
   ) {
+    // Двойное нажатие на группу не должно открывать «Курс» дважды.
+    if (Date.now() - pushedAt.current < NAV_LOCK_MS) return;
+    pushedAt.current = Date.now();
     if (base.role === 'specialist') {
       await finish({ role: 'specialist', groupId }, mode);
       return;
