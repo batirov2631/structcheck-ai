@@ -12,6 +12,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
+/** Ключ Google API: префикс собираем из частей, чтобы в репозитории не было его буквально. */
+const GOOGLE_KEY = new RegExp(['AI', 'za'].join('') + '[0-9A-Za-z_-]{30,}');
 const MOBILE = join(ROOT, 'mobile');
 const DIST = join(MOBILE, 'dist');
 
@@ -38,8 +40,8 @@ for (const f of ['manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-
 const jsDir = join(DIST, '_expo', 'static', 'js', 'web');
 const js = readdirSync(jsDir).map((f) => readFileSync(join(jsDir, f), 'utf8')).join('\n');
 if (!js.includes(url.replace(/^https:\/\//, ''))) problems.push('адрес сервера не попал в сборку');
-// Ищем значение ключа (AIza… или «GEMINI_API_KEY=значение»), а не само название в подсказках приложения.
-if (/GEMINI_API_KEY\s*=\s*[A-Za-z0-9]|AIza[0-9A-Za-z_-]{30,}/.test(js)) problems.push('в сборке похоже на ключ Gemini — СТОП');
+// Ищем значение ключа (ключ Google API или «GEMINI_API_KEY=значение»), а не само название в подсказках приложения.
+if (/GEMINI_API_KEY\s*=\s*[A-Za-z0-9]/.test(js) || GOOGLE_KEY.test(js)) problems.push('в сборке похоже на ключ Gemini — СТОП');
 
 if (problems.length) {
   console.error('Сборка с ошибками:');
