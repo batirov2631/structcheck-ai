@@ -4,6 +4,7 @@
  * Имя, ФИО и аватар не отправляются. fetch передаётся параметром, чтобы тесты не ходили в сеть.
  */
 
+import { aiTimeoutMs, apiFetch } from '../api/fetch';
 import { parseSources, UNREACHABLE_MESSAGE, type ChatSource } from '../chat/client';
 import type { SteelBeamInput, SteelBeamResult } from '../core/beam/steelBeam';
 import { REPORT_DISCLAIMER } from '../report/html';
@@ -91,9 +92,9 @@ export type ExplainOutcome = { ok: true; explanation: Explanation } | { ok: fals
 export async function requestExplain(
   serverUrl: string,
   payload: ExplainPayload,
-  fetchFn: typeof fetch = fetch,
+  fetchFn: typeof fetch = apiFetch,
   // Две модели по очереди (35 с + 40 с).
-  timeoutMs = 85_000,
+  timeoutMs = aiTimeoutMs(serverUrl),
 ): Promise<ExplainOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

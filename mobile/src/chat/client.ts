@@ -4,6 +4,8 @@
  * fetch передаётся параметром, чтобы тесты не ходили в сеть.
  */
 
+import { aiTimeoutMs, apiFetch } from '../api/fetch';
+
 export const DEFAULT_PORT = 8787;
 
 export type UrlCheck = { ok: true; url: string } | { ok: false; error: string };
@@ -19,9 +21,12 @@ export function normalizeServerUrl(input: string): UrlCheck {
   url = url.replace(/\/+$/, '');
   const m = /^(https?):\/\/([a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(url);
   if (!m) return { ok: false, error: 'Адрес вида http://192.168.1.34:8787' };
+  const scheme = m[1].toLowerCase();
+  // https (сервер в интернете, Render) — стандартный порт 443, его не дописываем; http (ноутбук) — 8787.
+  if (!m[3] && scheme === 'https') return { ok: true, url: `https://${m[2].toLowerCase()}` };
   const port = m[3] ? Number(m[3]) : DEFAULT_PORT;
   if (port < 1 || port > 65535) return { ok: false, error: 'Порт — число от 1 до 65535' };
-  return { ok: true, url: `${m[1].toLowerCase()}://${m[2]}:${port}` };
+  return { ok: true, url: `${scheme}://${m[2]}:${port}` };
 }
 
 export const UNREACHABLE_MESSAGE =
@@ -102,9 +107,9 @@ async function request(
 export async function sendChat(
   serverUrl: string,
   payload: ChatPayload,
-  fetchFn: typeof fetch = fetch,
+  fetchFn: typeof fetch = apiFetch,
   // Сервер может попробовать две модели (35 с + 40 с) — ждём с запасом.
-  timeoutMs = 85_000,
+  timeoutMs = aiTimeoutMs(serverUrl),
 ): Promise<ChatOutcome> {
   const r = await request(
     fetchFn,
@@ -150,7 +155,7 @@ export type HealthOutcome =
   | { ok: false; message: string };
 
 /** «Проверить связь» в Профиле. */
-export async function checkHealth(serverUrl: string, fetchFn: typeof fetch = fetch): Promise<HealthOutcome> {
+export async function checkHealth(serverUrl: string, fetchFn: typeof fetch = apiFetch): Promise<HealthOutcome> {
   const r = await request(fetchFn, `${serverUrl}/api/health`, { method: 'GET' }, 5000);
   if ('failure' in r) return { ok: false, message: UNREACHABLE_MESSAGE };
   try {
@@ -183,4 +188,36 @@ export function historyForRequest(
     .filter((m): m is { role: 'user' | 'assistant'; text: string } => m.role !== 'error')
     .slice(-max)
     .map((m) => ({ role: m.role, text: m.text }));
+}
+
+export type AccessCheckOutcome = { ok: true; required: boolean } | { ok: false; message: string };
+
+/**
+ * «Проверить код» на экране «Код доступа». Код передаём явно (ещё не сохранён в настройках).
+ * Сервер на ноутбуке без ACCESS_CODE отвечает required: false — код не нужен.
+ */
+export async function checkAccessCode(
+  serverUrl: string,
+  code: string,
+  fetchFn: typeof fetch = apiFetch,
+): Promise<AccessCheckOutcome> {
+  const r = await request(
+    fetchFn,
+    `${serverUrl}/api/access-check`,
+    { method: 'POST', headers: { 'X-Access-Code': code.trim() } },
+    aiTimeoutMs(serverUrl),
+  );
+  if ('failure' in r) {
+    return { ok: false, message: r.failure === 'timeout' ? 'Сервер долго не отвечает. Попробуйте ещё раз.' : UNREACHABLE_MESSAGE };
+  }
+  let data: unknown = null;
+  try {
+    data = await r.res.json();
+  } catch {
+    // не JSON — ниже общая ошибка
+  }
+  if (r.res.ok) return { ok: true, required: (data as { required?: unknown } | null)?.required === true };
+  if (r.res.status === 404) return { ok: false, message: 'Сервер устарел: перезапустите его (npm run dev или новая версия на Render).' };
+  const message = (data as { error?: { message?: unknown } } | null)?.error?.message;
+  return { ok: false, message: typeof message === 'string' ? message : `Сервер ответил ошибкой ${r.res.status}.` };
 }

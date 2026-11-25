@@ -24,6 +24,7 @@ import { LessonsProvider, useLessons } from '@/schedule/lessons-context';
 import { LockScreen } from '@/security/lock-screen';
 import { PinProvider, usePin } from '@/security/pin-context';
 import { SettingsProvider, useSettings } from '@/settings/settings-context';
+import { ServerWakeBanner } from '@/components/server-wake-banner';
 import { TasksProvider, useTasks } from '@/today/tasks-context';
 
 // Заставка держится, пока данные читаются из памяти телефона.
@@ -128,6 +129,7 @@ function RootNavigator() {
   const withSplash = (screen: ReactNode) => (
     <>
       {screen}
+      <ServerWakeBanner />
       {!splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
   );
@@ -165,6 +167,7 @@ function RootNavigator() {
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
         <Stack.Screen name="steel-beam" options={{ title: 'Стальная балка', ...withBackButton }} />
+        <Stack.Screen name="access-code" options={{ title: 'Код доступа', ...withBackButton }} />
         <Stack.Screen name="steel-beam-result" options={{ title: 'Результат', ...withBackButton }} />
         <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
         <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />

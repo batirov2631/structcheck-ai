@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
@@ -289,6 +290,13 @@ function ServerCard() {
         Сервер ИИ-чата
       </ThemedText>
       <ChoiceChips options={SERVER_MODE_OPTIONS} value={settings.serverMode} onChange={setMode} stretch />
+      {Platform.OS === 'web' && (
+        <ActionRow
+          label="Код доступа к ИИ"
+          hint={settings.accessCode ? 'Задан. Нажмите, чтобы сменить или удалить.' : 'Не задан — ИИ не отвечает. Расчёты и нормы работают.'}
+          onPress={() => router.push({ pathname: '/access-code', params: { mode: 'edit' } })}
+        />
+      )}
 
       {isAuto ? (
         address.ok ? (

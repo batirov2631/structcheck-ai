@@ -12,7 +12,8 @@ import { DEFAULT_PORT, normalizeServerUrl } from './client';
 export type ServerMode = 'auto' | 'manual';
 
 export type ServerAddress =
-  | { ok: true; url: string; source: ServerMode }
+  /** source 'web' — адрес сервера в интернете, заданный при сборке веб-версии (EXPO_PUBLIC_API_URL). */
+  | { ok: true; url: string; source: ServerMode | 'web' }
   | { ok: false; reason: 'not-dev' | 'tunnel' | 'no-manual' | 'bad-manual'; message: string };
 
 export const NOT_DEV_MESSAGE =
@@ -46,12 +47,24 @@ export function serverUrlFromHostUri(hostUri: string | null | undefined, port = 
   return { ok: false, reason: 'tunnel', message: TUNNEL_MESSAGE };
 }
 
-/** Итоговый адрес по настройке: «Авто» или «Вручную». */
+/**
+ * Адрес сервера в интернете для веб-версии (EXPO_PUBLIC_API_URL при сборке, например
+ * https://structcheck-ai-server.onrender.com). Только https и только в браузере: в Expo Go — автоадрес ноутбука.
+ */
+export function webServerUrl(platform: string, envValue: string | undefined): string | null {
+  if (platform !== 'web' || !envValue) return null;
+  const n = normalizeServerUrl(envValue);
+  return n.ok && n.url.startsWith('https://') ? n.url : null;
+}
+
+/** Итоговый адрес по настройке: «Авто» (в веб-версии — адрес из сборки) или «Вручную». */
 export function resolveServerAddress(
   mode: ServerMode,
   manualUrl: string,
   hostUri: string | null | undefined,
+  webUrl: string | null = null,
 ): ServerAddress {
+  if (mode === 'auto' && webUrl) return { ok: true, url: webUrl, source: 'web' };
   if (mode === 'auto') return serverUrlFromHostUri(hostUri);
   if (manualUrl.trim() === '') {
     return { ok: false, reason: 'no-manual', message: 'Впишите адрес сервера в Профиле (или выберите «Авто»).' };

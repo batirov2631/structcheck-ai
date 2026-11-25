@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, parseSettings, serializeSettings, type Settings } from './settings';
+import { DEFAULT_SETTINGS, newDeviceId, parseSettings, serializeSettings, type Settings } from './settings';
 
 describe('настройки', () => {
   it('по умолчанию: семестр с 31.08.2026, чётность не изменена, тема как в системе, сервер — «Авто»', () => {
@@ -10,6 +10,9 @@ describe('настройки', () => {
       serverMode: 'auto',
       serverUrl: '',
       fullName: '',
+      accessCode: '',
+      accessAsked: false,
+      deviceId: '',
     });
   });
 
@@ -21,6 +24,9 @@ describe('настройки', () => {
       serverMode: 'manual',
       serverUrl: 'http://192.168.1.34:8787',
       fullName: 'Иванов Иван Иванович',
+      accessCode: 'kazgasa-2026',
+      accessAsked: true,
+      deviceId: 'dev-0123456789abcdef',
     };
     expect(parseSettings(serializeSettings(s))).toEqual(s);
   });
@@ -39,6 +45,9 @@ describe('настройки', () => {
       serverMode: 'auto',
       serverUrl: 'http://1.2.3.4:8787',
       fullName: '',
+      accessCode: '',
+      accessAsked: false,
+      deviceId: '',
     });
   });
 
@@ -58,6 +67,14 @@ describe('настройки', () => {
       serverMode: 'auto',
       serverUrl: '',
       fullName: '',
+      accessCode: '',
+      accessAsked: false,
+      deviceId: '',
     });
+  });
+
+  it('номер устройства: «dev-» и 32 шестнадцатеричных знака; кривой номер из хранилища — пустой', () => {
+    expect(newDeviceId()).toMatch(/^dev-[0-9a-f]{32}$/);
+    expect(parseSettings(JSON.stringify({ version: 1, deviceId: '<script>' })).deviceId).toBe('');
   });
 });

@@ -3,6 +3,7 @@
  * fetch передаётся параметром, чтобы тесты не ходили в сеть.
  */
 
+import { aiTimeoutMs, apiFetch } from '../api/fetch';
 import { UNREACHABLE_MESSAGE } from '../chat/client';
 
 export type OcrOutcome = { ok: true; text: string } | { ok: false; message: string };
@@ -10,9 +11,9 @@ export type OcrOutcome = { ok: true; text: string } | { ok: false; message: stri
 export async function recognizeText(
   serverUrl: string,
   photo: { base64: string; mimeType: 'image/jpeg' | 'image/png' },
-  fetchFn: typeof fetch = fetch,
+  fetchFn: typeof fetch = apiFetch,
   // Две модели по очереди (35 с + 40 с) плюс загрузка фото.
-  timeoutMs = 85_000,
+  timeoutMs = aiTimeoutMs(serverUrl),
 ): Promise<OcrOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

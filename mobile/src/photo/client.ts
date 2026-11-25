@@ -3,6 +3,7 @@
  * fetch передаётся параметром, чтобы тесты не ходили в сеть.
  */
 
+import { aiTimeoutMs, apiFetch } from '../api/fetch';
 import { UNREACHABLE_MESSAGE } from '../chat/client';
 import type { ExtractedField } from './apply';
 
@@ -21,9 +22,9 @@ export type ExtractOutcome =
 export async function extractFromPhoto(
   serverUrl: string,
   payload: ExtractPayload,
-  fetchFn: typeof fetch = fetch,
+  fetchFn: typeof fetch = apiFetch,
   // Две модели по очереди (35 с + 40 с) плюс загрузка фото.
-  timeoutMs = 85_000,
+  timeoutMs = aiTimeoutMs(serverUrl),
 ): Promise<ExtractOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
