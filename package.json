@@ -8,7 +8,8 @@
     "test": "npm --prefix mobile test && npm --prefix server test && node --test scripts/egfntd-lib.test.mjs scripts/norms-index-lib.test.mjs && node --test scripts/publish-index.test.mjs",
     "import:egfntd": "node scripts/import-egfntd.mjs",
     "index:norms": "node scripts/index-norms.mjs",
-    "index:publish": "node scripts/publish-index.mjs"
+    "index:publish": "node scripts/publish-index.mjs",
+    "web:export": "node scripts/export-web.mjs"
   },
   "devDependencies": {
     "pdfjs-dist": "6.5.438"
