@@ -36,7 +36,7 @@ import {
   unknownNumbers,
 } from './explain.ts';
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
-import type { GeminiErrorCode, GeminiRequest, GeminiResult } from './gemini.ts';
+import { classifyHttpError, type GeminiErrorCode, type GeminiRequest, type GeminiResult } from './gemini.ts';
 import { documentTitle, searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
 import { buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
 import {
@@ -110,7 +110,8 @@ export const PHOTO_PER_MINUTE = 2;
 export const PHOTO_PER_DAY = 40;
 
 /** При каких ошибках основной модели пробуем запасную (ключ и фильтр от смены модели не исправятся). */
-const RETRY_WITH_FALLBACK: GeminiErrorCode[] = ['OVERLOADED', 'TIMEOUT', 'GOOGLE_ERROR', 'BAD_MODEL', 'EMPTY'];
+// Лимит (429) — у каждой модели свой бесплатный лимит, поэтому запасная может ответить.
+const RETRY_WITH_FALLBACK: GeminiErrorCode[] = ['OVERLOADED', 'TIMEOUT', 'GOOGLE_ERROR', 'BAD_MODEL', 'EMPTY', 'GOOGLE_LIMIT', 'GOOGLE_LIMIT_DAY'];
 /** Ответ по найденным фрагментам норм (5 × до 2500 знаков) Gemini пишет дольше: основную ждём 35 с, запасную — 40 с. */
 const PRIMARY_TIMEOUT_WITH_FALLBACK_MS = 35_000;
 const FALLBACK_TIMEOUT_MS = 40_000;
@@ -123,7 +124,12 @@ const OVERLOAD_RETRY_WINDOW_MS = 20_000;
 const GEMINI_ERRORS: Record<GeminiErrorCode, { status: number; message: string }> = {
   BAD_KEY: { status: 502, message: 'Ключ Gemini не подходит. Проверьте GEMINI_API_KEY в server/.env и перезапустите сервер.' },
   BAD_MODEL: { status: 502, message: 'Модель Gemini не найдена. Проверьте GEMINI_MODEL в server/.env.' },
-  GOOGLE_LIMIT: { status: 503, message: 'Исчерпан бесплатный лимит Google. Подождите немного или попробуйте завтра.' },
+  GOOGLE_LIMIT: { status: 503, message: 'Исчерпан поминутный бесплатный лимит Google. Подождите минуту и спросите снова.' },
+  GOOGLE_LIMIT_DAY: { status: 503, message: 'Исчерпан дневной бесплатный лимит Google. Снова можно завтра (после 13:00 по Алматы).' },
+  LOCATION: {
+    status: 503,
+    message: 'Google не обслуживает регион, где работает сервер ИИ (ответ Gemini: «User location is not supported»). Сервер нужно перенести в другой регион.',
+  },
   OVERLOADED: {
     status: 503,
     message: 'Gemini сейчас перегружен (на бесплатном тарифе так бывает). Попробуйте через минуту.',
@@ -175,6 +181,8 @@ export function createHandler(deps: AppDeps) {
   const ipLimiter = createHourlyLimiter(deps.config.aiPerHourIp ?? 150, deps.now);
   /** Подбор кода доступа: не больше 20 попыток в час с одного IP. */
   const accessAttempts = createHourlyLimiter(20, deps.now);
+  /** /api/diag тратит 2 запроса Gemini и 1 эмбеддинг — не чаще 3 раз в час с одного IP. */
+  const diagLimiter = createHourlyLimiter(3, deps.now);
 
   /** Прочитать тело; при ошибке — сразу ответить. null → ответ уже отправлен. */
   async function body(req: IncomingMessage, res: ServerResponse, maxBytes: number): Promise<unknown | null> {
@@ -216,6 +224,13 @@ export function createHandler(deps: AppDeps) {
    * Основная модель; если она перегружена или молчит — сразу запасная. Если обе ответили «перегружены»
    * (503 приходит за 1–3 с) — ещё попытки с паузой: на бесплатном тарифе пики обычно короткие.
    */
+  /** В лог Render — что ответил Google (модель, код, статус Google, начало сообщения). Ключа и вопроса тут нет. */
+  function logGeminiFailure(model: string, result: GeminiResult) {
+    if (result.ok) return;
+    const d = result.detail;
+    log(`  Gemini ${model}: ${result.code}${d ? ` — HTTP ${d.httpStatus} ${d.googleStatus} «${d.message}»` : ''}`);
+  }
+
   async function callWithFallback(request: Omit<GeminiRequest, 'model' | 'timeoutMs'>) {
     const { fallbackModel } = deps.config;
     const started = Date.now();
@@ -233,9 +248,12 @@ export function createHandler(deps: AppDeps) {
         model: usedModel,
         timeoutMs: fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS,
       });
+      logGeminiFailure(usedModel, result);
       if (!result.ok && fallbackModel && RETRY_WITH_FALLBACK.includes(result.code)) {
         usedModel = fallbackModel;
+        log(`  → пробую запасную модель ${fallbackModel}`);
         result = await deps.callGemini({ ...request, model: usedModel, timeoutMs: FALLBACK_TIMEOUT_MS });
+        logGeminiFailure(usedModel, result);
       }
       if (result.ok || result.code !== 'OVERLOADED') break;
     }
@@ -278,11 +296,14 @@ export function createHandler(deps: AppDeps) {
     if (!vector) {
       const embedded = await deps.embedQuery(question);
       if (!embedded.ok) {
-        if (embedded.status === 429) {
+        const d = embedded.detail;
+        log(`  Эмбеддинг вопроса: HTTP ${embedded.status}${d ? ` ${d.googleStatus} «${d.message}»` : ''}`);
+        const kind = embedded.status === 0 ? 'NETWORK' : classifyHttpError(embedded.status, embedded.body ?? '');
+        if (kind === 'GOOGLE_LIMIT' || kind === 'GOOGLE_LIMIT_DAY') {
           sendError(res, 429, 'EMBED_LIMIT', EMBED_LIMIT_MESSAGE);
           return 429;
         }
-        const code: GeminiErrorCode = embedded.status === 0 ? 'NETWORK' : 'GOOGLE_ERROR';
+        const code: GeminiErrorCode = kind === 'LOCATION' || kind === 'BAD_KEY' || kind === 'NETWORK' ? kind : 'GOOGLE_ERROR';
         const e = GEMINI_ERRORS[code];
         sendError(res, e.status, code, e.message);
         return e.status;
@@ -518,6 +539,86 @@ export function createHandler(deps: AppDeps) {
     return null;
   }
 
+  /**
+   * Диагностика связи с Google (POST /api/diag, с кодом доступа): по одному крошечному запросу к основной
+   * модели, запасной и модели эмбеддингов. Показывает код ответа Google — видно настоящую причину ошибок
+   * («перегружен», лимит, регион, ключ, модель) и работает ли запасная модель.
+   */
+  async function handleDiag(req: IncomingMessage, res: ServerResponse): Promise<number> {
+    const code = deps.config.accessCode ?? '';
+    const given = req.headers['x-access-code'];
+    if (code !== '' && !codeMatches(Array.isArray(given) ? given[0] : given, code)) {
+      sendError(res, 401, 'ACCESS_CODE', 'Для диагностики нужен код доступа (заголовок X-Access-Code).');
+      return 401;
+    }
+    const slot = diagLimiter.take(`diag:${clientIp(req)}`);
+    if (!slot.ok) {
+      sendError(res, 429, 'DIAG_LIMIT', `Диагностику можно запускать 3 раза в час. Снова через ${waitText(slot.retryAfterSec)}.`);
+      return 429;
+    }
+    if (deps.config.apiKey === '') {
+      send(res, 200, { hasKey: false, checks: [] });
+      return 200;
+    }
+    const tiny = {
+      apiKey: deps.config.apiKey,
+      systemPrompt: 'Ответь одним словом.',
+      contents: [{ role: 'user', parts: [{ text: 'Скажи: ок' }] }],
+      generationConfig: { maxOutputTokens: 8, temperature: 0 },
+      timeoutMs: 20_000,
+    };
+    const timed = async <T>(fn: () => Promise<T>) => {
+      const t0 = Date.now();
+      const r = await fn();
+      return { r, ms: Date.now() - t0 };
+    };
+    const models = [
+      { what: 'основная модель', model: deps.config.model },
+      ...(deps.config.fallbackModel ? [{ what: 'запасная модель', model: deps.config.fallbackModel }] : []),
+    ];
+    const checks: Record<string, unknown>[] = await Promise.all(
+      models.map(async ({ what, model }) => {
+        const { r, ms } = await timed(() => deps.callGemini({ ...tiny, model }));
+        logGeminiFailure(model, r);
+        return r.ok
+          ? { what, model, ok: true, ms }
+          : { what, model, ok: false, code: r.code, ...(r.detail ?? {}), ms };
+      }),
+    );
+    if (deps.embedQuery) {
+      const { r, ms } = await timed(() => deps.embedQuery!('проверка связи'));
+      checks.push(
+        r.ok
+          ? { what: 'эмбеддинги (поиск по нормам)', ok: true, ms }
+          : {
+              what: 'эмбеддинги (поиск по нормам)',
+              ok: false,
+              code: r.status === 0 ? 'NETWORK' : classifyHttpError(r.status, r.body ?? ''),
+              ...(r.detail ?? { httpStatus: r.status }),
+              ms,
+            },
+      );
+    }
+    const location = checks.some((c) => c.code === 'LOCATION');
+    const [primary, fallback] = checks;
+    const someModelWorks = checks.slice(0, models.length).some((c) => c.ok);
+    send(res, 200, {
+      hasKey: true,
+      server: process.env.RENDER ? 'Render' : 'ноутбук',
+      checks,
+      verdict: location
+        ? 'Google не обслуживает регион сервера (LOCATION) — сервер нужно перенести в другой регион.'
+        : checks.every((c) => c.ok)
+          ? 'Все модели отвечают.'
+          : !primary.ok && fallback?.ok
+            ? `Основная модель не отвечает (${String(primary.code)}), запасная отвечает — ИИ работает через запасную.`
+            : someModelWorks
+              ? 'ИИ отвечает, но есть ошибки — смотрите code и message у каждой проверки.'
+              : 'Ни одна модель не отвечает — смотрите code и message у каждой проверки.',
+    });
+    return 200;
+  }
+
   /** «Проверить код» на экране кода доступа: Gemini не вызывается; подбор кода ограничен. */
   function handleAccessCheck(req: IncomingMessage, res: ServerResponse): number {
     const code = deps.config.accessCode ?? '';
@@ -575,6 +676,7 @@ export function createHandler(deps: AppDeps) {
     }
 
     if (path === '/api/access-check' && req.method === 'POST') return handleAccessCheck(req, res);
+    if (path === '/api/diag' && req.method === 'POST') return handleDiag(req, res);
 
     if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr' && path !== '/api/explain') {
       sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract и /api/ocr.');

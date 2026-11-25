@@ -8,6 +8,10 @@ export type GeminiErrorCode =
   | 'BAD_KEY'
   | 'BAD_MODEL'
   | 'GOOGLE_LIMIT'
+  /** Дневной бесплатный лимит модели исчерпан (до следующих суток по времени Google). */
+  | 'GOOGLE_LIMIT_DAY'
+  /** Google не обслуживает регион, откуда пришёл запрос (FAILED_PRECONDITION «User location is not supported»). */
+  | 'LOCATION'
   | 'OVERLOADED'
   | 'BLOCKED'
   | 'EMPTY'
@@ -15,7 +19,30 @@ export type GeminiErrorCode =
   | 'NETWORK'
   | 'TIMEOUT';
 
-export type GeminiResult = { ok: true; text: string } | { ok: false; code: GeminiErrorCode };
+/** Что ответил Google — для логов сервера и /api/diag (без ключа и без текста вопроса). */
+export interface GeminiErrorDetail {
+  httpStatus: number;
+  /** error.status Google: UNAVAILABLE, RESOURCE_EXHAUSTED, FAILED_PRECONDITION… */
+  googleStatus: string;
+  /** Начало error.message Google (до 150 знаков). */
+  message: string;
+}
+
+export type GeminiResult = { ok: true; text: string } | { ok: false; code: GeminiErrorCode; detail?: GeminiErrorDetail };
+
+/** Тело ошибки Google → коротко: статус и начало сообщения. */
+export function errorDetail(httpStatus: number, body: string): GeminiErrorDetail {
+  let googleStatus = '';
+  let message = '';
+  try {
+    const e = (JSON.parse(body) as { error?: { status?: unknown; message?: unknown } }).error;
+    googleStatus = typeof e?.status === 'string' ? e.status : '';
+    message = typeof e?.message === 'string' ? e.message : '';
+  } catch {
+    message = body;
+  }
+  return { httpStatus, googleStatus, message: message.replace(/\s+/g, ' ').trim().slice(0, 150) };
+}
 
 export interface GeminiRequest {
   apiKey: string;
@@ -52,6 +79,10 @@ export function parseGeminiResponse(data: unknown): GeminiResult {
 
 /** HTTP-ошибка Gemini → наш код. */
 export function classifyHttpError(status: number, body: string): GeminiErrorCode {
+  // Регион: «User location is not supported for the API use» (400 FAILED_PRECONDITION).
+  if (/location is not supported/i.test(body)) return 'LOCATION';
+  // Дневная квота бесплатного тарифа: в деталях 429 — quotaId «…PerDay…».
+  if (status === 429 && /PerDay/i.test(body)) return 'GOOGLE_LIMIT_DAY';
   if (status === 429) return 'GOOGLE_LIMIT';
   // 503 UNAVAILABLE: «This model is currently experiencing high demand» — модель перегружена.
   if (status === 503) return 'OVERLOADED';
@@ -76,7 +107,10 @@ export async function callGemini(req: GeminiRequest): Promise<GeminiResult> {
       }),
       signal: controller.signal,
     });
-    if (!res.ok) return { ok: false, code: classifyHttpError(res.status, await res.text()) };
+    if (!res.ok) {
+      const body = await res.text();
+      return { ok: false, code: classifyHttpError(res.status, body), detail: errorDetail(res.status, body) };
+    }
     return parseGeminiResponse(await res.json());
   } catch (e) {
     return { ok: false, code: (e as Error)?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK' };

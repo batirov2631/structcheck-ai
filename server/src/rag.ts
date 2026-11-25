@@ -6,6 +6,7 @@
  * Чистые функции — их проверяют тесты. Сеть — только в embedQuery (fetch передаётся параметром).
  */
 
+import { errorDetail, type GeminiErrorDetail } from './gemini.ts';
 import type { NormFragment } from './norms-index.ts';
 import type { ChatTurn } from './prompt.ts';
 
@@ -171,7 +172,10 @@ export function isNotFound(answer: string): boolean {
 
 // ---- эмбеддинг вопроса ----
 
-export type EmbedResult = { ok: true; vector: number[] } | { ok: false; status: number };
+export type EmbedResult =
+  | { ok: true; vector: number[] }
+  /** detail — что ответил Google (для лога и точного текста ошибки). */
+  | { ok: false; status: number; detail?: GeminiErrorDetail; body?: string };
 
 /** Вектор вопроса (формат gemini-embedding-2 для поиска: «task: search result | query: …»), нормированный. */
 export async function embedQuery(
@@ -188,7 +192,10 @@ export async function embedQuery(
       body: JSON.stringify({ content: { parts: [{ text: `task: search result | query: ${question}` }] }, outputDimensionality: dims }),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok) return { ok: false, status: res.status };
+    if (!res.ok) {
+      const body = await res.text();
+      return { ok: false, status: res.status, detail: errorDetail(res.status, body), body: body.slice(0, 2000) };
+    }
     const data = (await res.json()) as { embedding?: { values?: number[] } };
     const v = data.embedding?.values;
     if (!Array.isArray(v) || v.length !== dims) return { ok: false, status: 502 };
