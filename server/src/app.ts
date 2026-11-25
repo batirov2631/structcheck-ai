@@ -138,8 +138,12 @@ const GEMINI_ERRORS: Record<GeminiErrorCode, { status: number; message: string }
   EMPTY: { status: 502, message: 'Gemini вернул пустой ответ. Попробуйте ещё раз.' },
   GOOGLE_ERROR: { status: 502, message: 'Ошибка на стороне Google. Попробуйте позже.' },
   NETWORK: { status: 502, message: 'Ноутбук не может связаться с Google. Проверьте интернет на ноутбуке.' },
-  TIMEOUT: { status: 504, message: 'Gemini слишком долго отвечает. Попробуйте ещё раз.' },
+  TIMEOUT: { status: 504, message: 'Gemini слишком долго отвечает (сервер не дождался ответа Google). Попробуйте ещё раз.' },
 };
+
+/** Эмбеддинг вопроса не пришёл за 20 с — это таймаут, а не «нет связи». */
+export const EMBED_TIMEOUT_MESSAGE =
+  'Поиск по нормам: Google слишком долго считает вопрос (сервер не дождался ответа). Попробуйте ещё раз.';
 
 /** CORS-заголовки ставит route() по Origin запроса (res.setHeader) — writeHead их сохраняет. */
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -147,8 +151,24 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
+/** Код ошибки ответа — для итоговой строки лога («→ 503 OVERLOADED»). */
+const errorCodes = new WeakMap<ServerResponse, string>();
+
 function sendError(res: ServerResponse, status: number, code: string, message: string, extra: object = {}) {
+  errorCodes.set(res, code);
   send(res, status, { error: { code, message, ...extra } });
+}
+
+/** Этапы одного запроса в логе: «  #12 эмбеддинг вопроса: 412 мс». Текста вопроса и ключа тут нет. */
+interface Trace {
+  stage: (line: string) => void;
+}
+
+/** Время выполнения fn в мс. */
+async function timed<T>(fn: () => Promise<T>): Promise<{ r: T; ms: number }> {
+  const t0 = Date.now();
+  const r = await fn();
+  return { r, ms: Date.now() - t0 };
 }
 
 async function readJson(req: IncomingMessage, maxBytes: number): Promise<unknown | 'too-large' | 'bad-json'> {
@@ -224,43 +244,57 @@ export function createHandler(deps: AppDeps) {
    * Основная модель; если она перегружена или молчит — сразу запасная. Если обе ответили «перегружены»
    * (503 приходит за 1–3 с) — ещё попытки с паузой: на бесплатном тарифе пики обычно короткие.
    */
-  /** В лог Render — что ответил Google (модель, код, статус Google, начало сообщения). Ключа и вопроса тут нет. */
-  function logGeminiFailure(model: string, result: GeminiResult) {
-    if (result.ok) return;
+  /**
+   * В лог Render — что ответил Google (модель, код, статус Google, начало сообщения) и за сколько мс.
+   * Для таймаута — сколько ждали. Ключа и вопроса тут нет.
+   */
+  function geminiLine(model: string, result: GeminiResult, ms?: number, note = ''): string {
+    const time = ms === undefined ? '' : ` (${ms} мс${note})`;
+    if (result.ok) return `Gemini ${model}: ok${time}`;
     const d = result.detail;
-    log(`  Gemini ${model}: ${result.code}${d ? ` — HTTP ${d.httpStatus} ${d.googleStatus} «${d.message}»` : ''}`);
+    const why = result.code === 'TIMEOUT' ? ' — сервер не дождался ответа Google' : '';
+    return `Gemini ${model}: ${result.code}${why}${d ? ` — HTTP ${d.httpStatus} ${d.googleStatus} «${d.message}»` : ''}${time}`;
   }
 
-  async function callWithFallback(request: Omit<GeminiRequest, 'model' | 'timeoutMs'>) {
+  /**
+   * Таймаут не прячем под «перегружен»: если хоть одна модель не ответила вовремя, повторов больше нет,
+   * а при неудаче приложение получает TIMEOUT (504) со своим текстом.
+   */
+  async function callWithFallback(request: Omit<GeminiRequest, 'model' | 'timeoutMs'>, t: Trace) {
     const { fallbackModel } = deps.config;
     const started = Date.now();
     let usedModel = deps.config.model;
     let result: GeminiResult = { ok: false, code: 'OVERLOADED' };
+    let sawTimeout = false;
+    const call = async (model: string, timeoutMs: number, attempt: number, role: string) => {
+      const { r, ms } = await timed(() => deps.callGemini({ ...request, model, timeoutMs }));
+      t.stage(geminiLine(model, r, ms, `, ${role}, попытка ${attempt + 1}, ждём до ${timeoutMs / 1000} с`));
+      if (!r.ok && r.code === 'TIMEOUT') sawTimeout = true;
+      return r;
+    };
     for (let attempt = 0; attempt <= OVERLOAD_RETRIES; attempt++) {
       if (attempt > 0) {
         // Повторяем, только пока укладываемся в ожидание приложения.
         if (Date.now() - started > OVERLOAD_RETRY_WINDOW_MS) break;
-        await new Promise((r) => setTimeout(r, (deps.overloadPauseMs ?? OVERLOAD_PAUSE_MS) * attempt));
+        const pause = (deps.overloadPauseMs ?? OVERLOAD_PAUSE_MS) * attempt;
+        t.stage(`обе модели перегружены — пауза ${pause} мс перед повтором`);
+        await new Promise((r) => setTimeout(r, pause));
       }
       usedModel = deps.config.model;
-      result = await deps.callGemini({
-        ...request,
-        model: usedModel,
-        timeoutMs: fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS,
-      });
-      logGeminiFailure(usedModel, result);
+      result = await call(usedModel, fallbackModel ? PRIMARY_TIMEOUT_WITH_FALLBACK_MS : SINGLE_TIMEOUT_MS, attempt, 'основная');
       if (!result.ok && fallbackModel && RETRY_WITH_FALLBACK.includes(result.code)) {
         usedModel = fallbackModel;
-        log(`  → пробую запасную модель ${fallbackModel}`);
-        result = await deps.callGemini({ ...request, model: usedModel, timeoutMs: FALLBACK_TIMEOUT_MS });
-        logGeminiFailure(usedModel, result);
+        t.stage(`→ пробую запасную модель ${fallbackModel}`);
+        result = await call(usedModel, FALLBACK_TIMEOUT_MS, attempt, 'запасная');
       }
-      if (result.ok || result.code !== 'OVERLOADED') break;
+      if (result.ok || result.code !== 'OVERLOADED' || sawTimeout) break;
     }
+    if (!result.ok && sawTimeout && result.code === 'OVERLOADED') result = { ok: false, code: 'TIMEOUT' };
+    t.stage(`Gemini всего: ${Date.now() - started} мс → ${result.ok ? `ok (${usedModel})` : result.code}`);
     return { result, usedModel };
   }
 
-  async function handleChat(req: IncomingMessage, res: ServerResponse): Promise<number> {
+  async function handleChat(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_CHAT_BODY_BYTES);
     if (b === null) return res.statusCode;
 
@@ -293,28 +327,39 @@ export function createHandler(deps: AppDeps) {
 
     // 1. Вектор вопроса (одинаковый вопрос — из кэша, лимит Google не тратится).
     let vector = embedCache.get(question);
-    if (!vector) {
-      const embedded = await deps.embedQuery(question);
+    if (vector) {
+      t.stage('эмбеддинг вопроса: из кэша (0 мс)');
+    } else {
+      const { r: embedded, ms } = await timed(() => deps.embedQuery!(question));
       if (!embedded.ok) {
         const d = embedded.detail;
-        log(`  Эмбеддинг вопроса: HTTP ${embedded.status}${d ? ` ${d.googleStatus} «${d.message}»` : ''}`);
+        if (embedded.timeout) {
+          t.stage(`эмбеддинг вопроса: TIMEOUT — сервер не дождался ответа Google (${ms} мс)`);
+          sendError(res, 504, 'EMBED_TIMEOUT', EMBED_TIMEOUT_MESSAGE);
+          return 504;
+        }
+        t.stage(`эмбеддинг вопроса: HTTP ${embedded.status}${d ? ` ${d.googleStatus} «${d.message}»` : ''} (${ms} мс)`);
         const kind = embedded.status === 0 ? 'NETWORK' : classifyHttpError(embedded.status, embedded.body ?? '');
         if (kind === 'GOOGLE_LIMIT' || kind === 'GOOGLE_LIMIT_DAY') {
           sendError(res, 429, 'EMBED_LIMIT', EMBED_LIMIT_MESSAGE);
           return 429;
         }
-        const code: GeminiErrorCode = kind === 'LOCATION' || kind === 'BAD_KEY' || kind === 'NETWORK' ? kind : 'GOOGLE_ERROR';
+        const passThrough: GeminiErrorCode[] = ['LOCATION', 'BAD_KEY', 'NETWORK', 'OVERLOADED'];
+        const code: GeminiErrorCode = passThrough.includes(kind) ? kind : 'GOOGLE_ERROR';
         const e = GEMINI_ERRORS[code];
         sendError(res, e.status, code, e.message);
         return e.status;
       }
+      t.stage(`эмбеддинг вопроса: ok (${ms} мс)`);
       vector = embedded.vector;
       embedCache.set(question, vector);
     }
 
     // 2. Ближайшие фрагменты. Ничего близкого — честно «нет», Gemini не спрашиваем.
     // Порог: не ниже MIN_SCORE и не намного хуже лучшего фрагмента (соседние темы других документов отсекаются).
+    const searchStarted = Date.now();
     const fragments = relevantHits(searchNorms(index, vector, TOP_K, deps.minScore ?? MIN_SCORE)).map((h) => h.fragment);
+    t.stage(`поиск по нормам: ${fragments.length} фрагм. (${Date.now() - searchStarted} мс)`);
     // С прикреплённым расчётом добавляем пункты из его хода расчёта (по номерам, без эмбеддингов).
     if (calcContext) {
       for (const f of fragmentsForRefs(index, clauseRefsInText(calcContext), 1, CALC_EXTRA_FRAGMENTS)) {
@@ -334,7 +379,7 @@ export function createHandler(deps: AppDeps) {
       systemPrompt: buildSystemPrompt(role, group),
       contents: buildRagContents(history, question, fragments, calcContext),
       generationConfig: { temperature: 0.1 },
-    });
+    }, t);
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
       sendError(res, e.status, result.code, e.message);
@@ -358,7 +403,7 @@ export function createHandler(deps: AppDeps) {
   }
 
   /** «Объяснить с ИИ»: результат проверки → объяснение по фрагментам норм; числа — только из результата. */
-  async function handleExplain(req: IncomingMessage, res: ServerResponse): Promise<number> {
+  async function handleExplain(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_EXPLAIN_BODY_BYTES);
     if (b === null) return res.statusCode;
     const parsed = parseExplainRequest(b);
@@ -387,7 +432,8 @@ export function createHandler(deps: AppDeps) {
     // 2. Таких пунктов в индексе нет — поиск по смыслу, как в чате.
     if (fragments.length === 0 && deps.embedQuery) {
       const query = `${r.title}. ${r.checks.map((c) => c.title).join(', ')}`;
-      const embedded = await deps.embedQuery(query);
+      const { r: embedded, ms } = await timed(() => deps.embedQuery!(query));
+      t.stage(`эмбеддинг запроса: ${embedded.ok ? 'ok' : embedded.timeout ? 'TIMEOUT' : `HTTP ${embedded.status}`} (${ms} мс)`);
       if (embedded.ok) {
         fragments = relevantHits(searchNorms(index, embedded.vector, TOP_K, deps.minScore ?? MIN_SCORE)).map((h) => h.fragment);
       }
@@ -402,7 +448,7 @@ export function createHandler(deps: AppDeps) {
       systemPrompt: buildExplainSystemPrompt(r.role),
       contents: buildExplainContents(r, fragments),
       generationConfig: { temperature: 0.2 },
-    });
+    }, t);
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
       sendError(res, e.status, result.code, e.message);
@@ -427,7 +473,7 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
-  async function handleExtract(req: IncomingMessage, res: ServerResponse): Promise<number> {
+  async function handleExtract(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
     if (b === null) return res.statusCode;
 
@@ -448,7 +494,7 @@ export function createHandler(deps: AppDeps) {
       systemPrompt: EXTRACT_SYSTEM_PROMPT,
       contents: buildExtractContents(parsed.value),
       generationConfig: EXTRACT_GENERATION_CONFIG,
-    });
+    }, t);
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
       sendError(res, e.status, result.code, e.message);
@@ -469,7 +515,7 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
-  async function handleOcr(req: IncomingMessage, res: ServerResponse): Promise<number> {
+  async function handleOcr(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
     if (b === null) return res.statusCode;
 
@@ -490,7 +536,7 @@ export function createHandler(deps: AppDeps) {
       systemPrompt: OCR_SYSTEM_PROMPT,
       contents: buildOcrContents(parsed.value),
       generationConfig: OCR_GENERATION_CONFIG,
-    });
+    }, t);
     if (!result.ok) {
       const e = GEMINI_ERRORS[result.code];
       sendError(res, e.status, result.code, e.message);
@@ -567,11 +613,6 @@ export function createHandler(deps: AppDeps) {
       generationConfig: { maxOutputTokens: 8, temperature: 0 },
       timeoutMs: 20_000,
     };
-    const timed = async <T>(fn: () => Promise<T>) => {
-      const t0 = Date.now();
-      const r = await fn();
-      return { r, ms: Date.now() - t0 };
-    };
     const models = [
       { what: 'основная модель', model: deps.config.model },
       ...(deps.config.fallbackModel ? [{ what: 'запасная модель', model: deps.config.fallbackModel }] : []),
@@ -579,7 +620,7 @@ export function createHandler(deps: AppDeps) {
     const checks: Record<string, unknown>[] = await Promise.all(
       models.map(async ({ what, model }) => {
         const { r, ms } = await timed(() => deps.callGemini({ ...tiny, model }));
-        logGeminiFailure(model, r);
+        log(`  ${geminiLine(model, r, ms)}`);
         return r.ok
           ? { what, model, ok: true, ms }
           : { what, model, ok: false, code: r.code, ...(r.detail ?? {}), ms };
@@ -642,7 +683,7 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
-  async function route(req: IncomingMessage, res: ServerResponse): Promise<number> {
+  async function route(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const path = (req.url ?? '/').split('?')[0];
 
     // CORS: браузеру — только с разрешённых сайтов (веб-версия *.expo.app, localhost).
@@ -688,20 +729,25 @@ export function createHandler(deps: AppDeps) {
     }
     const gated = publicGate(req, res);
     if (gated !== null) return gated;
-    if (path === '/api/chat') return handleChat(req, res);
-    if (path === '/api/explain') return handleExplain(req, res);
-    return path === '/api/ocr' ? handleOcr(req, res) : handleExtract(req, res);
+    if (path === '/api/chat') return handleChat(req, res, t);
+    if (path === '/api/explain') return handleExplain(req, res, t);
+    return path === '/api/ocr' ? handleOcr(req, res, t) : handleExtract(req, res, t);
   }
 
+  let requestNo = 0;
   return async function handler(req: IncomingMessage, res: ServerResponse) {
     const started = Date.now();
     const path = (req.url ?? '/').split('?')[0];
+    const id = ++requestNo;
+    // Номер запроса связывает строки этапов с итоговой строкой, если запросы идут одновременно.
+    const t: Trace = { stage: (line) => log(`  #${id} ${line}`) };
     let status = 500;
     try {
-      status = await route(req, res);
+      status = await route(req, res, t);
     } catch {
       if (!res.headersSent) sendError(res, 500, 'SERVER', 'Внутренняя ошибка сервера.');
     }
-    log(`${new Date().toLocaleTimeString('ru-RU')} ${req.method} ${path} → ${status} (${Date.now() - started} мс)`);
+    const code = errorCodes.get(res);
+    log(`${new Date().toLocaleTimeString('ru-RU')} ${req.method} ${path} #${id} → ${status}${code ? ` ${code}` : ''} (${Date.now() - started} мс)`);
   };
 }

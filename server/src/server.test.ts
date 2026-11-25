@@ -10,6 +10,7 @@ import { loadConfig, type Config } from './config.ts';
 import { callGemini, classifyHttpError, parseGeminiResponse, type GeminiRequest, type GeminiResult } from './gemini.ts';
 import { buildContents, buildSystemPrompt, DISCLAIMER, ensureDisclaimer } from './prompt.ts';
 import type { NormsIndex } from './norms-index.ts';
+import { embedQuery, type EmbedResult } from './rag.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import { MAX_HISTORY, parseChatRequest } from './validate.ts';
 
@@ -328,11 +329,13 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   });
 
   /** Отдельный сервер с запасной моделью; fake отвечает по названию модели. */
-  async function withFallback(primary: GeminiResult, fallback: GeminiResult) {
+  async function withFallback(primary: GeminiResult, fallback: GeminiResult, embed?: () => Promise<EmbedResult>) {
     const calls: string[] = [];
+    const logs: string[] = [];
     const handler = createHandler({
       overloadPauseMs: 0,
       ...testSearch,
+      ...(embed ? { embedQuery: embed } : {}),
       config: { ...config, model: 'main', fallbackModel: 'lite' },
       limiter: createRateLimiter(10, 10),
       cache: createCache(),
@@ -340,7 +343,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
         calls.push(`${req.model}:${req.timeoutMs}`);
         return req.model === 'main' ? primary : fallback;
       },
-      log: () => {},
+      log: (l) => logs.push(l),
     });
     const s = createServer(handler);
     await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
@@ -350,7 +353,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
     });
     const body = (await res.json()) as { answer?: string; model?: string; error?: { code: string } };
     await new Promise<void>((r) => s.close(() => r()));
-    return { status: res.status, body, calls };
+    return { status: res.status, body, calls, logs };
   }
 
   it('основная модель перегружена (503) → отвечает запасная', async () => {
@@ -383,6 +386,46 @@ describe('HTTP-сервер (Gemini подменён)', () => {
     assert.equal(r.body.error?.code, 'OVERLOADED');
   });
 
+  it('основная не дождалась ответа (таймаут), запасная перегружена → TIMEOUT 504, а не «перегружен»; без повторов', async () => {
+    const r = await withFallback({ ok: false, code: 'TIMEOUT' }, { ok: false, code: 'OVERLOADED' });
+    assert.equal(r.status, 504);
+    assert.equal(r.body.error?.code, 'TIMEOUT');
+    assert.deepEqual(r.calls, ['main:35000', 'lite:40000']);
+  });
+
+  it('обе перегружены: 3 круга с паузами, в логе каждая попытка и пауза', async () => {
+    const r = await withFallback({ ok: false, code: 'OVERLOADED' }, { ok: false, code: 'OVERLOADED' });
+    assert.equal(r.calls.length, 6);
+    const all = r.logs.join('\n');
+    assert.match(all, /#1 Gemini main: OVERLOADED \(\d+ мс, основная, попытка 1, ждём до 35 с\)/);
+    assert.match(all, /#1 Gemini lite: OVERLOADED \(\d+ мс, запасная, попытка 3, ждём до 40 с\)/);
+    assert.match(all, /#1 обе модели перегружены — пауза 0 мс перед повтором/);
+    assert.match(all, /#1 Gemini всего: \d+ мс → OVERLOADED/);
+    assert.match(all, /POST \/api\/chat #1 → 503 OVERLOADED \(\d+ мс\)/);
+  });
+
+  it('в логе время этапов: эмбеддинг, поиск, модель; таймаут помечен отдельно', async () => {
+    const ok = await withFallback({ ok: false, code: 'TIMEOUT' }, { ok: true, text: 'Привет' });
+    const all = ok.logs.join('\n');
+    assert.match(all, /#1 эмбеддинг вопроса: ok \(\d+ мс\)/);
+    assert.match(all, /#1 поиск по нормам: \d+ фрагм\. \(\d+ мс\)/);
+    assert.match(all, /#1 Gemini main: TIMEOUT — сервер не дождался ответа Google \(\d+ мс, основная/);
+    assert.match(all, /#1 Gemini lite: ok \(\d+ мс, запасная/);
+    assert.match(all, /POST \/api\/chat #1 → 200 \(/);
+  });
+
+  it('эмбеддинг вопроса не пришёл вовремя → 504 EMBED_TIMEOUT (а не «нет связи»), Gemini не спрашиваем', async () => {
+    const r = await withFallback({ ok: true, text: 'не должно' }, { ok: true, text: 'не должно' }, async () => ({
+      ok: false,
+      status: 0,
+      timeout: true,
+    }));
+    assert.equal(r.status, 504);
+    assert.equal(r.body.error?.code, 'EMBED_TIMEOUT');
+    assert.equal(r.calls.length, 0);
+    assert.match(r.logs.join('\n'), /#1 эмбеддинг вопроса: TIMEOUT — сервер не дождался ответа Google/);
+  });
+
   it('плохой запрос → 400; неизвестный адрес → 404', async () => {
     assert.equal((await chat({ question: '', role: 'student' })).status, 400);
     assert.equal((await fetch(`${base}/api/chat`, { method: 'POST', body: '{не json' })).status, 400);
@@ -394,6 +437,21 @@ describe('HTTP-сервер (Gemini подменён)', () => {
     assert.ok(logs.length > 0);
     assert.ok(!all.includes('KEY'));
     assert.ok(!all.includes('Что такое'));
-    assert.match(all, /POST \/api\/chat → 200/);
+    assert.match(all, /POST \/api\/chat #\d+ → 200 \(/);
+  });
+});
+
+describe('эмбеддинг вопроса: таймаут отличаем от «нет связи»', () => {
+  it('fetch прерван по времени (TimeoutError) → timeout: true', async () => {
+    const slow = (async () => {
+      throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+    }) as unknown as typeof fetch;
+    assert.deepEqual(await embedQuery('k', 'm', 3, 'в', slow), { ok: false, status: 0, timeout: true });
+  });
+  it('сеть недоступна → без timeout', async () => {
+    const down = (async () => {
+      throw new TypeError('fetch failed');
+    }) as unknown as typeof fetch;
+    assert.deepEqual(await embedQuery('k', 'm', 3, 'в', down), { ok: false, status: 0 });
   });
 });

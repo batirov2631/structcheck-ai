@@ -175,7 +175,8 @@ export function isNotFound(answer: string): boolean {
 export type EmbedResult =
   | { ok: true; vector: number[] }
   /** detail — что ответил Google (для лога и точного текста ошибки). */
-  | { ok: false; status: number; detail?: GeminiErrorDetail; body?: string };
+  /** timeout — Google не ответил за 20 с (это не «нет связи»). */
+  | { ok: false; status: number; detail?: GeminiErrorDetail; body?: string; timeout?: true };
 
 /** Вектор вопроса (формат gemini-embedding-2 для поиска: «task: search result | query: …»), нормированный. */
 export async function embedQuery(
@@ -201,8 +202,10 @@ export async function embedQuery(
     if (!Array.isArray(v) || v.length !== dims) return { ok: false, status: 502 };
     const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
     return { ok: true, vector: v.map((x) => x / n) };
-  } catch {
-    return { ok: false, status: 0 };
+  } catch (e) {
+    // AbortSignal.timeout бросает TimeoutError (в старых Node — AbortError).
+    const name = (e as Error)?.name;
+    return name === 'TimeoutError' || name === 'AbortError' ? { ok: false, status: 0, timeout: true } : { ok: false, status: 0 };
   }
 }
 
