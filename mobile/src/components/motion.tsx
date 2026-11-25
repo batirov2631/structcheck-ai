@@ -7,11 +7,15 @@
  *                   и перестановка;
  *  PressableScale — кнопка, которая слегка уменьшается при нажатии («пружина»);
  *  AnimatedCheck  — кружок-галочка для дел, дедлайнов и чек-листа.
+ *
+ * Веб-версия: анимации появления/перестановки (entering/exiting/layout) выключены. Reanimated в браузере
+ * на время такой анимации ставит элементы в абсолютную позицию — кнопки «прыгали» и наезжали на соседей
+ * (экран «Аватар», сообщения чата). В вебе FadeInItem — обычный View, PressableScale — Pressable без пружины.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -41,8 +45,11 @@ interface FadeInItemProps {
   children: ReactNode;
 }
 
+const IS_WEB = Platform.OS === 'web';
+
 export function FadeInItem({ index = 0, style, children }: FadeInItemProps) {
   const reduced = useReducedMotion();
+  if (IS_WEB) return <View style={style}>{children}</View>;
   if (reduced) return <Animated.View style={style}>{children}</Animated.View>;
   return (
     <Animated.View
@@ -70,7 +77,21 @@ type PressableScaleProps = Omit<PressableProps, 'style'> & {
 
 const SPRING = { damping: 20, stiffness: 400, mass: 0.6 };
 
-export function PressableScale({ style, scaleTo = 0.97, onPressIn, onPressOut, disabled, ...rest }: PressableScaleProps) {
+export function PressableScale(props: PressableScaleProps) {
+  if (IS_WEB) {
+    const { style, scaleTo: _scaleTo, disabled, ...rest } = props;
+    return (
+      <Pressable
+        {...rest}
+        disabled={disabled}
+        style={({ pressed }) => [style, disabled && { opacity: 0.5 }, pressed && !disabled && { opacity: 0.75 }]}
+      />
+    );
+  }
+  return <NativePressableScale {...props} />;
+}
+
+function NativePressableScale({ style, scaleTo = 0.97, onPressIn, onPressOut, disabled, ...rest }: PressableScaleProps) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));

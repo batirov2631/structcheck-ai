@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useCanGoBack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ const ROLE_HINTS: Record<Role, string> = {
 const ROLES: Role[] = ['student', 'specialist'];
 
 export default function WelcomeScreen() {
+  const canGoBack = useCanGoBack();
   const mode = parseOnboardingMode(useLocalSearchParams<{ mode?: string }>().mode);
   const isEdit = mode === 'edit';
 
@@ -33,7 +34,7 @@ export default function WelcomeScreen() {
       {isEdit ? (
         <Stack.Screen options={{ headerShown: true, title: 'Смена роли', ...withBackButton }} />
       ) : (
-        router.canGoBack() && <Stack.Screen options={{ headerShown: true, title: '', ...withBackButton }} />
+        canGoBack && <Stack.Screen options={{ headerShown: true, title: '', ...withBackButton }} />
       )}
       <SafeAreaView style={styles.safeArea}>
         {!isEdit && (

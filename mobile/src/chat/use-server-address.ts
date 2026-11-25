@@ -11,7 +11,7 @@ import { useSettings } from '@/settings/settings-context';
 import { resolveServerAddress, webServerUrl, type ServerAddress } from './server-address';
 
 /** Адрес сервера в интернете для веб-версии: задаётся при сборке (npx expo export), в Expo Go — нет. */
-export const WEB_SERVER_URL = webServerUrl(Platform.OS, process.env.EXPO_PUBLIC_API_URL);
+export const WEB_SERVER_URL = webServerUrl(Platform.OS, process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
 export function expoHostUri(): string | undefined {
   return Constants.expoConfig?.hostUri ?? undefined;

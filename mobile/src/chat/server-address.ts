@@ -51,10 +51,14 @@ export function serverUrlFromHostUri(hostUri: string | null | undefined, port = 
  * Адрес сервера в интернете для веб-версии (EXPO_PUBLIC_API_URL при сборке, например
  * https://structcheck-ai-server.onrender.com). Только https и только в браузере: в Expo Go — автоадрес ноутбука.
  */
-export function webServerUrl(platform: string, envValue: string | undefined): string | null {
+export function webServerUrl(platform: string, envValue: string | undefined, isDev = false): string | null {
   if (platform !== 'web' || !envValue) return null;
   const n = normalizeServerUrl(envValue);
-  return n.ok && n.url.startsWith('https://') ? n.url : null;
+  if (!n.ok) return null;
+  if (n.url.startsWith('https://')) return n.url;
+  // Только при локальной разработке (npx expo start --web): сервер на этом же компьютере по http.
+  // В сборке для structcheck.expo.app (__DEV__ = false) — только https.
+  return isDev && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(n.url) ? n.url : null;
 }
 
 /** Итоговый адрес по настройке: «Авто» (в веб-версии — адрес из сборки) или «Вручную». */

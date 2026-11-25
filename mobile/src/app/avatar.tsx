@@ -4,7 +4,7 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useCanGoBack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -30,6 +30,7 @@ function sameAvatar(a: Avatar | null, b: Avatar | null): boolean {
 
 export default function AvatarScreen() {
   const theme = useTheme();
+  const canGoBack = useCanGoBack();
   const { width } = useWindowDimensions();
   const mode = parseIdentityMode(useLocalSearchParams<{ mode?: string }>().mode);
   const { identity, setAvatar } = useIdentity();
@@ -77,7 +78,7 @@ export default function AvatarScreen() {
     <ThemedView style={styles.container}>
       {/* Если вход продолжили с этого шага после перезапуска, назад идти некуда — без стрелки. */}
       <Stack.Screen
-        options={{ title: 'Аватар', headerLeft: router.canGoBack() ? () => <HeaderBackButton /> : () => null }}
+        options={{ title: 'Аватар', headerLeft: canGoBack ? () => <HeaderBackButton /> : () => null }}
       />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <FadeInItem style={styles.previewRow}>

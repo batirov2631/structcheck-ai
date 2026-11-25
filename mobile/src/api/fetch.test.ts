@@ -123,6 +123,10 @@ describe('адрес сервера', () => {
   it('веб-версия: адрес из EXPO_PUBLIC_API_URL (только https и только в браузере); в Expo Go — автоадрес', () => {
     expect(webServerUrl('web', 'https://structcheck-ai-server.onrender.com/')).toBe('https://structcheck-ai-server.onrender.com');
     expect(webServerUrl('web', 'http://1.2.3.4:8787')).toBeNull();
+    // http://localhost — только при разработке (npx expo start --web); в сборке для сайта — нет.
+    expect(webServerUrl('web', 'http://localhost:8787', true)).toBe('http://localhost:8787');
+    expect(webServerUrl('web', 'http://localhost:8787', false)).toBeNull();
+    expect(webServerUrl('web', 'http://192.168.1.5:8787', true)).toBeNull();
     expect(webServerUrl('ios', 'https://structcheck-ai-server.onrender.com')).toBeNull();
     expect(webServerUrl('web', undefined)).toBeNull();
     const web = resolveServerAddress('auto', '', undefined, 'https://srv.onrender.com');

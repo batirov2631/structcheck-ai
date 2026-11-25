@@ -9,7 +9,7 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { Platform, StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -88,14 +88,26 @@ function ThemedNavigator() {
   );
 }
 
-/** Шапки обычных экранов: системные, прозрачные с размытием, заголовок — Manrope. */
-const glassHeader = {
-  headerTransparent: true,
-  headerBlurEffect: 'systemChromeMaterial',
-  headerShadowVisible: false,
-  headerTitleStyle: { fontFamily: FontFamily[700] },
-  contentStyle: { backgroundColor: 'transparent' },
-} as const;
+/**
+ * Шапки обычных экранов: системные, прозрачные с размытием, заголовок — Manrope.
+ * В вебе шапка непрозрачная: на iPhone содержимое само отступает под прозрачную шапку
+ * (contentInsetAdjustmentBehavior), а в браузере начиналось прямо под ней — аватар «Ю» залезал на заголовок.
+ */
+const glassHeader =
+  Platform.OS === 'web'
+    ? ({
+        headerTransparent: false,
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: FontFamily[700] },
+        contentStyle: { backgroundColor: 'transparent' },
+      } as const)
+    : ({
+        headerTransparent: true,
+        headerBlurEffect: 'systemChromeMaterial',
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: FontFamily[700] },
+        contentStyle: { backgroundColor: 'transparent' },
+      } as const);
 
 function RootNavigator() {
   // «Уменьшение движения» в iPhone — переходы между экранами без анимации.

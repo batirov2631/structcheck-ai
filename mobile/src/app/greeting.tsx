@@ -5,7 +5,7 @@
 
 import { Redirect, router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,6 +21,9 @@ import { profileSummary } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { homeRouteFor } from '@/profile/use-finish-onboarding';
 import { resetTo } from '@/navigation/safe-nav';
+
+/** В вебе без анимации появления (Reanimated в браузере сдвигает элементы на время анимации). */
+const WEB = Platform.OS === 'web';
 
 export default function GreetingScreen() {
   const theme = useTheme();
@@ -46,22 +49,22 @@ export default function GreetingScreen() {
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.center}>
-          <Animated.View entering={ZoomIn.springify().damping(14)}>
+          <Animated.View entering={WEB ? undefined : ZoomIn.springify().damping(14)}>
             <AvatarView avatar={identity.avatar} name={identity.name} size={132} />
           </Animated.View>
-          <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+          <Animated.View entering={WEB ? undefined : FadeInDown.delay(200).duration(400)}>
             <ThemedText type="title" style={styles.title}>
               Добро пожаловать, {identity.name}!
             </ThemedText>
           </Animated.View>
-          <Animated.View entering={FadeInDown.delay(380).duration(400)}>
+          <Animated.View entering={WEB ? undefined : FadeInDown.delay(380).duration(400)}>
             <ThemedText themeColor="textSecondary" style={styles.summary}>
               {profileSummary(profile)}
             </ThemedText>
           </Animated.View>
         </View>
 
-        <Animated.View entering={FadeInDown.delay(560).duration(400)}>
+        <Animated.View entering={WEB ? undefined : FadeInDown.delay(560).duration(400)}>
           <PressableScale
             accessibilityRole="button"
             disabled={leaving}
