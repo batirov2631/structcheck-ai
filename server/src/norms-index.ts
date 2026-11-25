@@ -37,10 +37,19 @@ export interface NormsIndex {
   vectors: Float32Array;
 }
 
+/** Рабочий индекс на ноутбуке (npm run index:norms пополняет его каждый день; в git не попадает). */
 export const INDEX_DIR = join(import.meta.dirname, '..', 'data', 'norms-index');
+/** Опубликованный индекс в репозитории (npm run index:publish) — его берёт сервер на Render. */
+export const PUBLISHED_INDEX_DIR = join(import.meta.dirname, '..', 'norms-index');
+
+/** Где искать индекс: NORMS_INDEX_DIR; иначе рабочий, если есть; иначе опубликованный. */
+export function defaultIndexDir(env: Record<string, string | undefined> = process.env): string {
+  if (env.NORMS_INDEX_DIR?.trim()) return env.NORMS_INDEX_DIR.trim();
+  return existsSync(join(INDEX_DIR, 'index.json')) ? INDEX_DIR : PUBLISHED_INDEX_DIR;
+}
 
 /** Прочитать индекс с диска; нет файлов — null (поиск по нормам недоступен). */
-export function loadNormsIndex(dir: string = INDEX_DIR): NormsIndex | null {
+export function loadNormsIndex(dir: string = defaultIndexDir()): NormsIndex | null {
   const jsonPath = join(dir, 'index.json');
   const vecPath = join(dir, 'vectors.f32');
   if (!existsSync(jsonPath) || !existsSync(vecPath)) return null;

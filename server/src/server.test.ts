@@ -29,7 +29,7 @@ describe('настройки .env', () => {
     const r = loadConfig({ GEMINI_API_KEY: ' abc ', GEMINI_MODEL: 'gemini-3.8-flash' });
     assert.deepEqual(r, {
       ok: true,
-      config: { apiKey: 'abc', model: 'gemini-3.8-flash', fallbackModel: '', port: 8787, perMinute: 5, perDay: 100 },
+      config: { apiKey: 'abc', model: 'gemini-3.8-flash', fallbackModel: '', port: 8787, perMinute: 5, perDay: 100, accessCode: '', aiPerHourDevice: 30, aiPerHourIp: 150, allowedOrigins: [] },
     });
   });
 
@@ -254,7 +254,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
   it('/api/health: работает, модель, ключ задан', async () => {
     const res = await fetch(`${base}/api/health`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, model: 'gemini-test', fallbackModel: null, hasKey: true });
+    assert.deepEqual(await res.json(), { ok: true, model: 'gemini-test', fallbackModel: null, hasKey: true, needsAccessCode: false });
   });
 
   it('ответ на вопрос + предупреждение; повтор того же вопроса — из кэша, без запроса к Gemini', async () => {
@@ -319,6 +319,7 @@ describe('HTTP-сервер (Gemini подменён)', () => {
       model: 'gemini-test',
       fallbackModel: null,
       hasKey: false,
+      needsAccessCode: false,
     });
     const res = await fetch(`${b}/api/chat`, { method: 'POST', body: JSON.stringify({ question: 'в', role: 'student' }) });
     assert.equal(res.status, 503);

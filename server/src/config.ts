@@ -12,6 +12,14 @@ export interface Config {
   port: number;
   perMinute: number;
   perDay: number;
+  /** Код доступа (Render). Пусто — сервер на ноутбуке, код не нужен. */
+  accessCode?: string;
+  /** Сколько запросов к ИИ в час с одного устройства (только с кодом доступа). */
+  aiPerHourDevice?: number;
+  /** Запасной лимит в час с одного IP (на показе много телефонов в одной сети — с запасом). */
+  aiPerHourIp?: number;
+  /** Дополнительные разрешённые Origin для CORS (кроме *.expo.app и localhost), через запятую. */
+  allowedOrigins?: string[];
 }
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; errors: string[] };
@@ -46,6 +54,11 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
   const perDay = positiveInt(env.RATE_LIMIT_PER_DAY, 100);
   if (perDay === null) errors.push('RATE_LIMIT_PER_DAY должен быть целым числом больше 0.');
 
+  const aiPerHourDevice = positiveInt(env.AI_PER_HOUR_DEVICE, 30);
+  if (aiPerHourDevice === null) errors.push('AI_PER_HOUR_DEVICE должен быть целым числом больше 0.');
+  const aiPerHourIp = positiveInt(env.AI_PER_HOUR_IP, 150);
+  if (aiPerHourIp === null) errors.push('AI_PER_HOUR_IP должен быть целым числом больше 0.');
+
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -56,6 +69,13 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
       port: port as number,
       perMinute: perMinute as number,
       perDay: perDay as number,
+      accessCode: (env.ACCESS_CODE ?? '').trim(),
+      aiPerHourDevice: aiPerHourDevice as number,
+      aiPerHourIp: aiPerHourIp as number,
+      allowedOrigins: (env.ALLOWED_ORIGINS ?? '')
+        .split(',')
+        .map((o) => o.trim())
+        .filter((o) => /^https?:\/\/[^\s/]+$/.test(o)),
     },
   };
 }

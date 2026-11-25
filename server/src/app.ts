@@ -13,6 +13,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { clientIp, codeMatches, createHourlyLimiter, deviceId, isAllowedOrigin } from './access.ts';
 import { cacheKey, type AnswerCache } from './cache.ts';
 import type { Config } from './config.ts';
 import {
@@ -70,6 +71,8 @@ export interface AppDeps {
   embedQuery?: (question: string) => Promise<EmbedResult>;
   /** Порог близости фрагмента (для тестов). */
   minScore?: number;
+  /** Часы для лимитов в час (для тестов). */
+  now?: () => number;
   /** Пауза перед повтором при «перегружен» (для тестов — 0). */
   overloadPauseMs?: number;
 }
@@ -132,12 +135,9 @@ const GEMINI_ERRORS: Record<GeminiErrorCode, { status: number; message: string }
   TIMEOUT: { status: 504, message: 'Gemini слишком долго отвечает. Попробуйте ещё раз.' },
 };
 
+/** CORS-заголовки ставит route() по Origin запроса (res.setHeader) — writeHead их сохраняет. */
 function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-  });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(body));
 }
 
@@ -171,6 +171,10 @@ export function createHandler(deps: AppDeps) {
   const log = deps.log ?? ((line: string) => console.log(line));
   const photoLimiter = deps.photoLimiter ?? createRateLimiter(PHOTO_PER_MINUTE, PHOTO_PER_DAY);
   const embedCache = createEmbedCache();
+  const deviceLimiter = createHourlyLimiter(deps.config.aiPerHourDevice ?? 30, deps.now);
+  const ipLimiter = createHourlyLimiter(deps.config.aiPerHourIp ?? 150, deps.now);
+  /** Подбор кода доступа: не больше 20 попыток в час с одного IP. */
+  const accessAttempts = createHourlyLimiter(20, deps.now);
 
   /** Прочитать тело; при ошибке — сразу ответить. null → ответ уже отправлен. */
   async function body(req: IncomingMessage, res: ServerResponse, maxBytes: number): Promise<unknown | null> {
@@ -481,8 +485,78 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
+  /**
+   * Публичный режим (задан ACCESS_CODE): код доступа и лимит в час на устройство и IP.
+   * Возвращает код ответа, если запрос остановлен; null — можно дальше.
+   */
+  function publicGate(req: IncomingMessage, res: ServerResponse): number | null {
+    const code = deps.config.accessCode ?? '';
+    if (code === '') return null;
+    const ip = clientIp(req);
+    const given = req.headers['x-access-code'];
+    if (!codeMatches(Array.isArray(given) ? given[0] : given, code)) {
+      if (!accessAttempts.take(`a:${ip}`).ok) {
+        sendError(res, 429, 'TOO_MANY_ATTEMPTS', 'Слишком много попыток с неверным кодом. Попробуйте через час.');
+        return 429;
+      }
+      sendError(res, 401, 'ACCESS_CODE', 'Нужен код доступа к ИИ. Введите его в Профиле → «Код доступа». Расчёт и нормы работают без кода.');
+      return 401;
+    }
+    const byDevice = deviceLimiter.take(`d:${deviceId(req) ?? ip}`);
+    const byIp = byDevice.ok ? ipLimiter.take(`ip:${ip}`) : byDevice;
+    const blocked = !byDevice.ok ? byDevice : !byIp.ok ? byIp : null;
+    if (blocked && !blocked.ok) {
+      sendError(
+        res,
+        429,
+        'HOURLY_LIMIT',
+        `Лимит ${deps.config.aiPerHourDevice ?? 30} запросов к ИИ в час исчерпан. Снова можно через ${waitText(blocked.retryAfterSec)}.`,
+        { retryAfterSec: blocked.retryAfterSec },
+      );
+      return 429;
+    }
+    return null;
+  }
+
+  /** «Проверить код» на экране кода доступа: Gemini не вызывается; подбор кода ограничен. */
+  function handleAccessCheck(req: IncomingMessage, res: ServerResponse): number {
+    const code = deps.config.accessCode ?? '';
+    if (code === '') {
+      send(res, 200, { ok: true, required: false });
+      return 200;
+    }
+    const given = req.headers['x-access-code'];
+    if (!codeMatches(Array.isArray(given) ? given[0] : given, code)) {
+      const attempt = accessAttempts.take(`a:${clientIp(req)}`);
+      if (!attempt.ok) {
+        sendError(res, 429, 'TOO_MANY_ATTEMPTS', `Слишком много попыток. Снова можно через ${waitText(attempt.retryAfterSec)}.`, {
+          retryAfterSec: attempt.retryAfterSec,
+        });
+        return 429;
+      }
+      sendError(res, 401, 'ACCESS_CODE', 'Код не подходит.');
+      return 401;
+    }
+    send(res, 200, { ok: true, required: true });
+    return 200;
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse): Promise<number> {
     const path = (req.url ?? '/').split('?')[0];
+
+    // CORS: браузеру — только с разрешённых сайтов (веб-версия *.expo.app, localhost).
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    if (!isAllowedOrigin(origin, deps.config.allowedOrigins)) {
+      sendError(res, 403, 'ORIGIN', 'Этот сайт не может обращаться к серверу StructCheck AI.');
+      return 403;
+    }
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Access-Code, X-Device-Id');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
 
     if (req.method === 'OPTIONS') {
       send(res, 204, {});
@@ -495,9 +569,12 @@ export function createHandler(deps: AppDeps) {
         model: deps.config.model,
         fallbackModel: deps.config.fallbackModel || null,
         hasKey: deps.config.apiKey !== '',
+        needsAccessCode: (deps.config.accessCode ?? '') !== '',
       });
       return 200;
     }
+
+    if (path === '/api/access-check' && req.method === 'POST') return handleAccessCheck(req, res);
 
     if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr' && path !== '/api/explain') {
       sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract и /api/ocr.');
@@ -507,6 +584,8 @@ export function createHandler(deps: AppDeps) {
       sendError(res, 405, 'METHOD', `Для ${path} нужен POST.`);
       return 405;
     }
+    const gated = publicGate(req, res);
+    if (gated !== null) return gated;
     if (path === '/api/chat') return handleChat(req, res);
     if (path === '/api/explain') return handleExplain(req, res);
     return path === '/api/ocr' ? handleOcr(req, res) : handleExtract(req, res);

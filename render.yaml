@@ -1,0 +1,39 @@
+# Сервер ИИ StructCheck AI на Render (бесплатный тариф). Render читает этот файл при создании
+# Blueprint (Dashboard → New → Blueprint → репозиторий). Секреты здесь НЕ пишем: у них sync: false —
+# Render спросит значения при создании, вы вписываете их сами.
+services:
+  - type: web
+    name: structcheck-ai-server
+    runtime: node
+    plan: free
+    # Ближайший к Казахстану регион из доступных; после создания поменять нельзя.
+    region: frankfurt
+    rootDir: server
+    # Зависимостей для работы нет (Node 24 запускает .ts сам); dev-пакеты (typescript) не ставим.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-2
+      # Общий лимит сервера (бережём бесплатный лимит Google).
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: RATE_LIMIT_PER_DAY
+        value: "200"
+      # Не больше 30 запросов к ИИ в час с одного устройства; запасной лимит на IP — 150.
+      - key: AI_PER_HOUR_DEVICE
+        value: "30"
+      - key: AI_PER_HOUR_IP
+        value: "150"
+      # Секреты — только в Render, не в git:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false

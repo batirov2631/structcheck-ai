@@ -2,19 +2,20 @@
   "name": "structcheck-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Р›РѕРєР°Р»СЊРЅС‹Р№ СЃРµСЂРІРµСЂ РР-С‡Р°С‚Р° StructCheck AI (Gemini). Р—Р°РїСѓСЃРє: npm start",
+  "description": "Сервер ИИ StructCheck AI (Gemini): на ноутбуке — npm start, на Render — npm run start:render",
   "type": "module",
   "engines": {
-    "node": ">=23.6"
+    "node": ">=23.6 <27"
   },
   "scripts": {
-    "start": "node --env-file=.env src/index.ts",
+    "start": "node --env-file-if-exists=.env src/index.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:extract-live": "node --env-file=.env scripts/extract-live.ts",
     "typecheck": "tsc --noEmit",
     "test:rag-live": "node --env-file=.env scripts/rag-live.ts",
     "test:quality": "node --env-file=.env scripts/quality-check.ts",
-    "test:explain-live": "node --env-file=.env scripts/explain-live.ts"
+    "test:explain-live": "node --env-file=.env scripts/explain-live.ts",
+    "start:render": "node src/index.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

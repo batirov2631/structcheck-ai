@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 
 import { createHandler } from './app.ts';
-import { loadNormsIndex, type NormsIndex } from './norms-index.ts';
+import { defaultIndexDir, loadNormsIndex, type NormsIndex } from './norms-index.ts';
 import { embedQuery } from './rag.ts';
 import { createCache } from './cache.ts';
 import { loadConfig } from './config.ts';
@@ -24,8 +24,9 @@ const { config } = loaded;
 
 // Индекс норм для поиска в ИИ-чате (npm run index:norms в корне проекта).
 let normsIndex: NormsIndex | null = null;
+const indexDir = defaultIndexDir();
 try {
-  normsIndex = loadNormsIndex();
+  normsIndex = loadNormsIndex(indexDir);
 } catch (e) {
   console.error(`Индекс норм не загружен: ${(e as Error).message}`);
 }
@@ -60,12 +61,19 @@ createServer(handler).listen(config.port, '0.0.0.0', () => {
   console.log(`Лимит: ${config.perMinute} вопросов в минуту, ${config.perDay} в день`);
   console.log(
     index
-      ? `Поиск по нормам: ${index.documents.length} документов, ${index.fragments.length} фрагментов (индекс от ${index.built})${embedModel ? '' : ' — НЕ задан GEMINI_EMBED_MODEL в server/.env'}`
+      ? `Поиск по нормам: ${index.documents.length} документов, ${index.fragments.length} фрагментов (индекс от ${index.built}, папка ${indexDir})${embedModel ? '' : ' — НЕ задан GEMINI_EMBED_MODEL'}`
       : 'Поиск по нормам: индекса нет — ИИ-чат не будет отвечать (npm run index:norms в корне проекта).',
   );
   if (config.apiKey === '') {
     console.log('ВНИМАНИЕ: ключ Gemini не задан. Впишите GEMINI_API_KEY в server/.env и перезапустите (Ctrl+C, затем npm start).');
   }
+  console.log(
+    config.accessCode
+      ? `Публичный режим: нужен код доступа (ACCESS_CODE), не больше ${config.aiPerHourDevice} запросов к ИИ в час с устройства.`
+      : 'Код доступа не задан — ИИ доступен без кода (сервер на ноутбуке).',
+  );
+  // На Render (переменная RENDER задана) адреса локальной сети бессмысленны.
+  if (process.env.RENDER) return;
   const ips = lanAddresses();
   if (ips.length === 0) {
     console.log('Сеть не найдена: подключите ноутбук к Wi-Fi.');
