@@ -5,7 +5,9 @@ import { it } from 'node:test';
 import { findForbidden, redactContacts } from './publish-index.mjs';
 
 it('ключ Google, строка GEMINI_API_KEY=, e-mail, телефон — находятся', () => {
-  assert.equal(findForbidden('ключ AIzaSyA1234567890abcdefghijklmnopqrstuv').length, 1);
+  // Образец ключа собираем из частей, чтобы в репозитории не было строки, похожей на настоящий ключ.
+  const fakeKey = ['AI', 'za', 'Sy', 'X'.repeat(33)].join('');
+  assert.equal(findForbidden(`ключ ${fakeKey}`).length, 1);
   assert.equal(findForbidden('GEMINI_API_KEY = x').length, 1);
   assert.equal(findForbidden('пишите на student@kazgasa.kz').length, 1);
   assert.equal(findForbidden('тел. +7 701 123 45 67').length, 1);
