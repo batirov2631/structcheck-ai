@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { FormField } from '@/components/number-field';
@@ -26,6 +26,7 @@ import { buildReportHtml, reportFileName } from '@/report/html';
 import { sharePdf } from '@/report/share';
 import { useSettings } from '@/settings/settings-context';
 
+import { appAlert } from '@/components/app-alert';
 /**
  * Общий экран калькулятора: поля по описанию; результат — только по кнопке «Рассчитать».
  * Если поменять поле, старый результат скрывается. «Заполнить по фото» подставляет
@@ -107,7 +108,7 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
     setPdfBusy(true);
     const shared = await sharePdf(html, reportFileName(calc, now));
     setPdfBusy(false);
-    if (!shared.ok) Alert.alert('PDF', shared.message);
+    if (!shared.ok) appAlert('PDF', shared.message);
   }
 
   async function fillFromPhoto(source: 'camera' | 'library') {
@@ -156,7 +157,12 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   }
 
   function askPhotoSource() {
-    Alert.alert('Заполнить по фото', 'Сфотографируйте эскиз или условие задачи с подписанными размерами и нагрузками.', [
+    // Веб-версия: сразу окно выбора файла (в нём на iPhone есть «Снять фото»).
+    if (Platform.OS === 'web') {
+      fillFromPhoto('library');
+      return;
+    }
+    appAlert('Заполнить по фото', 'Сфотографируйте эскиз или условие задачи с подписанными размерами и нагрузками.', [
       { text: 'Камера', onPress: () => fillFromPhoto('camera') },
       { text: 'Галерея', onPress: () => fillFromPhoto('library') },
       { text: 'Отмена', style: 'cancel' },

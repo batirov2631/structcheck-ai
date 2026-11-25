@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateTimeField } from '@/components/date-time-field';
 import { HeaderBackButton } from '@/components/header-back-button';
@@ -15,6 +15,7 @@ import { validateDeadline, type DeadlineDraft } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
 import { goBackOr } from '@/navigation/safe-nav';
 
+import { appAlert } from '@/components/app-alert';
 /** Добавить дедлайн (без id) или изменить существующий (?id=...). */
 export default function DeadlineEditScreen() {
   const theme = useTheme();
@@ -48,7 +49,7 @@ export default function DeadlineEditScreen() {
       goBackOr(router, '/today');
       return;
     }
-    Alert.alert('Выйти без сохранения?', 'Изменения в дедлайне не сохранятся.', [
+    appAlert('Выйти без сохранения?', 'Изменения в дедлайне не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
       { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/today') },
     ]);
@@ -68,7 +69,7 @@ export default function DeadlineEditScreen() {
 
   function askDelete() {
     if (!existing) return;
-    Alert.alert('Удалить дедлайн?', `«${existing.title}» будет удалён.`, [
+    appAlert('Удалить дедлайн?', `«${existing.title}» будет удалён.`, [
       { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',

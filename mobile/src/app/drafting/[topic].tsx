@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DisclaimerBanner } from '@/components/disclaimer-banner';
 import { haptic } from '@/hooks/haptics';
@@ -20,6 +20,7 @@ import {
   type DraftingTopic,
 } from '@/norms/drafting';
 
+import { appAlert } from '@/components/app-alert';
 const CHECKLIST_KEY = 'structcheck.drafting-checklist';
 
 /** Одна тема памятки по оформлению. */
@@ -166,7 +167,7 @@ function Checklist({ items }: { items: string[] }) {
   }
 
   function askReset() {
-    Alert.alert('Новый лист?', 'Все галочки будут сняты.', [
+    appAlert('Новый лист?', 'Все галочки будут сняты.', [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Снять галочки', style: 'destructive', onPress: () => save([]) },
     ]);

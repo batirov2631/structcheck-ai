@@ -7,6 +7,7 @@
 
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 export const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.7;
@@ -16,7 +17,10 @@ export type PickResult =
   | { ok: false; cancelled: true }
   | { ok: false; cancelled: false; message: string };
 
-export async function pickPhoto(source: 'camera' | 'library'): Promise<PickResult> {
+export async function pickPhoto(requested: 'camera' | 'library'): Promise<PickResult> {
+  // Веб-версия: всегда выбор файла — на iPhone в нём есть «Снять фото»; запрос доступа к камере
+  // из браузера ведёт себя по-разному и не нужен.
+  const source = Platform.OS === 'web' ? 'library' : requested;
   try {
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();

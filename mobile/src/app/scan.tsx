@@ -7,11 +7,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { HeaderBackButton } from '@/components/header-back-button';
+import { WebOnlyInApp } from '@/components/web-only-in-app';
 import { PressableScale } from '@/components/motion';
 import { CropEditor } from '@/components/scan/crop-editor';
 import { PdfSettingsSheet } from '@/components/scan/pdf-settings-sheet';
@@ -42,11 +43,18 @@ import { buildScanPdf, pickPages, prepareOcrImage, renderPage, renderRotatedOnly
 import { usePdfSettings } from '@/scan/use-pdf-settings';
 import { goBackOr } from '@/navigation/safe-nav';
 
+import { appAlert } from '@/components/app-alert';
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
 const ROW_GAP = Spacing.two;
 
+/** В веб-версии «Фото в PDF» скрыт: страницы хранятся файлами на телефоне, фильтр «Документ» — Skia. */
 export default function ScanScreen() {
+  if (Platform.OS === 'web') return <WebOnlyInApp feature="«Фото в PDF»" />;
+  return <ScanScreenNative />;
+}
+
+function ScanScreenNative() {
   const theme = useTheme();
   const [pages, setPages] = useState<ScanPage[]>([]);
   const [name, setName] = useState('');
@@ -72,7 +80,7 @@ export default function ScanScreen() {
       goBackOr(router, '/calc');
       return;
     }
-    Alert.alert('Сбросить скан?', 'Страницы не сохраняются — после выхода их не будет.', [
+    appAlert('Сбросить скан?', 'Страницы не сохраняются — после выхода их не будет.', [
       { text: 'Остаться', style: 'cancel' },
       { text: 'Сбросить', style: 'destructive', onPress: () => goBackOr(router, '/calc') },
     ]);
@@ -83,12 +91,12 @@ export default function ScanScreen() {
     const r = await pickPages(source, MAX_PAGES - pages.length);
     setBusy(null);
     if (!r.ok) {
-      if (!r.cancelled) Alert.alert('Фото не добавлено', r.message);
+      if (!r.cancelled) appAlert('Фото не добавлено', r.message);
       return;
     }
     setPages((current) => {
       const { pages: next, rejected } = addPages(current, r.pages);
-      if (rejected > 0) Alert.alert('Не больше 30 страниц', `Не поместилось фото: ${rejected}.`);
+      if (rejected > 0) appAlert('Не больше 30 страниц', `Не поместилось фото: ${rejected}.`);
       return next;
     });
     setLastSize(null);
@@ -105,7 +113,7 @@ export default function ScanScreen() {
       setPages((current) => current.map((p) => (p.id === id ? rendered : p)));
       setLastSize(null);
     } catch {
-      Alert.alert('Не получилось', 'Не удалось обработать страницу. Попробуйте ещё раз.');
+      appAlert('Не получилось', 'Не удалось обработать страницу. Попробуйте ещё раз.');
     } finally {
       setBusy(null);
     }
@@ -132,7 +140,7 @@ export default function ScanScreen() {
       setLastSize(null);
       haptic.success();
     } catch {
-      Alert.alert('Не получилось', 'Не удалось обработать страницы. Попробуйте ещё раз.');
+      appAlert('Не получилось', 'Не удалось обработать страницы. Попробуйте ещё раз.');
     } finally {
       setBusy(null);
     }
@@ -144,7 +152,7 @@ export default function ScanScreen() {
       const image = await renderRotatedOnly(page);
       setCropping({ page, image });
     } catch {
-      Alert.alert('Не получилось', 'Не удалось открыть фото.');
+      appAlert('Не получилось', 'Не удалось открыть фото.');
     } finally {
       setBusy(null);
     }
@@ -166,7 +174,7 @@ export default function ScanScreen() {
       runOcr(page);
       return;
     }
-    Alert.alert(
+    appAlert(
       'Распознать текст?',
       'Фото страницы уйдёт через сервер на ноутбуке в Google Gemini (нужен запущенный npm run dev). Не распознавайте документы с личными данными.',
       [
@@ -184,7 +192,7 @@ export default function ScanScreen() {
 
   async function runOcr(page: ScanPage) {
     if (!address.ok) {
-      Alert.alert('Сервер ИИ не найден', address.message);
+      appAlert('Сервер ИИ не найден', address.message);
       return;
     }
     setTextPageId(null);
@@ -194,14 +202,14 @@ export default function ScanScreen() {
       const outcome = await recognizeText(address.url, photo);
       if (!outcome.ok) {
         haptic.error();
-        Alert.alert('Текст не распознан', outcome.message);
+        appAlert('Текст не распознан', outcome.message);
         return;
       }
       haptic.success();
       setPages((current) => current.map((p) => (p.id === page.id ? { ...p, text: outcome.text } : p)));
       setTextPageId(page.id);
     } catch {
-      Alert.alert('Текст не распознан', 'Не удалось подготовить фото. Попробуйте ещё раз.');
+      appAlert('Текст не распознан', 'Не удалось подготовить фото. Попробуйте ещё раз.');
     } finally {
       setBusy(null);
     }
@@ -216,7 +224,7 @@ export default function ScanScreen() {
   }
 
   function askRemove(page: ScanPage, index: number) {
-    Alert.alert(`Удалить страницу ${index + 1}?`, undefined, [
+    appAlert(`Удалить страницу ${index + 1}?`, undefined, [
       { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',
@@ -253,9 +261,9 @@ export default function ScanScreen() {
       setLastSize(formatBytes(pdf.bytes));
       setBusy(null);
       const shared = await sharePdfFile(pdf.uri);
-      if (!shared.ok) Alert.alert('Не получилось поделиться', shared.message);
+      if (!shared.ok) appAlert('Не получилось поделиться', shared.message);
     } catch {
-      Alert.alert('PDF не создан', 'Попробуйте ещё раз, выберите качество поменьше или уберите часть страниц.');
+      appAlert('PDF не создан', 'Попробуйте ещё раз, выберите качество поменьше или уберите часть страниц.');
     } finally {
       setBusy(null);
     }

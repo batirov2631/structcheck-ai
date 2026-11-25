@@ -7,6 +7,9 @@
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
+
+import { printHtmlInBrowser } from './print-web';
 
 /** A4 в точках (1/72 дюйма). */
 const A4 = { width: 595, height: 842 };
@@ -27,6 +30,8 @@ export async function sharePdfFile(uri: string): Promise<{ ok: true } | { ok: fa
 }
 
 export async function sharePdf(html: string, fileName: string): Promise<SharePdfResult> {
+  // Веб-версия: окно печати браузера → «Сохранить как PDF» (expo-print печатал бы всю страницу).
+  if (Platform.OS === 'web') return printHtmlInBrowser(html, fileName);
   try {
     if (!(await Sharing.isAvailableAsync())) {
       return { ok: false, message: 'На этом устройстве нельзя поделиться файлом.' };

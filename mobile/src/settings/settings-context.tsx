@@ -21,6 +21,9 @@ import {
 const STORAGE_KEY = 'structcheck.settings';
 
 function applyTheme(theme: ThemePreference) {
+  // В React Native Web у Appearance нет setColorScheme: там тема — как в системе (браузере).
+  // Без этой проверки загрузка настроек в веб-версии падала, и приложение оставалось на заставке.
+  if (typeof Appearance.setColorScheme !== 'function') return;
   Appearance.setColorScheme(theme === 'system' ? 'auto' : theme);
 }
 

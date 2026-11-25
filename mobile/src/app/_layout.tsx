@@ -25,6 +25,7 @@ import { LockScreen } from '@/security/lock-screen';
 import { PinProvider, usePin } from '@/security/pin-context';
 import { SettingsProvider, useSettings } from '@/settings/settings-context';
 import { ServerWakeBanner } from '@/components/server-wake-banner';
+import { AlertHost } from '@/components/app-alert';
 import { TasksProvider, useTasks } from '@/today/tasks-context';
 
 // Заставка держится, пока данные читаются из памяти телефона.
@@ -130,6 +131,7 @@ function RootNavigator() {
     <>
       {screen}
       <ServerWakeBanner />
+      <AlertHost />
       {!splashDone && <AppSplash onDone={() => setSplashDone(true)} />}
     </>
   );

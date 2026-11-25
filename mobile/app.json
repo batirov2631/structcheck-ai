@@ -20,8 +20,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "StructCheck AI",
+      "shortName": "StructCheck",
+      "themeColor": "#0B2545",
+      "backgroundColor": "#0B2545",
+      "lang": "ru"
     },
     "plugins": [
       "expo-router",

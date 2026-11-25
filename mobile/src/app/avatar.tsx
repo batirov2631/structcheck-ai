@@ -6,7 +6,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AvatarView } from '@/components/avatar-view';
 import { HeaderBackButton } from '@/components/header-back-button';
@@ -21,6 +21,7 @@ import { parseIdentityMode, PRESET_AVATARS, type Avatar } from '@/profile/identi
 import { useIdentity } from '@/profile/identity-context';
 import { goBackOr } from '@/navigation/safe-nav';
 
+import { appAlert } from '@/components/app-alert';
 const COLUMNS = 3;
 
 function sameAvatar(a: Avatar | null, b: Avatar | null): boolean {
@@ -50,7 +51,7 @@ export default function AvatarScreen() {
   }
 
   function uploadOwn() {
-    Alert.alert('Своё фото', 'Фото обрежется в квадрат и сохранится только на телефоне.', [
+    appAlert('Своё фото', 'Фото обрежется в квадрат и сохранится только на телефоне.', [
       { text: 'Камера', onPress: () => upload('camera') },
       { text: 'Галерея', onPress: () => upload('library') },
       { text: 'Отмена', style: 'cancel' },
@@ -62,7 +63,7 @@ export default function AvatarScreen() {
     const r = await pickAvatarPhoto(source);
     setBusy(false);
     if (!r.ok) {
-      if (!r.cancelled) Alert.alert('Фото не сохранено', r.message);
+      if (!r.cancelled) appAlert('Фото не сохранено', r.message);
       return;
     }
     // Новое фото сразу сохраняем: файл уже лежит в папке приложения.
@@ -116,14 +117,17 @@ export default function AvatarScreen() {
           })}
         </View>
 
-        <PressableScale
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={uploadOwn}
-          style={[styles.secondary, { backgroundColor: theme.backgroundElement, opacity: busy ? 0.5 : 1 }]}>
-          {busy ? <ActivityIndicator /> : <Ionicons name="camera-outline" size={22} color={theme.tint} />}
-          <ThemedText type="smallBold">Загрузить своё фото</ThemedText>
-        </PressableScale>
+        {/* Своё фото хранится файлом в папке приложения — в веб-версии такой папки нет, кнопка скрыта. */}
+        {Platform.OS !== 'web' && (
+          <PressableScale
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={uploadOwn}
+            style={[styles.secondary, { backgroundColor: theme.backgroundElement, opacity: busy ? 0.5 : 1 }]}>
+            {busy ? <ActivityIndicator /> : <Ionicons name="camera-outline" size={22} color={theme.tint} />}
+            <ThemedText type="smallBold">Загрузить своё фото</ThemedText>
+          </PressableScale>
+        )}
 
         <PressableScale
           accessibilityRole="button"

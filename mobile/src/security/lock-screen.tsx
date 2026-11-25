@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
@@ -16,6 +16,7 @@ import { Spacing } from '@/constants/theme';
 
 import { usePin } from './pin-context';
 
+import { appAlert } from '@/components/app-alert';
 export function LockScreen() {
   const { unlock, resetEverything } = usePin();
   const [message, setMessage] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export function LockScreen() {
   }
 
   function askReset() {
-    Alert.alert(
+    appAlert(
       'Сбросить код?',
       'Будут удалены код и все данные приложения на этом телефоне: профиль, расписание, дела, дедлайны, избранные нормы. Отменить это нельзя.',
       [

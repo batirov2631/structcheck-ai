@@ -7,7 +7,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { PressableScale } from '@/components/motion';
@@ -40,6 +40,7 @@ import {
   type SteelForm,
 } from '@/steel/form';
 
+import { appAlert } from '@/components/app-alert';
 type Notice = { tone: 'info' | 'error'; text: string } | null;
 type PhotoMode = 'sketch' | 'section';
 
@@ -81,7 +82,7 @@ export default function SteelBeamInputScreen() {
   }
 
   function askExample() {
-    Alert.alert('Пример из НТП', 'НТП РК 03-01-1.1-2011 (решённые примеры). Подставятся только данные из примера.', [
+    appAlert('Пример из НТП', 'НТП РК 03-01-1.1-2011 (решённые примеры). Подставятся только данные из примера.', [
       ...NTP_EXAMPLES.map((ex) => ({ text: ex.title, onPress: () => applyNtpExample(ex) })),
       { text: 'Отмена', style: 'cancel' as const },
     ]);
@@ -145,7 +146,12 @@ export default function SteelBeamInputScreen() {
   }
 
   function askPhoto(mode: PhotoMode) {
-    Alert.alert(
+    // Веб-версия: сразу окно выбора файла (в нём на iPhone есть «Снять фото»), без лишнего вопроса.
+    if (Platform.OS === 'web') {
+      fillFromPhoto(mode, 'library');
+      return;
+    }
+    appAlert(
       mode === 'sketch' ? 'Фото эскиза' : 'Строка сортамента',
       (mode === 'sketch'
         ? 'Сфотографируйте эскиз балки или условие задачи: пролёт, нагрузки, профиль, сталь.'
@@ -180,7 +186,7 @@ export default function SteelBeamInputScreen() {
       return;
     }
     haptic.error();
-    Alert.alert('Проверьте данные', warnings.join('\n\n'), [
+    appAlert('Проверьте данные', warnings.join('\n\n'), [
       { text: 'Исправить', style: 'cancel' },
       { text: 'Всё равно проверить', onPress: open },
     ]);

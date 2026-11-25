@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
@@ -24,6 +24,7 @@ import {
 import { useLessons } from '@/schedule/lessons-context';
 import { goBackOr } from '@/navigation/safe-nav';
 
+import { appAlert } from '@/components/app-alert';
 const DAY_OPTIONS = WEEKDAY_SHORT.map((label, value) => ({ value, label }));
 const TYPE_OPTIONS = (Object.keys(LESSON_TYPE_LABELS) as LessonType[]).map((value) => ({
   value,
@@ -77,7 +78,7 @@ export default function LessonEditScreen() {
       goBackOr(router, '/schedule');
       return;
     }
-    Alert.alert('Выйти без сохранения?', 'Изменения в паре не сохранятся.', [
+    appAlert('Выйти без сохранения?', 'Изменения в паре не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
       { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/schedule') },
     ]);
@@ -97,7 +98,7 @@ export default function LessonEditScreen() {
 
   function askDelete() {
     if (!existing) return;
-    Alert.alert('Удалить пару?', `«${existing.subject}» будет удалена из расписания.`, [
+    appAlert('Удалить пару?', `«${existing.subject}» будет удалена из расписания.`, [
       { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',

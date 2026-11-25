@@ -7,7 +7,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { SectionHeader } from '@/components/section-header';
@@ -48,7 +48,9 @@ export default function CalcCatalogScreen() {
   const tiles = topicTiles(profile.groupId);
   const searching = query.trim() !== '';
   const found = searching ? searchCalculators(profile.groupId, query) : [];
-  const toolMatches = searching && /фото|pdf|пдф|скан/i.test(query);
+  // «Фото в PDF» — только в приложении на телефоне: в веб-версии нет файлов на устройстве и Skia-фильтра.
+  const withTools = Platform.OS !== 'web';
+  const toolMatches = withTools && searching && /фото|pdf|пдф|скан/i.test(query);
   // Проверка по нормам — только для конструкторов (РПЗС), см. CLAUDE.md «Режимы по роли».
   const withSteel = hasBeamCalc(profile.groupId);
   const steelMatches = withSteel && searching && /балк|стал|двутавр|норм|en 1993|сп рк/i.test(query);
@@ -66,7 +68,8 @@ export default function CalcCatalogScreen() {
                 Расчёты
               </ThemedText>
               <ThemedText type="smallBold" style={[styles.subtitle, { color: theme.onAccent }]}>
-                {calcCountLabel(CALCULATORS.length)} и инструменты
+                {calcCountLabel(CALCULATORS.length)}
+                {withTools ? ' и инструменты' : ''}
               </ThemedText>
             </View>
             <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
@@ -135,16 +138,18 @@ export default function CalcCatalogScreen() {
                 />
               </FadeInItem>
             )}
-            <FadeInItem style={styles.cell}>
-              <Tile
-                kind="navy"
-                icon="document-attach-outline"
-                title="Инструменты"
-                text="Фото в PDF"
-                count="1 инструмент"
-                onPress={() => router.push('/scan')}
-              />
-            </FadeInItem>
+            {withTools && (
+              <FadeInItem style={styles.cell}>
+                <Tile
+                  kind="navy"
+                  icon="document-attach-outline"
+                  title="Инструменты"
+                  text="Фото в PDF"
+                  count="1 инструмент"
+                  onPress={() => router.push('/scan')}
+                />
+              </FadeInItem>
+            )}
             {tiles.map((t, i) => (
               <FadeInItem key={t.topic.id} index={i + 1} style={styles.cell}>
                 <Tile

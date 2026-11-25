@@ -8,11 +8,11 @@
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
 
 import type { Course, Profile, Role } from './profile';
 import { clearProfile, loadProfile, saveProfile } from './storage';
 
+import { appAlert } from '@/components/app-alert';
 export interface PendingRegroup {
   role: Role;
   course?: Course;
@@ -54,7 +54,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     try {
       await saveProfile(next);
     } catch {
-      Alert.alert(
+      appAlert(
         'Не удалось сохранить выбор',
         'Приложение будет работать, но после перезапуска спросит роль заново.',
       );

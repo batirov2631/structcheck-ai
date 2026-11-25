@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { HeaderBackButton } from '@/components/header-back-button';
 import { haptic } from '@/hooks/haptics';
@@ -12,6 +12,7 @@ import { confirmPin } from '@/security/pin';
 import { usePin } from '@/security/pin-context';
 import { goBackOr } from '@/navigation/safe-nav';
 
+import { appAlert } from '@/components/app-alert';
 /**
  * Установка кода: шаг 1 — придумать 4 цифры, шаг 2 — повторить.
  * «Назад» на шаге 2 возвращает к шагу 1, на шаге 1 — в профиль.
@@ -54,7 +55,7 @@ export default function PinSetupScreen() {
       return true;
     } catch {
       setFirst(null);
-      Alert.alert('Не удалось сохранить код', 'Попробуйте ещё раз.');
+      appAlert('Не удалось сохранить код', 'Попробуйте ещё раз.');
       return false;
     }
   }

@@ -6,7 +6,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
@@ -31,6 +31,7 @@ import { buildExplainPayload, calcChipLabel, calcContextText, requestExplain, ty
 import { buildSteelReportHtml, steelReportFileName } from '@/steel/report';
 import { checkRows, statusIcon, verdictText, type CheckRow } from '@/steel/summary';
 
+import { appAlert } from '@/components/app-alert';
 type Computed =
   | { ok: true; form: SteelForm; input: SteelBeamInput; result: SteelBeamResult; fromPhoto: string[] }
   | { ok: false; message: string };
@@ -119,7 +120,7 @@ export default function SteelBeamResultScreen() {
     setPdfBusy(true);
     const shared = await sharePdf(html, steelReportFileName(form.designation, now));
     setPdfBusy(false);
-    if (!shared.ok) Alert.alert('PDF', shared.message);
+    if (!shared.ok) appAlert('PDF', shared.message);
   }
 
   return (

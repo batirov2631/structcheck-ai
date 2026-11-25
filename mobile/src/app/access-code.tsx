@@ -75,7 +75,8 @@ export default function AccessCodeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Код доступа' }} />
+      {/* Первый вход: назад идти некуда — только «Проверить» или «Пропустить». */}
+      <Stack.Screen options={{ title: 'Код доступа', ...(isFirst ? { headerLeft: () => null, gestureEnabled: false } : {}) }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

@@ -12,11 +12,13 @@
 import { File, Paths } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
 import { unzipSync } from 'fflate';
-import { Alert } from 'react-native';
+import { Platform } from 'react-native';
 
 import { toOpenableUrl } from './catalog';
 import { planOpen, type LinkCheck } from './open-plan';
 import { extractedFileName, pickDocuments, type ZipDocument } from './zip-docs';
+
+import { appAlert } from '@/components/app-alert';
 
 const CHECK_TIMEOUT_MS = 8000;
 
@@ -56,7 +58,7 @@ async function openInBrowser(url: string) {
   try {
     const result = await WebBrowser.openBrowserAsync(url);
     if (result.type === WebBrowser.WebBrowserResultType.LOCKED) {
-      Alert.alert('Браузер уже открыт', 'Закройте предыдущую страницу и попробуйте ещё раз.');
+      appAlert('Браузер уже открыт', 'Закройте предыдущую страницу и попробуйте ещё раз.');
     }
   } catch {
     showOffline();
@@ -64,7 +66,7 @@ async function openInBrowser(url: string) {
 }
 
 function showOffline() {
-  Alert.alert(
+  appAlert(
     'Не удалось открыть ссылку',
     'Проверьте подключение к интернету и попробуйте ещё раз. Если не помогает — сайт может быть недоступен.',
   );
@@ -76,7 +78,7 @@ async function openAsFile(url: string, extension: string, mimeType: string, titl
     const destination = new File(Paths.cache, `${safeId}.${extension}`);
     const file = await File.downloadFileAsync(url, destination, { idempotent: true });
     if (!(await file.canPreview({ mimeType }))) {
-      Alert.alert(
+      appAlert(
         'Файл скачан, но не открывается',
         `iPhone не умеет показывать такие файлы (.${extension}). Откройте ссылку на компьютере.`,
       );
@@ -84,7 +86,7 @@ async function openAsFile(url: string, extension: string, mimeType: string, titl
     }
     await file.preview({ title, mimeType });
   } catch {
-    Alert.alert(
+    appAlert(
       'Не удалось скачать файл',
       'Проверьте подключение к интернету. Можно попробовать открыть ссылку в браузере.',
       [
@@ -105,12 +107,12 @@ async function previewExtracted(data: Uint8Array, doc: ZipDocument, safeId: stri
     if (dest.exists) dest.delete();
     await dest.write(bytes);
     if (!(await dest.canPreview({ mimeType: doc.mimeType }))) {
-      Alert.alert('Файл не открывается', `iPhone не умеет показывать такие файлы (.${doc.extension}).`);
+      appAlert('Файл не открывается', `iPhone не умеет показывать такие файлы (.${doc.extension}).`);
       return;
     }
     await dest.preview({ title: doc.label, mimeType: doc.mimeType });
   } catch {
-    Alert.alert('Не удалось открыть документ из архива', 'Архив на сайте может быть повреждён. Попробуйте открыть его на компьютере.');
+    appAlert('Не удалось открыть документ из архива', 'Архив на сайте может быть повреждён. Попробуйте открыть его на компьютере.');
   }
 }
 
@@ -135,7 +137,7 @@ async function openZip(url: string, title: string, fileId: string) {
     });
     docs = pickDocuments(names);
   } catch {
-    Alert.alert('Не удалось скачать архив', 'Проверьте подключение к интернету и попробуйте ещё раз.', [
+    appAlert('Не удалось скачать архив', 'Проверьте подключение к интернету и попробуйте ещё раз.', [
       { text: 'Закрыть', style: 'cancel' },
       { text: 'Открыть в браузере', onPress: () => openInBrowser(url) },
     ]);
@@ -143,7 +145,7 @@ async function openZip(url: string, title: string, fileId: string) {
   }
 
   if (docs.length === 0) {
-    Alert.alert('В архиве нет PDF или Word', 'Откройте архив на компьютере.', [
+    appAlert('В архиве нет PDF или Word', 'Откройте архив на компьютере.', [
       { text: 'Закрыть', style: 'cancel' },
       { text: 'Скачать архив', onPress: () => openInBrowser(url) },
     ]);
@@ -153,7 +155,7 @@ async function openZip(url: string, title: string, fileId: string) {
     await previewExtracted(data, docs[0], safeId, 0);
     return;
   }
-  Alert.alert(title, 'В архиве несколько документов. Что открыть?', [
+  appAlert(title, 'В архиве несколько документов. Что открыть?', [
     ...docs.slice(0, 4).map((d, i) => ({
       text: d.annex ? `${d.label} (нац. приложение)` : d.label,
       onPress: () => void previewExtracted(data, d, safeId, i),
@@ -172,10 +174,20 @@ export interface OpenLinkOptions {
 export async function openLink(url: string, options: OpenLinkOptions = {}): Promise<void> {
   const openable = toOpenableUrl(url);
   if (openable === null) {
-    Alert.alert(
+    appAlert(
       'Ссылка записана с ошибкой',
       `Эту ссылку нельзя открыть. Её нужно исправить в каталоге норм:\n\n${url}`,
     );
+    return;
+  }
+
+  // Веб-версия: сайт норм не отвечает браузеру на проверку ссылки (CORS), а файлов на устройстве нет.
+  // Открываем ссылку в новой вкладке: PDF браузер покажет сам, ZIP и Word скачаются.
+  if (Platform.OS === 'web') {
+    // Без флага noopener: с ним window.open всегда возвращает null. Связь с нашей вкладкой обрываем сами.
+    const win = window.open(openable, '_blank');
+    if (win) win.opener = null;
+    else appAlert('Браузер не открыл вкладку', `Разрешите всплывающие окна для этого сайта или откройте ссылку вручную:\n\n${openable}`);
     return;
   }
 
@@ -197,7 +209,7 @@ export async function openLink(url: string, options: OpenLinkOptions = {}): Prom
       await openZip(openable, options.title ?? 'Документ', options.fileId ?? 'source');
       return;
     case 'not-found':
-      Alert.alert(
+      appAlert(
         'Документ по ссылке не найден',
         `Сайт ответил: страница удалена или перенесена (ошибка ${plan.status}). Ссылку нужно обновить в каталоге норм.`,
         [
@@ -207,7 +219,7 @@ export async function openLink(url: string, options: OpenLinkOptions = {}): Prom
       );
       return;
     case 'server-error':
-      Alert.alert(
+      appAlert(
         'Сайт сейчас не отвечает',
         `Ошибка на стороне сайта (${plan.status}). Попробуйте позже.`,
         [

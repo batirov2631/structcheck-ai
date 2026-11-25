@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -32,6 +31,7 @@ import { usePin } from '@/security/pin-context';
 import { FULL_NAME_MAX, THEME_LABELS, type ThemePreference } from '@/settings/settings';
 import { useSettings } from '@/settings/settings-context';
 
+import { appAlert } from '@/components/app-alert';
 const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((value) => ({
   value,
   label: THEME_LABELS[value],
@@ -52,7 +52,7 @@ export default function ProfileScreen() {
       router.push('/pin-setup');
       return;
     }
-    Alert.alert('Отключить вход по коду?', 'Приложение будет открываться без кода.', [
+    appAlert('Отключить вход по коду?', 'Приложение будет открываться без кода.', [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Отключить', style: 'destructive', onPress: () => disablePin() },
     ]);
@@ -149,6 +149,8 @@ export default function ProfileScreen() {
           />
         </ThemedView>
 
+        {/* PIN хранится в Связке ключей iPhone (SecureStore) — в браузере её нет, поэтому в веб-версии скрыт. */}
+        {Platform.OS !== 'web' && (
         <ThemedView type="backgroundElement" style={styles.card}>
           <View style={styles.switchRow}>
             <ThemedText type="smallBold" style={styles.switchLabel}>
@@ -162,6 +164,7 @@ export default function ProfileScreen() {
             код от банковской карты.
           </ThemedText>
         </ThemedView>
+        )}
 
         <DeveloperSection />
       </TabScreenScroll>
