@@ -6,6 +6,8 @@
 
 import { useEffect } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { useContentWidth } from '@/hooks/use-content-width';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -24,7 +26,8 @@ const NAVY = '#0B2545';
 const CELL = 26;
 
 export function AppSplash({ onDone }: { onDone: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useContentWidth();
   const reduced = useReducedMotion();
   const overlay = useSharedValue(1);
   const logoOpacity = useSharedValue(reduced ? 1 : 0);

@@ -6,7 +6,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, Stack, useCanGoBack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AvatarView } from '@/components/avatar-view';
 import { HeaderBackButton } from '@/components/header-back-button';
@@ -15,6 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
+import { useContentWidth } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
 import { pickAvatarPhoto } from '@/profile/avatar-files';
 import { parseIdentityMode, PRESET_AVATARS, type Avatar } from '@/profile/identity';
@@ -31,7 +32,7 @@ function sameAvatar(a: Avatar | null, b: Avatar | null): boolean {
 export default function AvatarScreen() {
   const theme = useTheme();
   const canGoBack = useCanGoBack();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const mode = parseIdentityMode(useLocalSearchParams<{ mode?: string }>().mode);
   const { identity, setAvatar } = useIdentity();
   const [selected, setSelected] = useState<Avatar | null>(identity?.avatar ?? null);

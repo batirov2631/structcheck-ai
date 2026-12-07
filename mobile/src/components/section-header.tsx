@@ -7,11 +7,12 @@
 import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { Radius, Spacing, type Section } from '@/constants/theme';
+import { useContentWidth } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
 
 const CELL = 26;
@@ -26,7 +27,7 @@ export function useSectionInk(section: Section): string {
 export function SectionHeader({ section, children }: { section: Section; children: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const ink = useSectionInk(section);
 
   // Часы и заряд над цветной шапкой: светлые на бирюзе, синем, фиолетовом; тёмные на оранжевом.

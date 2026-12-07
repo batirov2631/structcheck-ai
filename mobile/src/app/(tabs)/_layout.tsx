@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
-import type { ComponentType } from 'react';
-import { StyleSheet, type ColorValue } from 'react-native';
+import type { ComponentType, ReactNode } from 'react';
+import { Platform, StyleSheet, type ColorValue } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/glass-surface';
+import { WebTabScene } from '@/components/web-tab-scene';
 import {
   CalcIcon,
   ChatIcon,
@@ -25,6 +26,9 @@ function tabIcon(Icon: ComponentType<SectionIconProps>) {
     <Icon color={color as string} focused={focused} />
   );
 }
+
+/** Веб: каждая вкладка в обёртке, которая прячет её, пока она не открыта. */
+const webTabLayout = ({ children }: { children: ReactNode }) => <WebTabScene>{children}</WebTabScene>;
 
 /** Стекло во всю ширину: под шапкой и под нижней панелью. */
 const glassBackground = () => <GlassSurface style={StyleSheet.absoluteFill} />;
@@ -70,8 +74,11 @@ export default function TabsLayout() {
         },
         sceneStyle: { backgroundColor: 'transparent' },
         // Короткое растворение при смене вкладки; при «Уменьшении движения» — сразу.
-        animation: reducedMotion ? 'none' : 'fade',
-      }}>
+        // В вебе — всегда сразу: прерванная анимация (быстрые нажатия) оставляла полупрозрачные экраны.
+        animation: reducedMotion || Platform.OS === 'web' ? 'none' : 'fade',
+      }}
+      // В вебе неактивные вкладки иначе просвечивают сквозь прозрачный фон (components/web-tab-scene.tsx).
+      screenLayout={Platform.OS === 'web' ? webTabLayout : undefined}>
       <Tabs.Screen
         name="today"
         // Своя цветная шапка раздела (components/section-header.tsx) — системную прячем.
