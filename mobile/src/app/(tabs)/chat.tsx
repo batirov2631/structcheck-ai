@@ -28,6 +28,7 @@ import { useProfile } from '@/profile/profile-context';
 import { suggestionsFor } from '@/chat/suggestions';
 import { detachCalc, useAttachedCalc } from '@/chat/attached-calc';
 import { useServerAddress } from '@/chat/use-server-address';
+import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 
 const MAX_QUESTION = 1000;
 
@@ -50,6 +51,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const waitText = useAiWaitText(isThinking, address.ok ? address.url : null, 'ИИ думает…');
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
@@ -237,8 +239,8 @@ export default function ChatScreen() {
             <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               <View style={styles.thinking}>
                 <ActivityIndicator size="small" color={theme.textSecondary} />
-                <ThemedText type="small" themeColor="textSecondary">
-                  думает…
+                <ThemedText type="small" themeColor="textSecondary" style={styles.thinkingText}>
+                  {waitText}
                 </ThemedText>
               </View>
             </View>
@@ -376,6 +378,7 @@ const styles = StyleSheet.create({
   right: { alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   errorBubble: { borderWidth: 1, gap: 2 },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  thinkingText: { flexShrink: 1 },
   hint: { textAlign: 'center', paddingHorizontal: Spacing.three },
   attached: {
     flexDirection: 'row',

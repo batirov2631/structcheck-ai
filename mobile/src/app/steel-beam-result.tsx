@@ -17,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { attachCalc } from '@/chat/attached-calc';
 import type { ChatSource } from '@/chat/client';
 import { useServerAddress } from '@/chat/use-server-address';
+import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 import { checkSteelBeam, type SteelBeamInput, type SteelBeamResult } from '@/core/beam/steelBeam';
 import { groupLabel } from '@/profile/groups';
 import { courseLabel, groupName } from '@/profile/profile';
@@ -58,6 +59,7 @@ export default function SteelBeamResultScreen() {
   const { identity } = useIdentity();
   const address = useServerAddress();
   const [explaining, setExplaining] = useState(false);
+  const explainWaitText = useAiWaitText(explaining, address.ok ? address.url : null, 'ИИ читает пункты норм…');
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [explainError, setExplainError] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
@@ -181,8 +183,8 @@ export default function SteelBeamResultScreen() {
             onPress={explain}
             style={[styles.pdf, { borderColor: theme.chat, backgroundColor: theme.chatSoft }]}>
             {explaining ? <ActivityIndicator color={theme.chatText} /> : <Ionicons name="sparkles" size={20} color={theme.chatText} />}
-            <ThemedText type="smallBold" style={{ color: theme.chatText }}>
-              {explaining ? 'ИИ читает пункты норм…' : 'Объяснить с ИИ'}
+            <ThemedText type="smallBold" style={{ color: theme.chatText, flexShrink: 1 }}>
+              {explaining ? explainWaitText : 'Объяснить с ИИ'}
             </ThemedText>
           </PressableScale>
         )}
