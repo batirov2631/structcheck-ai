@@ -154,6 +154,17 @@ export type HealthOutcome =
   | { ok: true; model: string; hasKey: boolean }
   | { ok: false; message: string };
 
+/**
+ * Тихо будим сервер в интернете при открытии веб-версии: один GET /api/health без повторов,
+ * без баннера и без сообщений об ошибке. Пока человек вводит данные, Render успевает проснуться.
+ */
+export function warmUpServer(serverUrl: string, fetchFn: typeof fetch = (...a) => fetch(...a)): Promise<void> {
+  return fetchFn(`${serverUrl}/api/health`, { method: 'GET', cache: 'no-store' }).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
 /** «Проверить связь» в Профиле. */
 export async function checkHealth(serverUrl: string, fetchFn: typeof fetch = apiFetch): Promise<HealthOutcome> {
   const r = await request(fetchFn, `${serverUrl}/api/health`, { method: 'GET' }, 5000);

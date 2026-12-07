@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isServerWaking, subscribeServerWaking } from '@/api/fetch';
-import { checkHealth } from '@/chat/client';
+import { warmUpServer } from '@/chat/client';
 import { WEB_SERVER_URL } from '@/chat/use-server-address';
 
 export function ServerWakeBanner() {
@@ -21,8 +21,8 @@ export function ServerWakeBanner() {
   const waking = useSyncExternalStore(subscribeServerWaking, isServerWaking, isServerWaking);
 
   useEffect(() => {
-    // Будим сервер сразу: пока человек вводит данные, он успеет проснуться.
-    if (WEB_SERVER_URL) checkHealth(WEB_SERVER_URL).catch(() => {});
+    // Тихо будим сервер сразу (без баннера): пока человек вводит данные, он успеет проснуться.
+    if (WEB_SERVER_URL) void warmUpServer(WEB_SERVER_URL);
   }, []);
 
   if (!waking) return null;

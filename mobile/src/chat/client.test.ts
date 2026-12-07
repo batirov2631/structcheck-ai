@@ -6,6 +6,7 @@ import {
   secondsUntilNextSend,
   sendChat,
   UNREACHABLE_MESSAGE,
+  warmUpServer,
 } from './client';
 
 const payload = { question: 'Вопрос', role: 'student' as const, group: 'Школа строительства · РПЗС', history: [] };
@@ -141,5 +142,22 @@ describe('пауза между вопросами и история', () => {
       { role: 'assistant', text: 'о1' },
       { role: 'user', text: 'в2' },
     ]);
+  });
+});
+
+describe('тихое пробуждение сервера', () => {
+  it('один GET /api/health; ошибка сети не выбрасывается', async () => {
+    const calls: string[] = [];
+    const ok = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method} ${url}`);
+      return new Response('{}');
+    }) as unknown as typeof fetch;
+    await warmUpServer('https://x.onrender.com', ok);
+    expect(calls).toEqual(['GET https://x.onrender.com/api/health']);
+
+    const fail = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    await expect(warmUpServer('https://x.onrender.com', fail)).resolves.toBeUndefined();
   });
 });
