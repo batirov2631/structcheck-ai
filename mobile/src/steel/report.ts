@@ -6,6 +6,7 @@
 import { escapeHtml, formatReportDate, LOGO_SVG, pad2, REPORT_DISCLAIMER, REPORT_STYLE } from '../report/html';
 import type { SteelBeamInput, SteelBeamResult } from '../core/beam/steelBeam';
 import type { Explanation } from './explain';
+import { plainFormulas } from '../chat/plain-formulas';
 import { BEAM_FIELDS, formWarnings, SECTION_FIELDS, type SteelForm } from './form';
 import { checkRows, statusIcon, verdictText } from './summary';
 
@@ -48,7 +49,7 @@ function explanationHtml(e: Explanation | null | undefined): string {
         .join('')}</ul>`
     : '';
   return `<h2>Объяснение ИИ</h2>
-<div class="ai">${escapeHtml(e.answer)}</div>
+<div class="ai">${escapeHtml(plainFormulas(e.answer))}</div>
 <p class="ai-note">${escapeHtml(e.disclaimer)}</p>
 ${sources}`;
 }

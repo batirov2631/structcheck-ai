@@ -16,6 +16,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { attachCalc } from '@/chat/attached-calc';
 import type { ChatSource } from '@/chat/client';
+import { plainFormulas } from '@/chat/plain-formulas';
 import { useServerAddress } from '@/chat/use-server-address';
 import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 import { checkSteelBeam, type SteelBeamInput, type SteelBeamResult } from '@/core/beam/steelBeam';
@@ -202,7 +203,7 @@ export default function SteelBeamResultScreen() {
                   Объяснение ИИ
                 </ThemedText>
               </View>
-              <ThemedText selectable>{explanation.answer}</ThemedText>
+              <ThemedText selectable>{plainFormulas(explanation.answer)}</ThemedText>
               <ThemedText type="small" style={[styles.italic, { color: theme.chatText }]}>
                 {explanation.disclaimer}
               </ThemedText>

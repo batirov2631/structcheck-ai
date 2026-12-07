@@ -29,6 +29,7 @@ import { suggestionsFor } from '@/chat/suggestions';
 import { detachCalc, useAttachedCalc } from '@/chat/attached-calc';
 import { useServerAddress } from '@/chat/use-server-address';
 import { useAiWaitText } from '@/hooks/use-ai-wait-text';
+import { plainFormulas } from '@/chat/plain-formulas';
 
 const MAX_QUESTION = 1000;
 
@@ -51,7 +52,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
-  const waitText = useAiWaitText(isThinking, address.ok ? address.url : null, 'ИИ думает…');
+  const waitText = useAiWaitText(isThinking, address.ok ? address.url : null, 'ИИ ищет пункты норм…');
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
@@ -328,7 +329,7 @@ function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s:
           ИИ
         </ThemedText>
       </View>
-      <ThemedText selectable>{message.text}</ThemedText>
+      <ThemedText selectable>{plainFormulas(message.text)}</ThemedText>
       <SourceChips sources={message.sources ?? []} onOpen={onOpenSource} />
     </View>
   );
