@@ -35,6 +35,8 @@ export interface Settings {
   accessAsked: boolean;
   /** Случайный номер устройства для лимита «30 запросов к ИИ в час». Не связан с человеком. */
   deviceId: string;
+  /** Карточку «С чего начать» на экране «Сегодня» закрыли крестиком. */
+  startCardHidden: boolean;
 }
 
 export const FULL_NAME_MAX = 80;
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accessCode: '',
   accessAsked: false,
   deviceId: '',
+  startCardHidden: false,
 };
 
 const SETTINGS_FORMAT_VERSION = 1;
@@ -96,6 +99,7 @@ export function parseSettings(raw: string | null): Settings {
       typeof data.accessCode === 'string' && data.accessCode.length <= ACCESS_CODE_MAX ? data.accessCode : DEFAULT_SETTINGS.accessCode,
     accessAsked: data.accessAsked === true,
     deviceId: typeof data.deviceId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(data.deviceId) ? data.deviceId : DEFAULT_SETTINGS.deviceId,
+    startCardHidden: data.startCardHidden === true,
   };
 }
 

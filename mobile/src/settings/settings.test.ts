@@ -13,6 +13,7 @@ describe('настройки', () => {
       accessCode: '',
       accessAsked: false,
       deviceId: '',
+      startCardHidden: false,
     });
   });
 
@@ -27,6 +28,7 @@ describe('настройки', () => {
       accessCode: 'kazgasa-2026',
       accessAsked: true,
       deviceId: 'dev-0123456789abcdef',
+      startCardHidden: true,
     };
     expect(parseSettings(serializeSettings(s))).toEqual(s);
   });
@@ -48,6 +50,7 @@ describe('настройки', () => {
       accessCode: '',
       accessAsked: false,
       deviceId: '',
+      startCardHidden: false,
     });
   });
 
@@ -70,6 +73,7 @@ describe('настройки', () => {
       accessCode: '',
       accessAsked: false,
       deviceId: '',
+      startCardHidden: false,
     });
   });
 

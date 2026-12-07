@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AvatarView } from '@/components/avatar-view';
 import { SectionHeader } from '@/components/section-header';
+import { StartCard } from '@/components/start-card';
 import { haptic } from '@/hooks/haptics';
 import { EmptyState } from '@/components/illustrations';
 import { AnimatedCheck, FadeInItem, PressableScale } from '@/components/motion';
@@ -53,6 +54,9 @@ export default function TodayScreen() {
         keyboardShouldPersistTaps="handled"
         header={<TodayHeader dateLine={`${WEEKDAY_FULL[weekday]}, ${formatDayMonthLong(today)}`} week={week.headline} hour={now.getHours()} />}
         contentContainerStyle={styles.content}>
+
+        {/* Новому пользователю — три главных действия; скрывается крестиком. */}
+        <StartCard />
 
         {/* Пары */}
         <Section title="Пары">
