@@ -8,7 +8,7 @@
 import { Platform, useWindowDimensions } from 'react-native';
 
 /** Ширина колонки приложения в браузере — как у большого телефона или планшета в портрете. */
-export const WEB_MAX_WIDTH = 680;
+export const WEB_MAX_WIDTH = 720;
 
 /** Ширина колонки: на телефоне — ширина экрана, в вебе — не больше WEB_MAX_WIDTH. */
 export function contentWidth(windowWidth: number, os: string = Platform.OS): number {
