@@ -18,3 +18,7 @@ Thumbs.db
 
 # Индекс норм для ИИ-чата: полные тексты норм, пересобирается (npm run index:norms)
 server/data/
+
+# Исходные PDF норм (большие) и скриншоты для КТ 4 — не публикуем на GitHub
+norms-source/
+kt4-shots/
