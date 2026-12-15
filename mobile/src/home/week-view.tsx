@@ -1,24 +1,30 @@
 /**
- * «Главная» → сегмент «Неделя»: расписание пар по неделям (чётная / нечётная) — списками iOS.
- * Логика недель и пар — прежняя (src/schedule).
+ * «Главная» → сегмент «Неделя»: полоска дней Пн–Сб (Вс — если в воскресенье есть пары), под ней — пары
+ * выбранного дня. Точки под днём — число пар; свайп по списку — соседний день (2026-12-16).
+ * Пары другой недели (чётная / нечётная) не показываются. Логика — src/schedule/day-strip.ts.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
 import { useScheduleImport } from '@/components/schedule-import-menu';
 import { LESSON_TYPE_COLORS } from '@/home/today-view';
 import { ThemedText } from '@/components/themed-text';
 import { Radius } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
-import { addDays, formatDayMonth, mondayOf, todayIso, WEEKDAY_FULL } from '@/schedule/dates';
+import { addDays, formatDayMonth, mondayOf, todayIso, WEEKDAY_FULL, WEEKDAY_SHORT } from '@/schedule/dates';
+import { dayDots, defaultWeekday, keepVisible, lessonCountsByDay, neighbourWeekday, stripWeekdays } from '@/schedule/day-strip';
 import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, WEEK_REPEAT_LABELS, type Lesson } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
-import { weekInfo } from '@/schedule/week';
+import { PARITY_LABELS, weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
+
+/** Свайп засчитывается от 50 px по горизонтали (и заметно больше, чем по вертикали — чтобы не мешать прокрутке). */
+const SWIPE_MIN_DX = 50;
 
 export function WeekView() {
   const theme = useTheme();
@@ -32,73 +38,167 @@ export function WeekView() {
   const shownMonday = addDays(mondayOf(today), weekOffset * 7);
   const week = weekInfo(settings.semesterStart, shownMonday, settings.paritySwapped);
 
+  const counts = lessonCountsByDay(lessons, week.parity);
+  const days = stripWeekdays(counts);
+  const [picked, setPicked] = useState(() => defaultWeekday(today));
+  const selected = keepVisible(days, picked);
+  const date = addDays(week.monday, selected);
+  const isToday = date === today;
+  const dayLessons = lessonsForDay(lessons, selected, week.parity);
+
+  // Свайп: обработчик создаётся один раз, свежие дни и выбранный день — через ref.
+  const latest = useRef({ days, selected });
+  latest.current = { days, selected };
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+        onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dx) < SWIPE_MIN_DX) return;
+          const { days: d, selected: cur } = latest.current;
+          const next = neighbourWeekday(d, cur, g.dx < 0 ? 1 : -1);
+          if (next !== cur) {
+            haptic.tick();
+            setPicked(next);
+          }
+        },
+        onPanResponderTerminationRequest: () => true,
+      }),
+    [],
+  );
+
+  const weekLine =
+    weekOffset === 0 && week.number >= 1
+      ? `Сейчас ${PARITY_LABELS[week.parity]} неделя · ${week.rangeLabel}`
+      : `${week.headline} · ${week.rangeLabel}`;
+
   return (
     <>
-      {/* Переключатель недели */}
-      <View style={[styles.weekCard, { backgroundColor: theme.backgroundElement }]}>
-        <ArrowButton icon="chevron-back" label="Прошлая неделя" onPress={() => setWeekOffset((o) => o - 1)} />
-        <View style={styles.weekCenter} accessibilityLabel={`${week.headline}, ${week.rangeLabel}`}>
-          <ThemedText style={styles.weekHeadline} numberOfLines={1} adjustsFontSizeToFit>
-            {week.headline}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.weekRange}>
-            {week.rangeLabel}
-          </ThemedText>
-          {/* «Сегодня» видна всегда (место не прыгает), на текущей неделе — неактивна. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Вернуться к текущей неделе"
-            disabled={weekOffset === 0}
-            hitSlop={8}
-            onPress={() => setWeekOffset(0)}>
-            <ThemedText style={[styles.todayLink, { color: weekOffset === 0 ? theme.textSecondary : theme.tint }]}>
-              Сегодня
-            </ThemedText>
-          </Pressable>
-        </View>
-        <ArrowButton icon="chevron-forward" label="Следующая неделя" onPress={() => setWeekOffset((o) => o + 1)} />
+      {/* Полоска дней */}
+      <View style={[styles.strip, { backgroundColor: theme.backgroundElement }]} accessibilityRole="tablist">
+        {days.map((d) => {
+          const active = d === selected;
+          const dayIsToday = addDays(week.monday, d) === today;
+          const { dots, label } = dayDots(counts[d]);
+          const ink = active ? '#FFFFFF' : dayIsToday ? theme.tint : theme.text;
+          const dotColor = active ? '#FFFFFF' : theme.textSecondary;
+          return (
+            <Pressable
+              key={d}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${WEEKDAY_FULL[d]}${dayIsToday ? ', сегодня' : ''}, пар: ${counts[d]}`}
+              onPress={() => {
+                if (!active) haptic.tick();
+                setPicked(d);
+              }}
+              style={styles.dayCell}>
+              <View style={[styles.dayPill, active && { backgroundColor: theme.tint }]}>
+                <ThemedText style={[styles.dayLetter, { color: ink }, (active || dayIsToday) && styles.dayLetterStrong]}>
+                  {WEEKDAY_SHORT[d]}
+                </ThemedText>
+                <View style={styles.dots}>
+                  {label ? (
+                    <ThemedText style={[styles.moreLabel, { color: dotColor }]}>{label}</ThemedText>
+                  ) : (
+                    Array.from({ length: dots }, (_, i) => <View key={i} style={[styles.dot, { backgroundColor: dotColor }]} />)
+                  )}
+                </View>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
 
-      <ListSection description="Лекции — синим, практика — оранжевым, лабы — зелёным" footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару — или «+» у нужного дня.' : undefined}>
-        <ListRow key="add" action icon="add-circle-outline" title="Добавить пару" onPress={() => router.push('/lesson-edit')} />
+      {/* Пометка недели и переключение недель */}
+      <View style={styles.weekLine}>
+        <SmallArrow icon="chevron-back" label="Прошлая неделя" onPress={() => setWeekOffset((o) => o - 1)} />
+        <View style={styles.weekLineCenter}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.weekLineText} numberOfLines={1} adjustsFontSizeToFit>
+            {weekLine}
+          </ThemedText>
+          {weekOffset !== 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Вернуться к текущей неделе"
+              hitSlop={8}
+              onPress={() => {
+                setWeekOffset(0);
+                setPicked(defaultWeekday(today));
+              }}>
+              <ThemedText type="small" style={[styles.weekLineText, { color: theme.tint, fontWeight: '600' }]}>
+                Сегодня
+              </ThemedText>
+            </Pressable>
+          )}
+        </View>
+        <SmallArrow icon="chevron-forward" label="Следующая неделя" onPress={() => setWeekOffset((o) => o + 1)} />
+      </View>
+
+      {/* Пары выбранного дня; свайп влево/вправо — соседний день */}
+      <View {...swipe.panHandlers}>
+        {dayLessons.length === 0 ? (
+          <View style={styles.dayBlock}>
+            <DayHeader date={date} weekday={selected} isToday={isToday} />
+            <View style={[styles.empty, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText themeColor="textSecondary" style={styles.emptyText}>
+                Пар нет
+              </ThemedText>
+            </View>
+          </View>
+        ) : (
+          <ListSection header={dayTitle(date, selected, isToday)} headerAction={<AddForDay weekday={selected} />}>
+            {dayLessons.map((l) => (
+              <LessonRow key={l.id} lesson={l} highlight={isToday} />
+            ))}
+          </ListSection>
+        )}
+      </View>
+
+      <ListSection
+        description="Лекции — синим, практика — оранжевым, лабы — зелёным"
+        footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару или импортируйте его с фото.' : undefined}>
+        <ListRow
+          key="add"
+          action
+          icon="add-circle-outline"
+          title="Добавить пару"
+          onPress={() => router.push({ pathname: '/lesson-edit', params: { weekday: String(selected) } })}
+        />
         {scheduleImport.row}
       </ListSection>
       {scheduleImport.sheet}
-
-      {/* Дни выбранной недели */}
-      {WEEKDAY_FULL.map((dayName, weekday) => {
-        const date = addDays(week.monday, weekday);
-        const isToday = date === today;
-        const dayLessons = lessonsForDay(lessons, weekday, week.parity);
-        // Пустые выходные не показываем, чтобы не загромождать экран.
-        if (weekday >= 5 && dayLessons.length === 0 && !isToday) return null;
-
-        const addForDay = (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Добавить пару: ${dayName}`}
-            hitSlop={10}
-            onPress={() => router.push({ pathname: '/lesson-edit', params: { weekday: String(weekday) } })}>
-            <Ionicons name="add" size={22} color={theme.tint} />
-          </Pressable>
-        );
-
-        return (
-          <ListSection
-            key={date}
-            header={`${dayName}, ${formatDayMonth(date)}${isToday ? ' · сегодня' : ''}`}
-            headerAction={addForDay}>
-            {dayLessons.length === 0 ? (
-              <View key="none" style={styles.none}>
-                <ThemedText themeColor="textSecondary">Нет пар</ThemedText>
-              </View>
-            ) : (
-              dayLessons.map((l) => <LessonRow key={l.id} lesson={l} highlight={isToday} />)
-            )}
-          </ListSection>
-        );
-      })}
     </>
+  );
+}
+
+function dayTitle(date: string, weekday: number, isToday: boolean): string {
+  return `${WEEKDAY_FULL[weekday]}, ${formatDayMonth(date)}${isToday ? ' · сегодня' : ''}`;
+}
+
+/** Заголовок дня, когда пар нет (у ListSection без строк карточки нет — рисуем сами). */
+function DayHeader({ date, weekday, isToday }: { date: string; weekday: number; isToday: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.dayHeader}>
+      <ThemedText style={[styles.dayHeaderText, { color: theme.textSecondary }]} accessibilityRole="header">
+        {dayTitle(date, weekday, isToday).toUpperCase()}
+      </ThemedText>
+      <AddForDay weekday={weekday} />
+    </View>
+  );
+}
+
+function AddForDay({ weekday }: { weekday: number }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Добавить пару: ${WEEKDAY_FULL[weekday]}`}
+      hitSlop={10}
+      onPress={() => router.push({ pathname: '/lesson-edit', params: { weekday: String(weekday) } })}>
+      <Ionicons name="add" size={22} color={theme.tint} />
+    </Pressable>
   );
 }
 
@@ -132,30 +232,40 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
   );
 }
 
-function ArrowButton({ icon, label, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void }) {
+function SmallArrow({ icon, label, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
+      hitSlop={10}
       onPress={onPress}
-      style={({ pressed }) => [styles.arrow, { backgroundColor: theme.fill }, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={20} color={theme.tint} />
+      style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={16} color={theme.tint} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  weekCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: Radius.md },
-  weekCenter: { flex: 1, alignItems: 'center' },
-  weekHeadline: { fontSize: 17, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
-  weekRange: { fontSize: 13, lineHeight: 18 },
-  todayLink: { fontSize: 15, lineHeight: 22, fontWeight: '500', marginTop: 2 },
-  arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
-  none: { paddingHorizontal: 16, paddingVertical: 11 },
+  strip: { flexDirection: 'row', padding: 6, borderRadius: Radius.md, gap: 2 },
+  dayCell: { flex: 1, alignItems: 'center' },
+  dayPill: { minWidth: 44, maxWidth: 52, width: '100%', alignItems: 'center', paddingTop: 9, paddingBottom: 8, borderRadius: 999, gap: 4 },
+  dayLetter: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  dayLetterStrong: { fontWeight: '700' },
+  dots: { flexDirection: 'row', gap: 3, height: 10, alignItems: 'center' },
+  dot: { width: 5, height: 5, borderRadius: 2.5 },
+  moreLabel: { fontSize: 10, lineHeight: 10, fontWeight: '700' },
+  weekLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, paddingHorizontal: 4 },
+  weekLineCenter: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  weekLineText: { fontSize: 13, lineHeight: 18 },
+  arrow: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.5 },
+  dayBlock: { gap: 8 },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 22 },
+  dayHeaderText: { fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
+  empty: { borderRadius: Radius.md, paddingVertical: 36, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { fontSize: 17, textAlign: 'center' },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
   time: { width: 46, alignSelf: 'flex-start' },
   timeStart: { fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] },
