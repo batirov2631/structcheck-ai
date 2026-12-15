@@ -30,6 +30,7 @@ import { dateToIso, formatDate, isoToDate } from '@/schedule/dates';
 import { usePin } from '@/security/pin-context';
 import { FULL_NAME_MAX, THEME_LABELS, type ThemePreference } from '@/settings/settings';
 import { useSettings } from '@/settings/settings-context';
+import { resetTips, useProfileTipShown } from '@/tips/profile-tip';
 
 import { appAlert } from '@/components/app-alert';
 const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((value) => ({
@@ -43,6 +44,7 @@ export default function ProfileScreen() {
   const { identity } = useIdentity();
   const { hasPin, disablePin } = usePin();
   const { settings, updateSettings } = useSettings();
+  const tipShown = useProfileTipShown();
 
   if (profile === null) return null;
   const group = findGroup(profile.groupId);
@@ -157,6 +159,18 @@ export default function ProfileScreen() {
               onPress={() => updateSettings({ startCardHidden: false })}
             />
           )}
+          {/* Для показа: облачко «Здесь профиль и настройки» у аватарки появится снова. */}
+          <ListRow
+            key="tips"
+            icon="bulb"
+            color={TileColors.orange}
+            title="Показать подсказки снова"
+            subtitle={tipShown === false ? 'Подсказка появится на вкладке' : 'Облачко у аватарки на вкладке'}
+            onPress={() => {
+              resetTips();
+              appAlert('Подсказки включены', 'Вернитесь на вкладку — у аватарки появится «Здесь профиль и настройки».');
+            }}
+          />
         </ListSection>
 
         {/* PIN хранится в Связке ключей iPhone (SecureStore) — в браузере её нет, поэтому в веб-версии скрыт. */}
