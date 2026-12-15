@@ -88,42 +88,108 @@ export const PHOTO_MARK = '<span class="photo">(по фото)</span>';
 export const PAGE_RULE = `@page { size: A4; margin: ${REPORT_MARGIN_MM}mm; }`;
 export const PAGE_RULE_NO_MARGIN = '@page { size: A4; margin: 0; }';
 
+/** Цвета отчёта. */
+export const C = {
+  navy: '#1C2541',
+  blue: '#2563EB',
+  okBg: '#DFF3E4',
+  okText: '#146C2E',
+  okBar: '#22A447',
+  failBg: '#FBE2E2',
+  failText: '#A3191B',
+  failBar: '#E0393B',
+  line: '#C9CED8',
+  grey: '#5B6475',
+} as const;
+
 export const REPORT_STYLE = `
   :root { color-scheme: light only; }
   ${PAGE_RULE}
-  * { box-sizing: border-box; }
-  html, body { background: #ffffff !important; color: #1f2533 !important; }
+  /* Без этого iPhone (и браузеры) при печати выбрасывают заливки и цветные линии. */
+  *, *::before, *::after { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+  html, body { background: #ffffff !important; color: #1f2533 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { font-family: ${REPORT_FONT_FAMILY}; font-size: 10pt; line-height: 1.35; margin: 0; }
-  .doc-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 6px; border-bottom: 0.75pt solid #c9ced8; margin-bottom: 4px; }
-  .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 11pt; color: #1C2541; white-space: nowrap; }
+  .doc-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 6px; border-bottom: 1px solid ${C.line}; margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 11pt; color: ${C.navy}; white-space: nowrap; }
   .brand svg { display: block; }
-  .doc-info { text-align: right; font-size: 9.5pt; color: #4a5263; line-height: 1.35; }
-  .doc-info .doc-title { font-size: 11pt; font-weight: 700; color: #1C2541; }
-  h2 { font-size: 12pt; font-weight: 700; color: #1C2541; margin: 12px 0 5px; page-break-after: avoid; }
-  .verdict { font-size: 11.5pt; font-weight: 700; color: #1C2541; margin: 0 0 6px; }
-  .lead { color: #4a5263; font-size: 9.5pt; margin: 0 0 6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.3; table-layout: fixed; }
-  th, td { text-align: left; padding: 2.5px 5px; border: 0.5pt solid #c9ced8; vertical-align: top; overflow-wrap: break-word; }
-  th { background: #eef0f4; color: #1C2541; font-weight: 700; }
+  .doc-info { text-align: right; font-size: 9pt; color: ${C.grey}; line-height: 1.35; }
+  .doc-info .doc-title { font-size: 11pt; font-weight: 700; color: ${C.navy}; }
+  h2 { font-size: 12pt; font-weight: 700; color: ${C.navy}; margin: 10px 0 5px; page-break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: 700; color: ${C.navy}; margin: 0 0 4px; }
+  .lead { color: ${C.grey}; font-size: 9pt; margin: 0 0 6px; }
+  /* Итог плашкой. */
+  .banner { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 8px; font-size: 13pt; font-weight: 700; margin-bottom: 7px; }
+  .banner svg { flex: none; display: block; }
+  .banner.ok { background: ${C.okBg}; color: ${C.okText}; border: 1px solid #A9DDB7; }
+  .banner.fail { background: ${C.failBg}; color: ${C.failText}; border: 1px solid #EFB0B0; }
+  .banner.none { background: #FFF4DB; color: #8A5A00; border: 1px solid #F0D48A; }
+  .banner.info { background: #E8ECF6; color: ${C.navy}; border: 1px solid #C5CDE2; }
+  .banner .sub { display: block; font-size: 9pt; font-weight: 400; color: ${C.grey}; margin-top: 1px; }
+  .cards { display: flex; gap: 8px; flex-wrap: wrap; page-break-inside: avoid; }
+  .card { flex: 1 1 0; min-width: 28%; border: 1px solid ${C.line}; border-radius: 8px; padding: 6px 9px; page-break-inside: avoid; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; color: ${C.grey}; }
+  .card-head b { color: ${C.navy}; font-size: 10pt; }
+  .big { font-size: 19pt; font-weight: 700; line-height: 1.1; margin: 1px 0 3px; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 11pt; font-weight: 700; }
+  .big.ok, .st.ok { color: ${C.okText}; }
+  .big.fail, .st.fail { color: ${C.failText}; }
+  .big.none, .big.info, .st.none { color: ${C.navy}; }
+  .bar { height: 7px; border-radius: 4px; background: #E6E8EE; overflow: hidden; }
+  .bar > i { display: block; height: 7px; border-radius: 4px; }
+  .bar > i.ok { background: ${C.okBar}; } .bar > i.fail { background: ${C.failBar}; }
+  .card .cap { font-size: 8.5pt; color: ${C.grey}; margin-top: 4px; }
+  /* Схема. */
+  .scheme { display: flex; gap: 12px; align-items: center; border: 1px solid ${C.line}; border-radius: 8px; padding: 6px 10px; page-break-inside: avoid; }
+  .scheme svg { display: block; }
+  .scheme-cap { font-size: 8.5pt; color: ${C.grey}; text-align: center; margin-top: 2px; }
+  /* Таблицы исходных данных. */
+  .cols { display: flex; gap: 10px; align-items: flex-start; }
+  .cols > div { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; }
+  .cols > div:first-child { flex-grow: 1.12; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.3; page-break-inside: avoid; }
+  th, td { text-align: left; padding: 2px 5px; border: 1px solid ${C.line}; vertical-align: top; }
+  thead th { background: ${C.navy}; color: #ffffff; font-weight: 700; border-color: ${C.navy}; }
+  tbody tr:nth-child(even) td { background: #F2F4F8; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   td.num { white-space: nowrap; }
-  td.unit { white-space: nowrap; color: #4a5263; }
+  td.unit { white-space: nowrap; color: ${C.grey}; }
   td.sym { white-space: nowrap; }
-  tr.sub td { background: #f7f8fa; font-weight: 700; color: #1C2541; }
-  tr { page-break-inside: avoid; }
-  td.res-ok { background: #e3f3e7; color: #14532d; font-weight: 700; }
-  td.res-fail { background: #fbe4e4; color: #8f1d1d; font-weight: 700; }
-  td.res-none { color: #4a5263; }
-  td.ref { color: #4a5263; font-size: 8pt; }
-  .photo { color: #4a5263; font-size: 8.5pt; white-space: nowrap; }
+  .photo { color: ${C.grey}; font-size: 8pt; white-space: nowrap; }
+  /* Ход расчёта блоками. */
+  .step { border-bottom: 1px solid #E3E6EC; padding: 4px 0 4px; page-break-inside: avoid; }
+  .step-head { display: flex; align-items: center; gap: 7px; font-weight: 700; color: ${C.navy}; font-size: 10pt; margin-bottom: 2px; }
+  .step-n { flex: none; width: 18px; height: 18px; border-radius: 9px; background: ${C.blue}; color: #ffffff; font-size: 8.5pt; font-weight: 700; text-align: center; line-height: 18px; }
+  .step-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-left: 25px; font-size: 9.3pt; }
+  .step-f { flex: 1 1 auto; }
+  .step-r { flex: none; max-width: 42%; text-align: right; font-weight: 700; color: ${C.navy}; }
+  .step-r.ok { color: ${C.okText}; } .step-r.fail { color: ${C.failText}; }
+  .step-ref { padding-left: 25px; font-size: 8pt; color: ${C.grey}; margin-top: 1px; }
   .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; font-size: 0.95em; }
-  .frac > .num { border-bottom: 0.75pt solid currentColor; padding: 0 2px 1px; }
+  .frac > .num { border-bottom: 1px solid currentColor; padding: 0 2px 1px; }
   .frac > .den { padding: 1px 2px 0; }
-  ul.list { margin: 0; padding-left: 16px; }
-  ul.list li { margin: 2px 0; }
-  .doc-footer { margin-top: 16px; padding-top: 6px; border-top: 0.75pt solid #c9ced8; color: #4a5263; font-size: 8.5pt; }
+  /* Рамки. */
+  .box { border-radius: 8px; padding: 6px 11px; margin-top: 8px; page-break-inside: avoid; font-size: 9pt; }
+  .box h3 { margin-bottom: 3px; }
+  .box.note { background: #FFF8DB; border: 1px solid #EBD58A; }
+  .box.warn { background: #FFEBDD; border: 1px solid #F2B38A; }
+  .box ul { margin: 0; padding-left: 15px; } .box li { margin: 1px 0; }
+  ol.refs { margin: 0; padding-left: 18px; font-size: 8pt; line-height: 1.3; color: ${C.grey}; }
+  ol.refs li { margin: 0; }
+  .doc-footer { margin-top: 14px; padding-top: 6px; border-top: 1px solid ${C.line}; color: ${C.grey}; font-size: 8.5pt; }
   body.stamped .doc-footer { display: none; }
 `;
+
+/** Значок в круге: галочка («проходит»), крестик («не проходит») или «!». */
+export function statusSvg(kind: 'ok' | 'fail' | 'none' | 'info', size = 22): string {
+  const fill = kind === 'ok' ? C.okBar : kind === 'fail' ? C.failBar : kind === 'none' ? '#D99A00' : C.navy;
+  const mark =
+    kind === 'ok'
+      ? '<path d="M6.5 12.3l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+      : kind === 'fail'
+        ? '<path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'
+        : '<path d="M12 6.5v7M12 17.2v.3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${fill}"/>${mark}</svg>`;
+}
 
 /** Шапка одной строкой: слева логотип и «StructCheck», справа — что за отчёт, норма, дата, автор. */
 export function reportHeaderHtml(o: { title: string; subtitle?: string; date: Date; author?: string }): string {
@@ -137,6 +203,12 @@ export function reportHeaderHtml(o: { title: string; subtitle?: string; date: Da
     ${o.author ? `<div>Выполнил: ${escapeHtml(o.author)}</div>` : ''}
   </div>
 </div>`;
+}
+
+/** Рамка со списком: пометки (светло-жёлтая) или предупреждения. */
+export function boxHtml(kind: 'note' | 'warn', title: string, items: string[]): string {
+  if (items.length === 0) return '';
+  return `<div class="box ${kind}"><h3>${escapeHtml(title)}</h3><ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`;
 }
 
 /**
@@ -164,43 +236,42 @@ ${docFooterHtml()}
 </html>`;
 }
 
-/** Отчёт калькулятора (сопромат, единицы, площади, уклон): итог, исходные данные, ход расчёта. */
+/** Отчёт калькулятора (сопромат, единицы, площади, уклон): итог плашкой и карточками, исходные данные, шаги-блоки. */
 export function buildReportHtml(r: ReportData): string {
   const { calc } = r;
+  const e = escapeHtml;
 
-  const resultRows = calc.outputs
+  const cards = calc.outputs
     .map(
-      (o) =>
-        `<tr><td>${escapeHtml(o.label)}</td><td class="num">${escapeHtml(formatNumber(r.values[o.key], o.digits ?? 3))}</td><td class="unit">${escapeHtml(o.unit ?? '')}</td></tr>`,
+      (o) => `<div class="card">
+  <div class="card-head"><b>${e(o.label)}</b></div>
+  <div class="big info">${e(formatNumber(r.values[o.key], o.digits ?? 3))}${o.unit ? ` <small>${e(o.unit)}</small>` : ''}</div>
+</div>`,
     )
     .join('');
 
   const inputRows = calc.fields
     .map((f) => {
       const photo = r.fromPhoto.includes(f.key) ? ` ${PHOTO_MARK}` : '';
-      return `<tr><td>${escapeHtml(f.label)}${photo}</td><td class="num">${escapeHtml(inputValue(calc, f.key, r.inputs[f.key] ?? ''))}</td><td class="unit">${escapeHtml(f.kind === 'number' ? (f.unit ?? '') : '')}</td></tr>`;
+      return `<tr><td>${e(f.label)}${photo}</td><td class="num">${e(inputValue(calc, f.key, r.inputs[f.key] ?? ''))}</td><td class="unit">${e(f.kind === 'number' ? (f.unit ?? '') : '')}</td></tr>`;
     })
     .join('');
 
-  const stepRows = r.steps
+  const steps = r.steps
     .map(
-      (s, i) =>
-        `<tr><td class="num">${i + 1}</td><td>${escapeHtml(s.title)}</td><td>${formulaToHtml(s.formula)}</td><td>${formulaToHtml(s.substituted)}</td><td class="num">${escapeHtml(formatNumber(s.value, s.digits ?? 3))}</td><td class="unit">${escapeHtml(s.unit ?? '')}</td></tr>`,
+      (s, i) => `<div class="step">
+  <div class="step-head"><span class="step-n">${i + 1}</span>${e(s.title)}</div>
+  <div class="step-line"><span class="step-f">${formulaToHtml(s.formula)}</span></div>
+  <div class="step-line"><span class="step-f">${formulaToHtml(s.substituted)}</span><span class="step-r">= ${e(formatNumber(s.value, s.digits ?? 3))}${s.unit ? ` ${e(s.unit)}` : ''}</span></div>
+</div>`,
     )
     .join('');
-
-  const notes = calc.notes?.length
-    ? `<h2>Пометки</h2><ul class="list">${calc.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>`
-    : '';
 
   const body = `${reportHeaderHtml({ title: calc.title, subtitle: 'Расчёт без норм', date: r.date, author: r.author })}
 
 <h2>Итог</h2>
-${calc.formula ? `<p class="lead">${escapeHtml(calc.formula)}</p>` : ''}
-<table>
-  <thead><tr><th>Величина</th><th class="num">Значение</th><th>Ед.</th></tr></thead>
-  <tbody>${resultRows}</tbody>
-</table>
+<div class="banner info">${statusSvg('info')}<span>${e(calc.title)}${calc.formula ? `<span class="sub">${e(calc.formula)}</span>` : ''}</span></div>
+<div class="cards">${cards}</div>
 
 <h2>Исходные данные</h2>
 <table>
@@ -209,12 +280,8 @@ ${calc.formula ? `<p class="lead">${escapeHtml(calc.formula)}</p>` : ''}
 </table>
 
 <h2>Ход расчёта</h2>
-<table>
-  <colgroup><col style="width:5%"><col style="width:20%"><col style="width:27%"><col style="width:27%"><col style="width:13%"><col style="width:8%"></colgroup>
-  <thead><tr><th class="num">№</th><th>Что считаем</th><th>Формула</th><th>Подстановка</th><th class="num">Результат</th><th>Ед.</th></tr></thead>
-  <tbody>${stepRows}</tbody>
-</table>
-${notes}`;
+${steps}
+${boxHtml('note', 'Пометки', calc.notes ?? [])}`;
 
   return documentHtml({ title: reportFileName(calc, r.date), body });
 }
