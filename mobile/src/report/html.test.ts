@@ -29,7 +29,7 @@ describe('PDF-отчёт', () => {
   it('заголовок, дата, название расчёта, автор — по-русски', () => {
     expect(html).toContain('<html lang="ru">');
     expect(html).toContain('<meta charset="utf-8">');
-    expect(html).toContain('StructCheck AI — расчёт');
+    expect(html).toContain('<span>StructCheck</span>');
     expect(html).toContain('23.11.2026, 14:05');
     expect(html).toContain('Балка: момент, поперечная сила, прогиб');
     expect(html).toContain('Выполнил: Иванов И. И. · РПЗС · 2 курс');
@@ -37,8 +37,8 @@ describe('PDF-отчёт', () => {
 
   it('исходные данные таблицей, поля с фото помечены', () => {
     expect(html).toContain('<h2>Исходные данные</h2>');
-    expect(html).toContain('Нагрузка q <span class="photo">📷 распознано по фото</span>');
-    expect(html).toContain('Пролёт L <span class="photo">📷 распознано по фото</span>');
+    expect(html).toContain('Нагрузка q <span class="photo">(по фото)</span>');
+    expect(html).toContain('Пролёт L <span class="photo">(по фото)</span>');
     expect(html).not.toContain('Модуль упругости E <span class="photo">');
     expect(html).toContain('<td class="num">200 000</td>');
   });
@@ -46,7 +46,7 @@ describe('PDF-отчёт', () => {
   it('ход расчёта с дробями «этажом», результат, предупреждение', () => {
     expect(html).toContain('<h2>Ход расчёта</h2>');
     expect(html).toContain('<span class="frac"><span class="num">q · L²</span><span class="den">8</span></span>');
-    expect(html).toContain('<h2>Результат</h2>');
+    expect(html).toContain('<h2>Итог</h2>');
     expect(html).toContain(REPORT_DISCLAIMER);
     expect(REPORT_DISCLAIMER).toBe('Предварительный расчёт, не заменяет проверку инженером.');
   });

@@ -163,7 +163,7 @@ describe('сквозной путь: эскиз → проверка → объ�
     expect(html).toContain(`${SP}, п. 6.2.5`);
     expect(html).toContain('<h2>Объяснение ИИ</h2>');
     expect(html).toContain('Пересказ ИИ, расчёт выполнен по формулам.');
-    expect(html).toContain('📷 распознано по фото');
+    expect(html).toContain('(по фото)');
     expect(html).toContain('Предварительный расчёт, не заменяет проверку инженером.');
   });
 });

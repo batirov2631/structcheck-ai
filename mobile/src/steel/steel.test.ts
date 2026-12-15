@@ -200,14 +200,17 @@ describe('сводка и PDF', () => {
       date: new Date(2026, 10, 25, 14, 5),
       author: 'Иванов И. И.',
     });
-    expect(html).toContain('СП РК EN 1993-1-1:2005/2011, п. 6.2.5');
+    // Пункты — в колонке «Пункт СП РК EN 1993-1-1» (название документа — в шапке колонки и отчёта).
+    expect(html).toContain('Пункт СП РК EN&nbsp;1993‑1‑1');
+    expect(html).toContain('СП РК EN 1993-1-1:2005/2011');
+    expect(html).toContain('п. 6.2.5, формулы (6.12)–(6.14)');
     expect(html).toContain('п. 6.2.6');
-    expect(html).toContain('65 %');
+    expect(html).toContain('<td class="num">65</td>');
     expect(html).toContain('раскреплена от бокового выпучивания');
     expect(html).toContain('НТП РК 03-01-1.1-2011 в примерах тоже принимает γM0 = 1,0');
     expect(html).toContain('задан пользователем');
     expect(html).toContain('Предварительный расчёт, не заменяет проверку инженером.');
-    expect(html).toContain('📷 распознано по фото');
+    expect(html).toContain('<span class="photo">(по фото)</span>');
     expect(html).toContain('&lt;IPE 300&gt;');
     expect(html).not.toContain('<IPE 300>');
   });
