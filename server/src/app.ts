@@ -3,6 +3,7 @@
  *   GET  /api/health  — сервер работает? какая модель? задан ли ключ?
  *   POST /api/chat    — вопрос → поиск по нормам (RAG) → ответ Gemini только по найденным фрагментам
  *                       + список источников (документ, пункт, текст фрагмента).
+ *                       (mode: "general" — «Любой вопрос»: общий ответ без поиска, ссылки на нормы убираются; general.ts)
  *   POST /api/explain — результат проверки балки → объяснение ИИ по фрагментам норм (числа — только из результата).
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
@@ -38,7 +39,8 @@ import {
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import { classifyHttpError, type GeminiErrorCode, type GeminiRequest, type GeminiResult } from './gemini.ts';
 import { documentTitle, searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
-import { buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
+import { buildGeneralSystemPrompt, finalizeGeneralAnswer } from './general.ts';
+import { buildContents, buildSystemPrompt, ensureDisclaimer } from './prompt.ts';
 import {
   buildRagContents,
   citedFragments,
@@ -54,7 +56,7 @@ import {
   type EmbedResult,
 } from './rag.ts';
 import { createRateLimiter, type RateLimiter } from './rate-limit.ts';
-import { parseChatRequest } from './validate.ts';
+import { parseChatRequest, type ChatRequest } from './validate.ts';
 
 export interface AppDeps {
   config: Config;
@@ -303,7 +305,8 @@ export function createHandler(deps: AppDeps) {
       sendError(res, 400, 'BAD_REQUEST', parsed.message);
       return 400;
     }
-    const { question, role, group, history, calcContext } = parsed.value;
+    const { question, role, group, history, calcContext, mode } = parsed.value;
+    if (mode === 'general') return handleGeneralChat(res, t, parsed.value);
 
     // Кэш — только для вопросов без истории: с историей ответ зависит от разговора.
     // С прикреплённым расчётом ответ зависит и от него — расчёт входит в ключ.
@@ -367,7 +370,7 @@ export function createHandler(deps: AppDeps) {
       }
     }
     if (fragments.length === 0) {
-      const payload = { answer: ensureDisclaimer(NOT_FOUND_ANSWER), sources: [] };
+      const payload = { answer: ensureDisclaimer(NOT_FOUND_ANSWER), sources: [], mode: 'norms', notFound: true };
       if (key) deps.cache.set(key, JSON.stringify(payload));
       send(res, 200, { ...payload, cached: false });
       return 200;
@@ -396,7 +399,42 @@ export function createHandler(deps: AppDeps) {
     const cited = citedFragments(result.text, fragments);
     // Источники — только пункты, на которые ответ сослался; повторы «документ + пункт» объединены.
     const sources = notFound ? [] : mergeByClause(cited).map((f) => toSource(index, f));
-    const payload = { answer: ensureDisclaimer(result.text), sources };
+    const payload = { answer: ensureDisclaimer(result.text), sources, mode: 'norms', notFound };
+    if (key) deps.cache.set(key, JSON.stringify(payload));
+    send(res, 200, { ...payload, cached: false, model: usedModel });
+    return 200;
+  }
+
+  /**
+   * «Любой вопрос»: общий ответ Gemini без поиска по нормам (эмбеддинги не тратятся, индекс не нужен).
+   * Ссылки на пункты и документы норм код заменяет на «проверьте в тексте нормы», последняя строка — GENERAL_FOOTER.
+   * Код доступа и лимиты — те же, что у «По нормам» (publicGate + guard).
+   */
+  async function handleGeneralChat(res: ServerResponse, t: Trace, r: ChatRequest): Promise<number> {
+    // Свой ключ кэша: тот же вопрос в «По нормам» и в «Любом вопросе» отвечается по-разному.
+    const key = r.history.length === 0 ? cacheKey(`general-${r.role}`, r.group, r.question) : null;
+    const cached = key ? deps.cache.get(key) : undefined;
+    if (cached) {
+      send(res, 200, { ...JSON.parse(cached), cached: true });
+      return 200;
+    }
+    const blocked = guard(res, [{ limiter: deps.limiter, what: 'вопросов' }]);
+    if (blocked) return blocked;
+
+    const { result, usedModel } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: buildGeneralSystemPrompt(r.role, r.group),
+      contents: buildContents(r.history, r.question),
+      generationConfig: { temperature: 0.4 },
+    }, t);
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    const { answer, removed } = finalizeGeneralAnswer(result.text);
+    if (removed > 0) t.stage(`общий ответ: убрано ссылок на нормы — ${removed}`);
+    const payload = { answer, sources: [], mode: 'general', notFound: false };
     if (key) deps.cache.set(key, JSON.stringify(payload));
     send(res, 200, { ...payload, cached: false, model: usedModel });
     return 200;
