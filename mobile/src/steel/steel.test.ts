@@ -234,3 +234,42 @@ describe('сводка и PDF', () => {
     expect(steelReportFileName('', new Date(2026, 10, 25))).toBe('Проверка — Стальная балка 25.11.2026.pdf');
   });
 });
+
+/** Контрольный пример автора (2026-12-15): IPE 300, S235, L = 6 м → изгиб 91 %, срез 26 %, прогиб 80 %. */
+const IPE300: SteelForm = {
+  designation: 'IPE 300',
+  grade: 'S235',
+  values: {
+    h: '300', b: '150', tw: '7,1', tf: '10,7', r: '15', A: '53,8', Iy: '8356', Wpl: '628', Wel: '557',
+    L: '6', qEd: '30', qSls: '20', n: '250',
+  },
+};
+
+describe('контрольный пример автора: IPE 300', () => {
+  it('изгиб 91 %, срез 26 %, прогиб 80 %; промежуточные значения как у автора', () => {
+    const p = parseSteelForm(IPE300);
+    if (!p.ok) throw new Error('IPE 300 не разобрался');
+    expect(formWarnings(p.input)).toEqual([]);
+    const r = checkSteelBeam(p.input);
+    expect(r.verdict).toBe('ok');
+    expect(r.MEd_kNm).toBeCloseTo(135.0, 1);
+    expect(r.bending.resistance!).toBeCloseTo(147.6, 1);
+    expect(r.VEd_kN).toBeCloseTo(90.0, 1);
+    expect(r.shear.resistance).toBeCloseTo(348.3, 1);
+    expect(r.deflection.value).toBeCloseTo(19.23, 2);
+    expect(r.deflection.limit!).toBeCloseTo(24.0, 2);
+    expect(checkRows(r).map((row) => [row.key, row.status, row.percent])).toEqual([
+      ['bending', 'ok', 91],
+      ['shear', 'ok', 26],
+      ['deflection', 'ok', 80],
+    ]);
+  });
+
+  it('перепутаны Wpl,y и Wel,y (557 и 628): предупреждение, изгиб 103 % — не проходит', () => {
+    const p = parseSteelForm({ ...IPE300, values: { ...IPE300.values, Wpl: '557', Wel: '628' } });
+    if (!p.ok) throw new Error('форма не разобралась');
+    expect(formWarnings(p.input).join(' ')).toMatch(/перепутаны Wpl и Wel/);
+    const bending = checkRows(checkSteelBeam(p.input)).find((row) => row.key === 'bending')!;
+    expect([bending.status, bending.percent]).toEqual(['fail', 103]);
+  });
+});
