@@ -3,6 +3,8 @@
  * заголовок уезжает вверх, а в верхней полосе плавно появляется маленький заголовок (17) на стекле
  * с тонкой линией снизу — как в системных приложениях iPhone. Одна реализация для iPhone и веба.
  * Снизу — отступ под плавающую панель вкладок.
+ * tab — цвет вкладки: слева от заголовка квадратик со значком вкладки, заголовок — цветом вкладки
+ * (Главная — синий, Расчёты — оранжевый, Нормы — зелёный, ИИ — фиолетовый).
  */
 
 import type { ReactNode } from 'react';
@@ -17,7 +19,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassSurface } from '@/components/glass-surface';
+import { TAB_ICONS } from '@/components/floating-tab-bar';
 import { HeaderBackButton } from '@/components/header-back-button';
+import { IconTile } from '@/components/ios-list';
 import { ProfileButton } from '@/components/profile-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -29,10 +33,42 @@ export const NAV_BAR_HEIGHT = 44;
 /** Сколько прокрутить, чтобы крупный заголовок скрылся и появился маленький. */
 const COLLAPSE_AT = 40;
 
+export type TabKey = 'home' | 'calc' | 'norms' | 'chat';
+
+/** Цвет вкладки: заливка значка (fill) и цвет заголовка (text). */
+export function useTabAccent(tab: TabKey): { fill: string; text: string; soft: string } {
+  const theme = useTheme();
+  switch (tab) {
+    case 'home':
+      return { fill: theme.today, text: theme.todayText, soft: theme.todaySoft };
+    case 'calc':
+      return { fill: theme.calc, text: theme.calcText, soft: theme.calcSoft };
+    case 'norms':
+      return { fill: theme.norms, text: theme.normsText, soft: theme.normsSoft };
+    case 'chat':
+      return { fill: theme.chat, text: theme.chatText, soft: theme.chatSoft };
+  }
+}
+
+/** Крупный заголовок вкладки: цветной квадратик со значком вкладки и название цветом вкладки. */
+export function TabTitle({ tab, title }: { tab: TabKey; title: string }) {
+  const accent = useTabAccent(tab);
+  return (
+    <View style={styles.tabTitle}>
+      <IconTile icon={TAB_ICONS[tab].filled} color={accent.fill} size={34} />
+      <ThemedText type="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.flexShrink, { color: accent.text }]}>
+        {title}
+      </ThemedText>
+    </View>
+  );
+}
+
 interface LargeTitleScreenProps {
   title: string;
   /** Строка под крупным заголовком (группа, дата). */
   subtitle?: string;
+  /** Вкладка — даёт цвет и значок заголовку. */
+  tab?: TabKey;
   /** Аватарка профиля справа от заголовка (по умолчанию — есть). */
   withProfile?: boolean;
   /** Кнопка «‹ Назад» в верхней полосе (для экранов вне вкладок, например «Профиль»). */
@@ -47,6 +83,7 @@ interface LargeTitleScreenProps {
 export function LargeTitleScreen({
   title,
   subtitle,
+  tab,
   withProfile = true,
   withBack = false,
   children,
@@ -87,9 +124,13 @@ export function LargeTitleScreen({
         contentContainerStyle={{ paddingTop: top, paddingBottom: tabBarHeight + Spacing.three }}>
         <View style={styles.titleRow}>
           <Animated.View style={[styles.flex, styles.titleOrigin, titleStyle]}>
-            <ThemedText type="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
-              {title}
-            </ThemedText>
+            {tab ? (
+              <TabTitle tab={tab} title={title} />
+            ) : (
+              <ThemedText type="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+                {title}
+              </ThemedText>
+            )}
             {subtitle ? (
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                 {subtitle}
@@ -124,6 +165,8 @@ export function LargeTitleScreen({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  flexShrink: { flexShrink: 1 },
+  tabTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

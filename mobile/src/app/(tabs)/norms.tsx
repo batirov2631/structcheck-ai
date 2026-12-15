@@ -9,11 +9,11 @@ import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/illustrations';
 import { ExtraBlock, ExtraHeading } from '@/components/extra-block';
 import { PressableScale } from '@/components/motion';
-import { ListRow, ListSection } from '@/components/ios-list';
+import { IconTile, ListRow, ListSection } from '@/components/ios-list';
 import { LargeTitleScreen } from '@/components/large-title-screen';
 import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TileColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   CATALOG,
@@ -112,7 +112,7 @@ export default function NormsScreen() {
   const count = new Set([...groups, ...extra.flatMap((b) => b.groups)].flatMap((g) => g.documents.map((d) => d.id))).size;
 
   return (
-    <LargeTitleScreen title="Нормы" subtitle={`${myGroupName} · найдено ${count}`} keyboardShouldPersistTaps="handled">
+    <LargeTitleScreen tab="norms" title="Нормы" subtitle={`${myGroupName} · найдено ${count}`} keyboardShouldPersistTaps="handled">
       <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по номеру или названию" accessibilityLabel="Поиск по нормам" />
 
       <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
@@ -121,14 +121,15 @@ export default function NormsScreen() {
       {/* Подборки под задачу и справка — строками списка (не больше 2 нажатий от вкладки). */}
       {!isSearching && <NormsStudyHeader />}
       {!isSearching && (
-        <ListSection header="Справка">
+        <ListSection header="Справка" description="Как устроены номера СП РК и ГОСТ, что значат термины">
           <ListRow
             key="number"
-            icon="help-circle-outline"
+            icon="help-circle"
+            color={TileColors.indigo}
             title="Как читать номер документа"
             onPress={() => router.push({ pathname: '/glossary', params: { show: 'number' } })}
           />
-          <ListRow key="glossary" icon="book-outline" title="Словарь терминов" onPress={() => router.push('/glossary')} />
+          <ListRow key="glossary" icon="library" color={TileColors.orange} title="Словарь терминов" onPress={() => router.push('/glossary')} />
         </ListSection>
       )}
 
@@ -160,9 +161,18 @@ export default function NormsScreen() {
       {groups.length > 0 && (
         <View style={styles.groups}>
           <View style={styles.summaryRow}>
-            <ThemedText style={[styles.summary, { color: theme.textSecondary }]}>
-              {isFav ? 'Избранное' : 'Документы'}
-            </ThemedText>
+            <View style={styles.flex}>
+              <ThemedText style={[styles.summary, { color: theme.textSecondary }]}>
+                {isFav ? 'Избранное' : 'Документы'}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.summaryNote}>
+                {isFav
+                  ? 'Документы, отмеченные звёздочкой'
+                  : noOwnNorms
+                    ? 'Общие для всех специальностей; нажмите на раздел, чтобы свернуть'
+                    : `Для ${myGroupName} и общие; нажмите на раздел, чтобы свернуть`}
+              </ThemedText>
+            </View>
             {groups.length > 1 && !isSearching && (
               <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!allOpen)}>
                 <ThemedText style={[styles.summaryAction, { color: theme.tint }]}>
@@ -237,6 +247,7 @@ function DocGroupView({
         accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
         onPress={onToggle}
         style={({ pressed }) => [styles.groupHeader, pressed && { backgroundColor: theme.backgroundSelected }]}>
+        <IconTile icon="folder" color={TileColors.green} />
         <ThemedText style={styles.groupTitle}>{g.name}</ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.groupCount}>
           {g.documents.length}
@@ -246,7 +257,7 @@ function DocGroupView({
       {open &&
         g.documents.map((d) => (
           <View key={d.id}>
-            <View style={[styles.separator, { backgroundColor: theme.separator }]} />
+            <View style={[styles.separator, { backgroundColor: theme.separator, marginLeft: open ? 57 : 16 }]} />
             <DocumentRow doc={d} favorite={isFavorite(d.id)} />
           </View>
         ))}
@@ -276,6 +287,7 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
       accessibilityLabel={`${doc.number}${favorite ? ', в избранном' : ''}`}
       onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}
       style={({ pressed }) => [styles.doc, pressed && { backgroundColor: theme.backgroundSelected }]}>
+      <IconTile icon={isGost(doc) ? 'ribbon' : 'document-text'} color={isGost(doc) ? TileColors.indigo : TileColors.teal} />
       <View style={styles.flex}>
         <View style={styles.numberRow}>
           {favorite && <Ionicons name="star" size={14} color={theme.accent} />}
@@ -295,7 +307,7 @@ function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }
           {isFileBroken(doc) && <BrokenFileBadge />}
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} style={styles.docChevron} />
     </Pressable>
   );
 }
@@ -307,16 +319,18 @@ const styles = StyleSheet.create({
   groups: { gap: Spacing.three },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   summary: { fontSize: 13, lineHeight: 18, textTransform: 'uppercase', letterSpacing: 0.2 },
+  summaryNote: { fontSize: 13, lineHeight: 18 },
   summaryAction: { fontSize: 15, lineHeight: 20 },
   empty: { padding: Spacing.four, borderRadius: Radius.md, gap: Spacing.three, alignItems: 'center' },
   emptyAction: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.four, borderRadius: 999 },
   emptyActionText: { color: '#ffffff' },
   card: { borderRadius: Radius.md, overflow: 'hidden' },
-  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 },
   groupTitle: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '600' },
   groupCount: { fontSize: 17, lineHeight: 22 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
-  doc: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 16, paddingVertical: 10 },
+  doc: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  docChevron: { alignSelf: 'center' },
   docNumber: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
   docTitle: { fontSize: 13, lineHeight: 18 },
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

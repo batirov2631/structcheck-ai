@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
+import { LESSON_TYPE_COLORS } from '@/home/today-view';
 import { ThemedText } from '@/components/themed-text';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -56,7 +57,7 @@ export function WeekView() {
         <ArrowButton icon="chevron-forward" label="Следующая неделя" onPress={() => setWeekOffset((o) => o + 1)} />
       </View>
 
-      <ListSection footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару — или «+» у нужного дня.' : undefined}>
+      <ListSection description="Лекции — синим, практика — оранжевым, лабы — зелёным" footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару — или «+» у нужного дня.' : undefined}>
         <ListRow key="add" action icon="add-circle-outline" title="Добавить пару" onPress={() => router.push('/lesson-edit')} />
       </ListSection>
 
@@ -113,7 +114,7 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
           {formatTime(lesson.endMin)}
         </ThemedText>
       </View>
-      <View style={[styles.bar, { backgroundColor: highlight ? theme.tint : theme.separator }]} />
+      <View style={[styles.bar, highlight && styles.barToday, { backgroundColor: LESSON_TYPE_COLORS[lesson.type] }]} />
       <View style={styles.flex}>
         <ThemedText style={styles.subject}>{lesson.subject}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.details}>
@@ -155,7 +156,8 @@ const styles = StyleSheet.create({
   time: { width: 46, alignSelf: 'flex-start' },
   timeStart: { fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] },
   timeEnd: { fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  bar: { width: 3, alignSelf: 'stretch', borderRadius: 1.5 },
+  bar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+  barToday: { width: 6, borderRadius: 3 },
   subject: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
   details: { fontSize: 13, lineHeight: 18 },
   chevron: { marginRight: -4 },

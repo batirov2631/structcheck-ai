@@ -13,7 +13,7 @@ import { FadeInItem } from '@/components/motion';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TileColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { attachCalc } from '@/chat/attached-calc';
 import type { ChatSource } from '@/chat/client';
@@ -146,7 +146,15 @@ export default function SteelBeamResultScreen() {
 
         {/* Итог: значок и вывод цветом «проходит / не проходит». */}
         <FadeInItem>
-          <View style={[styles.card, styles.verdict, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            style={[
+              styles.card,
+              styles.verdict,
+              {
+                backgroundColor:
+                  verdictColor === theme.success ? theme.successSoft : verdictColor === theme.danger ? theme.dangerSoft : theme.backgroundElement,
+              },
+            ]}>
             <Ionicons name={verdictIcon} size={30} color={verdictColor} />
             <View style={styles.flex}>
               <ThemedText style={[styles.verdictText, { color: verdictColor }]}>{verdictText(result)}</ThemedText>
@@ -177,28 +185,32 @@ export default function SteelBeamResultScreen() {
           </View>
         ))}
 
-        <ListSection header="Подробно">
+        <ListSection header="Подробно" description="Использование несущей способности: до 100 % — проходит">
           {rows.map((row) => (
-            <ListRow key={row.key} title={row.title} subtitle={row.detail} value={row.percent === null ? '—' : `${row.percent} %`} />
+            <ListRow
+              key={row.key}
+              icon={row.status === 'ok' ? 'checkmark' : row.status === 'fail' ? 'close' : 'remove'}
+              color={row.status === 'ok' ? TileColors.green : row.status === 'fail' ? TileColors.red : TileColors.gray}
+              title={row.title} subtitle={row.detail} value={row.percent === null ? '—' : `${row.percent} %`} />
           ))}
         </ListSection>
 
-        <ListSection>
+        <ListSection header="Что дальше" description="ИИ объясняет результат, считает только код">
           {!explanation && (
             <ListRow
               key="explain"
-              action
-              icon="sparkles-outline"
+              icon="sparkles"
+              color={TileColors.purple}
               title={explaining ? explainWaitText : 'Объяснить с ИИ'}
               onPress={explaining ? undefined : explain}
               right={explaining ? <ActivityIndicator color={theme.tint} /> : undefined}
             />
           )}
-          <ListRow key="ask" action icon="chatbubble-ellipses-outline" title="Задать вопрос по этому расчёту" onPress={askInChat} />
+          <ListRow key="ask" icon="chatbubble-ellipses" color={TileColors.indigo} title="Задать вопрос по этому расчёту" onPress={askInChat} />
           <ListRow
             key="pdf"
-            action
-            icon="share-outline"
+            icon="document-text"
+            color={TileColors.red}
             title={pdfBusy ? 'Готовлю PDF…' : 'PDF-отчёт'}
             accessibilityLabel="Поделиться PDF-отчётом"
             onPress={pdfBusy ? undefined : sharePdfReport}
@@ -228,7 +240,7 @@ export default function SteelBeamResultScreen() {
           </FadeInItem>
         )}
 
-        <ListSection header="Ход расчёта">
+        <ListSection header="Ход расчёта" description="Формулы и пункты СП РК EN 1993-1-1 по шагам">
           {result.steps.map((st, i) => (
             <View key={`${st.title}-${i}`} style={styles.step}>
               <ThemedText style={[styles.stepN, { color: theme.textSecondary }]}>{i + 1}</ThemedText>
@@ -245,7 +257,7 @@ export default function SteelBeamResultScreen() {
           ))}
         </ListSection>
 
-        <ListSection header="Пометки">
+        <ListSection header="Пометки" description="Допущения и что не проверялось">
           {result.notes
             .filter((n) => n !== REPORT_DISCLAIMER)
             .map((n) => (
@@ -317,8 +329,8 @@ const styles = StyleSheet.create({
   bigLabel: { flex: 1, fontSize: 13, lineHeight: 18 },
   bigValue: { fontSize: 34, lineHeight: 41, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
   bigUnit: { fontSize: 17, fontWeight: '600' },
-  bar: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 2 },
-  barFill: { height: 4, borderRadius: 2 },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 4 },
+  barFill: { height: 8, borderRadius: 4 },
   warning: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   explain: { gap: Spacing.two },
   italic: { fontStyle: 'italic' },

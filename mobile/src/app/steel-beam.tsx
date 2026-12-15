@@ -15,7 +15,7 @@ import { PressableScale } from '@/components/motion';
 import { FormField } from '@/components/number-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { useServerAddress } from '@/chat/use-server-address';
@@ -228,7 +228,7 @@ export default function SteelBeamInputScreen() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
         {/* Примеры для показа: строка только заполняет поля, считает код по кнопке «Проверить». */}
-        <ListSection header="Заполнить примером" footer="Примеры для демонстрации. Данные можно изменить">
+        <ListSection header="Заполнить примером" description="Готовые данные: проходит и не проходит" footer="Примеры для демонстрации. Данные можно изменить">
           {DEMO_EXAMPLES.map((ex) => (
             <ListRow
               key={ex.id}
@@ -247,21 +247,21 @@ export default function SteelBeamInputScreen() {
           footer="Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. Изгиб, срез, прогиб. Балка раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).">
           <ListRow
             key="sketch"
-            action
-            icon="image-outline"
+            icon="image"
+            color={TileColors.orange}
             title={photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Заполнить по фото эскиза'}
             onPress={photoBusy ? undefined : () => askPhoto('sketch')}
             right={photoBusy === 'sketch' ? <ActivityIndicator color={theme.tint} /> : undefined}
           />
           <ListRow
             key="section"
-            action
-            icon="camera-outline"
+            icon="camera"
+            color={TileColors.teal}
             title={photoBusy === 'section' ? 'Распознаю строку…' : 'Заполнить по фото строки сортамента'}
             onPress={photoBusy ? undefined : () => askPhoto('section')}
             right={photoBusy === 'section' ? <ActivityIndicator color={theme.tint} /> : undefined}
           />
-          <ListRow key="ntp" action icon="book-outline" title="Пример из НТП" onPress={askExample} />
+          <ListRow key="ntp" icon="book" color={TileColors.blue} title="Пример из НТП" onPress={askExample} />
         </ListSection>
         {notice && (
           <ThemedText type="small" style={[styles.notice, { color: notice.tone === 'error' ? theme.danger : theme.accentText }]}>

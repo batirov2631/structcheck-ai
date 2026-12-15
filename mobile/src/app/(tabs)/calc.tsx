@@ -1,34 +1,35 @@
 /**
- * «Расчёты» (стиль iOS): крупный заголовок, поиск и один список — все калькуляторы видны сразу,
+ * «Расчёты» (стиль iOS, цвет вкладки — оранжевый): крупный заголовок, сверху 2–3 крупные цветные
+ * карточки (Стальная балка, Фото в PDF, Перевод единиц), поиск и один список с цветными значками —
+ * все калькуляторы видны сразу,
  * по группам («По нормам», «Сопромат», «Единицы», «Площади и объёмы», «Уклоны», «Инструменты»).
  * Функции других специальностей (стальная балка для не-РПЗС) — в свёрнутом блоке «Дополнительно» внизу;
  * поиск находит их сразу. Выбор группы ничего не скрывает, только меняет порядок (решение автора 2026-12-15).
  */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
 import { ExtraBlock } from '@/components/extra-block';
+import { HeroCard, HeroRow } from '@/components/hero-card';
 import { ListRow, ListSection } from '@/components/ios-list';
 import { LargeTitleScreen } from '@/components/large-title-screen';
 import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
 import { calcCountLabel, CALCULATORS, searchCalculators, topicTiles } from '@/calculators/registry';
 import { searchTools, specialtyName, splitTools } from '@/calculators/specialty-tools';
-import type { CalculatorDef, TopicId } from '@/calculators/types';
+import { NORMS_CALC_STYLE, TOOLS_STYLE, TOPIC_STYLE } from '@/calculators/topic-style';
+import type { CalculatorDef } from '@/calculators/types';
+import { HeroColors, TileColors } from '@/constants/theme';
 import { useProfile } from '@/profile/profile-context';
-
-const TOPIC_ICONS: Record<TopicId, keyof typeof Ionicons.glyphMap> = {
-  mechanics: 'git-commit-outline',
-  units: 'swap-horizontal-outline',
-  geometry: 'cube-outline',
-  slopes: 'trending-up-outline',
-};
 
 function openCalc(calc: CalculatorDef) {
   router.push({ pathname: '/calc/[id]', params: { id: calc.id } });
+}
+
+function openTopic(topic: string) {
+  router.push({ pathname: '/calc-group/[topic]', params: { topic } });
 }
 
 export default function CalcCatalogScreen() {
@@ -53,7 +54,51 @@ export default function CalcCatalogScreen() {
   const subtitle = `${calcCountLabel(CALCULATORS.length)}${withTools ? ' и инструменты' : ''}`;
 
   return (
-    <LargeTitleScreen title="Расчёты" subtitle={subtitle} keyboardShouldPersistTaps="handled">
+    <LargeTitleScreen tab="calc" title="Расчёты" subtitle={subtitle} keyboardShouldPersistTaps="handled">
+      {!searching && (
+        <>
+          {/* Крупные карточки: главное — в одно нажатие. Балка — у групп, для которых она «своя» (РПЗС). */}
+          {special.mine.length > 0 && (
+            <HeroCard
+              icon="beam"
+              color={HeroColors.orange}
+              title="Стальная балка"
+              subtitle="Проверка по СП РК EN 1993-1-1: изгиб, срез, прогиб, PDF-отчёт"
+              onPress={() => router.push(special.mine[0].href)}
+            />
+          )}
+          <HeroRow>
+            {withTools ? (
+              <HeroCard
+                size="compact"
+                icon="document-text"
+                color={HeroColors.red}
+                title="Фото в PDF"
+                subtitle="Камера или галерея — один PDF"
+                onPress={() => router.push('/scan')}
+              />
+            ) : (
+              <HeroCard
+                size="compact"
+                icon="cube"
+                color={HeroColors.teal}
+                title="Объём бетона"
+                subtitle="Плита и фундаменты, площади"
+                onPress={() => openTopic('geometry')}
+              />
+            )}
+            <HeroCard
+              size="compact"
+              icon="swap-horizontal"
+              color={HeroColors.green}
+              title="Перевод единиц"
+              subtitle="кН ↔ тс ↔ кгс, МПа"
+              onPress={() => openTopic('units')}
+            />
+          </HeroRow>
+        </>
+      )}
+
       <SearchField
         value={query}
         onChangeText={setQuery}
@@ -68,7 +113,8 @@ export default function CalcCatalogScreen() {
           {specialFound.map((t) => (
             <ListRow
               key={t.id}
-              icon="construct-outline"
+              icon={NORMS_CALC_STYLE.icon}
+              color={NORMS_CALC_STYLE.color}
               title={t.title}
               subtitle={special.mine.includes(t) ? t.text : `${specialtyName(t)} · ${t.text}`}
               onPress={() => router.push(t.href)}
@@ -77,39 +123,44 @@ export default function CalcCatalogScreen() {
           {toolMatches && (
             <ListRow
               key="scan"
-              icon="document-attach-outline"
+              icon={TOOLS_STYLE.icon}
+              color={TOOLS_STYLE.color}
               title="Фото в PDF"
               subtitle="Страницы с камеры или из галереи — в один PDF"
               onPress={() => router.push('/scan')}
             />
           )}
           {found.map((c) => (
-            <ListRow key={c.id} icon={TOPIC_ICONS[c.topic]} title={c.title} subtitle={c.description} onPress={() => openCalc(c)} />
+            <ListRow key={c.id} icon={TOPIC_STYLE[c.topic].icon} color={TOPIC_STYLE[c.topic].color} title={c.title} subtitle={c.description} onPress={() => openCalc(c)} />
           ))}
         </ListSection>
       ) : (
         <>
           {special.mine.length > 0 && (
-            <ListSection header="По нормам РК">
+            <ListSection header="По нормам РК" description={NORMS_CALC_STYLE.description} tint={NORMS_CALC_STYLE.color}>
               {special.mine.map((t) => (
-                <ListRow key={t.id} icon="construct-outline" title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
+                <ListRow key={t.id} icon={NORMS_CALC_STYLE.icon} title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
               ))}
             </ListSection>
           )}
 
           {tiles.map((t) => (
-            <ListSection key={t.topic.id} header={t.topic.name}>
+            <ListSection
+              key={t.topic.id}
+              header={t.topic.name}
+              description={TOPIC_STYLE[t.topic.id].description}
+              tint={TOPIC_STYLE[t.topic.id].color}>
               {t.calcs.map((c) => (
-                <ListRow key={c.id} icon={TOPIC_ICONS[t.topic.id]} title={c.title} onPress={() => openCalc(c)} />
+                <ListRow key={c.id} icon={TOPIC_STYLE[t.topic.id].icon} title={c.title} onPress={() => openCalc(c)} />
               ))}
             </ListSection>
           ))}
 
           {withTools && (
-            <ListSection header="Инструменты">
+            <ListSection header="Инструменты" description={TOOLS_STYLE.description} tint={TOOLS_STYLE.color}>
               <ListRow
                 key="scan"
-                icon="document-attach-outline"
+                icon={TOOLS_STYLE.icon}
                 title="Фото в PDF"
                 subtitle="Страницы с камеры или из галереи — в один PDF"
                 onPress={() => router.push('/scan')}
@@ -123,9 +174,9 @@ export default function CalcCatalogScreen() {
               onToggle={() => setExtraOpen((v) => !v)}
               subtitle={special.extra.map((g) => `${g.name} · ${g.tools.length}`).join(', ')}>
               {special.extra.map((g) => (
-                <ListSection key={g.name} header={g.name}>
+                <ListSection key={g.name} header={g.name} tint={TileColors.gray}>
                   {g.tools.map((t) => (
-                    <ListRow key={t.id} icon="construct-outline" title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
+                    <ListRow key={t.id} icon={NORMS_CALC_STYLE.icon} title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
                   ))}
                 </ListSection>
               ))}

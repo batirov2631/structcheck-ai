@@ -15,10 +15,11 @@ import {
 import { GlassSurface } from '@/components/glass-surface';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { ListRow, ListSection } from '@/components/ios-list';
+import { TabTitle } from '@/components/large-title-screen';
 import { ProfileButton } from '@/components/profile-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing, SYSTEM_FONT } from '@/constants/theme';
+import { HeroColors, Radius, Spacing, SYSTEM_FONT, TileColors } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
@@ -139,9 +140,7 @@ export default function ChatScreen() {
         {/* Шапка в стиле iOS: крупный заголовок, очистка переписки и аватарка профиля. */}
         <View style={[styles.header, { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.separator }]}>
           <View style={styles.flex}>
-            <ThemedText type="title" accessibilityRole="header">
-              ИИ
-            </ThemedText>
+            <TabTitle tab="chat" title="ИИ" />
             <ThemedText type="small" themeColor="textSecondary">
               Gemini · вопросы о строительных нормах
             </ThemedText>
@@ -155,7 +154,7 @@ export default function ChatScreen() {
                 setMessages([]);
                 detachCalc();
               }}>
-              <Ionicons name="trash-outline" size={22} color={theme.tint} />
+              <Ionicons name="trash-outline" size={22} color={theme.chatText} />
             </Pressable>
           )}
           <ProfileButton />
@@ -176,7 +175,7 @@ export default function ChatScreen() {
           }}>
           {/* Компактное предупреждение в 1–2 строки. */}
           <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="information-circle-outline" size={16} color={theme.tint} />
+            <Ionicons name="information-circle" size={16} color={theme.chat} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.bannerText} numberOfLines={2}>
               ИИ отвечает только по найденным пунктам норм и называет их. Не пишите личные данные.
             </ThemedText>
@@ -207,14 +206,14 @@ export default function ChatScreen() {
           {/* Примеры вопросов под группу: нажатие сразу отправляет вопрос. */}
           {hasServer && messages.length === 0 && (
             <View style={styles.suggestions}>
-              <ListSection header="Спросите, например">
+              <ListSection header="Спросите, например" description="Нажмите — вопрос сразу уйдёт ИИ" tint={TileColors.purple}>
                 {suggestionsFor(profile.groupId).map((q) => (
-                  <ListRow key={q} icon="sparkles-outline" title={q} onPress={isThinking ? undefined : () => send(q)} chevron={false} />
+                  <ListRow key={q} icon="chatbubble-ellipses" title={q} onPress={isThinking ? undefined : () => send(q)} chevron={false} />
                 ))}
               </ListSection>
-              <ListSection header="Ещё с ИИ" footer="Сфотографируйте эскиз или условие задачи в форме балки — ИИ заполнит поля, расчёт делает код.">
-                <ListRow key="photo" icon="camera-outline" title="Данные балки с фото" onPress={() => router.push('/steel-beam')} />
-                <ListRow key="norms" icon="book-outline" title="Каталог норм и ГОСТов" onPress={() => router.navigate('/norms')} />
+              <ListSection header="Ещё с ИИ" description="ИИ читает фото и ищет нормы, считает — код" footer="Сфотографируйте эскиз или условие задачи в форме балки — ИИ заполнит поля, расчёт делает код.">
+                <ListRow key="photo" icon="camera" color={TileColors.orange} title="Данные балки с фото" onPress={() => router.push('/steel-beam')} />
+                <ListRow key="norms" icon="book" color={TileColors.green} title="Каталог норм и ГОСТов" onPress={() => router.navigate('/norms')} />
               </ListSection>
             </View>
           )}
@@ -281,7 +280,7 @@ export default function ChatScreen() {
             <Ionicons
               name="arrow-up-circle"
               size={38}
-              color={canSend ? theme.tint : theme.backgroundSelected}
+              color={canSend ? HeroColors.purple : theme.backgroundSelected}
             />
           </Pressable>
         </GlassSurface>
@@ -295,7 +294,7 @@ function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s:
   const theme = useTheme();
   if (message.role === 'user') {
     return (
-      <View style={[styles.bubble, styles.right, { backgroundColor: theme.tint, borderColor: theme.tint }]}>
+      <View style={[styles.bubble, styles.right, { backgroundColor: HeroColors.purple, borderColor: HeroColors.purple }]}>
         <ThemedText style={styles.white} selectable>
           {message.text}
         </ThemedText>

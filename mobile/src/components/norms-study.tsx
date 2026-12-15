@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { ListRow, ListSection } from '@/components/ios-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TileColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { NormDocument } from '@/norms/catalog';
 import { COLLECTIONS, GLOSSARY, LEVEL_LABELS, levelOf } from '@/norms/study';
@@ -28,14 +28,18 @@ export function LevelBadge({ doc }: { doc: Pick<NormDocument, 'number'> }) {
   );
 }
 
+/** Цвета квадратиков подборок — по очереди, чтобы строки различались. */
+const COLLECTION_COLORS = [TileColors.blue, TileColors.orange, TileColors.brown, TileColors.green, TileColors.red, TileColors.indigo];
+
 /** Подборки под задачу (данные — data/norms/collections.json) — строками списка. */
 export function NormsStudyHeader() {
   return (
-    <ListSection header="Подборки под задачу">
-      {COLLECTIONS.collections.map((c) => (
+    <ListSection header="Подборки под задачу" description="Нужные документы для курсового и типовых задач">
+      {COLLECTIONS.collections.map((c, i) => (
         <ListRow
           key={c.id}
           icon={c.icon as keyof typeof Ionicons.glyphMap}
+          color={COLLECTION_COLORS[i % COLLECTION_COLORS.length]}
           title={c.title}
           value={`${c.docs.length}`}
           accessibilityLabel={`${c.title}, документов: ${c.docs.length}`}

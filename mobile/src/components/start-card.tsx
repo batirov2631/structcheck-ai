@@ -1,7 +1,7 @@
 /**
- * Группа «С чего начать» на «Главной» (по итогам теста на 5 пользователях:
- * «много вкладок, непонятно, с чего начать»). Три главных действия; «Скрыть» прячет группу навсегда
- * (настройка startCardHidden, хранится на телефоне).
+ * «С чего начать» на «Главной» — для новых пользователей (по итогам теста на 5 пользователях:
+ * «много вкладок, непонятно, с чего начать»). Четыре шага с цветными значками; «Скрыть» прячет
+ * группу (настройка startCardHidden, хранится на телефоне), вернуть — в Профиле → «Оформление».
  */
 
 import { router } from 'expo-router';
@@ -9,6 +9,7 @@ import { Pressable } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
 import { ThemedText } from '@/components/themed-text';
+import { TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { useSettings } from '@/settings/settings-context';
@@ -32,27 +33,38 @@ export function StartCard() {
   );
 
   return (
-    <ListSection header="С чего начать" headerAction={hide}>
+    <ListSection header="С чего начать" headerAction={hide} description="Четыре шага, чтобы познакомиться с приложением">
       <ListRow
         key="beam"
-        icon="calculator-outline"
-        title="Проверить балку по нормам"
-        subtitle="Размеры и нагрузка — расчёт по СП РК EN 1993-1-1"
+        icon="calculator"
+        color={TileColors.orange}
+        title="1. Проверьте балку"
+        subtitle="«Заполнить примером» → «Проверить»: расчёт по СП РК EN 1993-1-1"
         onPress={() => router.push('/steel-beam')}
       />
       <ListRow
         key="chat"
-        icon="sparkles-outline"
-        title="Спросить ИИ по нормам"
-        subtitle="Ответ со ссылкой на документ и пункт"
+        icon="sparkles"
+        color={TileColors.purple}
+        title="2. Спросите ИИ"
+        subtitle="Вопрос по нормам — ответ со ссылкой на документ и пункт"
         onPress={() => router.navigate('/chat')}
       />
       <ListRow
         key="norms"
-        icon="search-outline"
-        title="Найти норму"
-        subtitle="Поиск по СП РК, ГОСТ и другим документам"
+        icon="book"
+        color={TileColors.green}
+        title="3. Найдите норму"
+        subtitle="Поиск по СП РК и ГОСТ, подборки под курсовой"
         onPress={() => router.navigate('/norms')}
+      />
+      <ListRow
+        key="profile"
+        icon="person-circle"
+        color={TileColors.gray}
+        title="4. Настройте профиль"
+        subtitle="Аватарка справа вверху: группа, тема, ФИО для отчётов"
+        onPress={() => router.push('/profile')}
       />
     </ListSection>
   );

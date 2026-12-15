@@ -10,20 +10,26 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
 import { AnimatedCheck } from '@/components/motion';
-import { StartCard } from '@/components/start-card';
 import { ThemedText } from '@/components/themed-text';
-import { SYSTEM_FONT } from '@/constants/theme';
+import { SYSTEM_FONT, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { daysBetween, dateToIso, formatDate, weekdayIndex } from '@/schedule/dates';
-import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, type Lesson } from '@/schedule/lessons';
+import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, type Lesson, type LessonType } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
 import { weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
 import { groupDeadlines, todosForDate, type Deadline } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
 import { daysLeftLabel, lessonStatuses, minutesOfDay, minutesUntilLabel, type LessonStatus } from '@/today/today';
+
+/** Цвет полоски пары по типу: лекция — синий, практика — оранжевый, лаборатория — зелёный. */
+export const LESSON_TYPE_COLORS: Record<LessonType, string> = {
+  lecture: TileColors.blue,
+  practice: TileColors.orange,
+  lab: TileColors.green,
+};
 
 export function TodayView({ onOpenWeek }: { onOpenWeek: () => void }) {
   const now = useNow();
@@ -40,14 +46,15 @@ export function TodayView({ onOpenWeek }: { onOpenWeek: () => void }) {
 
   return (
     <>
-      {/* Новому пользователю — три главных действия; скрывается кнопкой «Скрыть». */}
-      <StartCard />
-
-      <ListSection header={`Пары · ${week.headline}`} footer={allPast ? 'Пары на сегодня закончились.' : undefined}>
+      <ListSection
+        header={`Пары · ${week.headline}`}
+        description="Лекции — синим, практика — оранжевым, лабы — зелёным"
+        footer={allPast ? 'Пары на сегодня закончились.' : undefined}>
         {dayLessons.length === 0 ? (
           <ListRow
             key="empty"
-            icon="calendar-outline"
+            icon="calendar"
+            color={TileColors.blue}
             title="Пар сегодня нет"
             subtitle="Расписание — во вкладке «Неделя»"
             onPress={onOpenWeek}
@@ -86,7 +93,7 @@ function LessonRow({ lesson, status, nowMin }: { lesson: Lesson; status: LessonS
           {formatTime(lesson.endMin)}
         </ThemedText>
       </View>
-      <View style={[styles.bar, { backgroundColor: status === 'current' ? theme.tint : theme.separator }]} />
+      <View style={[styles.bar, status === 'current' && styles.barNow, { backgroundColor: LESSON_TYPE_COLORS[lesson.type] }]} />
       <View style={styles.flex}>
         <ThemedText style={styles.subject}>{lesson.subject}</ThemedText>
         {details !== '' && (
@@ -113,7 +120,7 @@ function TodosSection({ today }: { today: string }) {
   }
 
   return (
-    <ListSection header="Дела на сегодня">
+    <ListSection header="Дела на сегодня" description="Отметьте сделанное галочкой">
       {list.map((t) => (
         <View key={t.id} style={styles.row}>
           <CheckButton checked={t.done} label={t.title} onPress={() => toggleTodo(t.id)} />
@@ -167,9 +174,9 @@ function DeadlinesSection({ today }: { today: string }) {
   ];
 
   return (
-    <ListSection header="Дедлайны" headerAction={addButton}>
+    <ListSection header="Дедлайны" headerAction={addButton} description="Курсовые и сдачи — по сроку">
       {deadlines.length === 0 && (
-        <ListRow key="empty" icon="flag-outline" title="Дедлайнов нет" subtitle="Добавьте кнопкой «+» справа" />
+        <ListRow key="empty" icon="flag" color={TileColors.red} title="Дедлайнов нет" subtitle="Добавьте кнопкой «+» справа" />
       )}
       {rows}
       {groups.done.length > 0 && (
@@ -235,7 +242,8 @@ const styles = StyleSheet.create({
   time: { width: 46 },
   timeStart: { fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] },
   timeEnd: { fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  bar: { width: 3, borderRadius: 1.5 },
+  bar: { width: 4, borderRadius: 2 },
+  barNow: { width: 6, borderRadius: 3 },
   subject: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
   details: { fontSize: 13, lineHeight: 18 },
   badge: { fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: 2 },

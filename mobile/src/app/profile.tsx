@@ -20,7 +20,7 @@ import { ListRow, ListSection } from '@/components/ios-list';
 import { LargeTitleScreen } from '@/components/large-title-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Spacing, TileColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { findGroup } from '@/profile/groups';
 import { useIdentity } from '@/profile/identity-context';
@@ -82,21 +82,23 @@ export default function ProfileScreen() {
         </ThemedView>
 
         <ListSection>
-          <ListRow key="name" icon="person-outline" title="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
-          <ListRow key="avatar" icon="happy-outline" title="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
+          <ListRow key="name" icon="person" color={TileColors.blue} title="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
+          <ListRow key="avatar" icon="happy" color={TileColors.orange} title="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
         </ListSection>
 
-        <ListSection header="Учёба и работа" footer="«Сменить роль» — заново: роль, школа, группа и курс.">
+        <ListSection header="Учёба и работа" description="От группы зависит порядок расчётов и норм" footer="«Сменить роль» — заново: роль, школа, группа и курс.">
           <ListRow
             key="group"
-            icon="people-outline"
+            icon="people"
+            color={TileColors.indigo}
             title="Группа"
             value={group?.name ?? profile.groupId}
             onPress={() => router.push({ pathname: '/school', params: { mode: 'group' } })}
           />
           <ListRow
             key="role"
-            icon="swap-horizontal-outline"
+            icon="swap-horizontal"
+            color={TileColors.teal}
             title="Сменить роль"
             value={ROLE_LABELS[profile.role]}
             onPress={() => router.push({ pathname: '/welcome', params: { mode: 'edit' } })}
@@ -108,10 +110,12 @@ export default function ProfileScreen() {
         {profile.role === 'student' && (
           <ListSection
             header="Расписание"
+            description="Номера недель и чётность на Главной"
             footer="От начала семестра считаются номера недель: его неделя (пн–вс) — неделя № 1. Для второго семестра поставьте его первый день. Чётность меняйте, если номер недели совпадает с порталом вуза, а «чётная / нечётная» — наоборот.">
             <ListRow
               key="semester"
-              icon="calendar-outline"
+              icon="calendar"
+              color={TileColors.red}
               title="Начало семестра"
               right={
                 <DateTimeField
@@ -125,7 +129,8 @@ export default function ProfileScreen() {
             />
             <ListRow
               key="parity"
-              icon="repeat-outline"
+              icon="repeat"
+              color={TileColors.orange}
               title="Поменять чётность недель"
               right={
                 <Switch
@@ -138,20 +143,32 @@ export default function ProfileScreen() {
           </ListSection>
         )}
 
-        <ListSection header="Оформление">
+        <ListSection header="Оформление" description="Светлая, тёмная или как на телефоне">
           <View key="theme" style={styles.cellPad}>
             <ChoiceChips options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => updateSettings({ theme })} stretch />
           </View>
+          {settings.startCardHidden && (
+            <ListRow
+              key="start"
+              icon="flag"
+              color={TileColors.green}
+              title="Показать «С чего начать»"
+              subtitle="Четыре шага на Главной"
+              onPress={() => updateSettings({ startCardHidden: false })}
+            />
+          )}
         </ListSection>
 
         {/* PIN хранится в Связке ключей iPhone (SecureStore) — в браузере её нет, поэтому в веб-версии скрыт. */}
         {Platform.OS !== 'web' && (
           <ListSection
             header="Безопасность"
+            description="Код при запуске приложения"
             footer="Код из 4 цифр спрашивается при запуске приложения. Это защита от случайного доступа, например если телефон взял кто-то другой, а не банковская безопасность. Не используйте код от банковской карты.">
             <ListRow
               key="pin"
-              icon="lock-closed-outline"
+              icon="lock-closed"
+              color={TileColors.green}
               title="Вход по коду"
               right={<Switch value={hasPin} onValueChange={togglePin} accessibilityLabel="Вход по коду" />}
             />
@@ -177,6 +194,7 @@ function FullNameCard() {
   return (
     <ListSection
       header="ФИО для отчётов"
+      description="Для титула PDF-отчёта"
       footer="Необязательно. Выводится в PDF-отчёте вместе с группой и курсом; если поле пустое — в отчёт попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.">
       <TextInput
         key="fio"
@@ -207,7 +225,8 @@ function DeveloperSection() {
       <ListSection>
         <ListRow
           key="dev"
-          icon="code-slash-outline"
+          icon="code-slash"
+          color={TileColors.gray}
           title="Для разработчика"
           subtitle="Сервер ИИ-чата"
           chevron={false}

@@ -1,48 +1,40 @@
-/** Группа расчётов (плитка «Расчётов» с несколькими калькуляторами): список карточек. */
+/** Группа расчётов (карточка «Перевод единиц» / «Объём бетона» в «Расчётах»): список с цветными значками. */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { FadeInItem, PressableScale } from '@/components/motion';
+import { ListRow, ListSection } from '@/components/ios-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { topicTiles } from '@/calculators/registry';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { TOPIC_STYLE } from '@/calculators/topic-style';
+import { Spacing } from '@/constants/theme';
 import { useProfile } from '@/profile/profile-context';
 
 export default function CalcGroupScreen() {
-  const theme = useTheme();
   const { topic } = useLocalSearchParams<{ topic?: string }>();
   const { profile } = useProfile();
   const group = profile ? topicTiles(profile.groupId).find((t) => t.topic.id === topic) : undefined;
+  const style = group ? TOPIC_STYLE[group.topic.id] : undefined;
 
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: group?.topic.name ?? 'Расчёты' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         {!group && <ThemedText>Группа не найдена.</ThemedText>}
-        {group?.calcs.map((c, i) => (
-          <FadeInItem key={c.id} index={i}>
-            <PressableScale
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/calc/[id]', params: { id: c.id } })}>
-              <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
-                <View style={[styles.mark, { backgroundColor: theme.calc }]} />
-                <View style={styles.flex}>
-                  <ThemedText type="smallBold" style={styles.title}>
-                    {c.title}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {c.description}
-                  </ThemedText>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-              </ThemedView>
-            </PressableScale>
-          </FadeInItem>
-        ))}
+        {group && style && (
+          <ListSection description={style.description} tint={style.color}>
+            {group.calcs.map((c) => (
+              <ListRow
+                key={c.id}
+                icon={style.icon}
+                title={c.title}
+                subtitle={c.description}
+                onPress={() => router.push({ pathname: '/calc/[id]', params: { id: c.id } })}
+              />
+            ))}
+          </ListSection>
+        )}
       </ScrollView>
     </ThemedView>
   );
@@ -50,9 +42,5 @@ export default function CalcGroupScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.three, gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.md, borderWidth: 1 },
-  mark: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  flex: { flex: 1, gap: 2 },
-  title: { fontSize: 16, lineHeight: 22 },
+  content: { padding: Spacing.three, gap: Spacing.three },
 });

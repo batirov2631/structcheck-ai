@@ -8,8 +8,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { IconTile } from '@/components/ios-list';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -40,7 +41,7 @@ export function ExtraBlock({
           styles.header,
           { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
         ]}>
-        <Ionicons name="layers-outline" size={22} color={theme.icon} style={styles.icon} />
+        <IconTile icon="layers" color={TileColors.gray} />
         <View style={styles.flex}>
           <ThemedText style={styles.title}>Дополнительно: другие специальности</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
@@ -66,7 +67,6 @@ export function ExtraHeading({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 11, borderRadius: Radius.md },
-  icon: { width: 26, textAlign: 'center' },
   flex: { flex: 1, gap: 1 },
   title: { fontSize: 17, lineHeight: 22 },
   subtitle: { fontSize: 13, lineHeight: 18 },
