@@ -9,11 +9,6 @@ import { addDays, daysBetween, formatDate, mondayOf, type IsoDate } from './date
 
 export type Parity = 'odd' | 'even';
 
-export const PARITY_LABELS: Record<Parity, string> = {
-  odd: 'нечётная',
-  even: 'чётная',
-};
-
 /** Номер недели для даты. До начала семестра получается 0 или меньше. */
 export function weekNumber(semesterStart: IsoDate, date: IsoDate): number {
   return daysBetween(mondayOf(semesterStart), mondayOf(date)) / 7 + 1;
@@ -33,7 +28,8 @@ export interface WeekInfo {
   parity: Parity;
   /** «Неделя № 12 (16.11.2026 — 22.11.2026)» — как на портале вуза. */
   title: string;
-  /** Крупно на плашке: «Неделя 12 · чётная» или «До начала семестра». */
+  /** Заголовок: «Неделя 12» или «До начала семестра». Чётность в подписях не пишем (решение автора 2026-12-16) —
+   *  она только отбирает пары «только чётные / нечётные» (поле parity). */
   headline: string;
   /** Мелко под ним: «16–22 ноября», «30 ноября – 6 декабря». */
   rangeLabel: string;
@@ -70,6 +66,6 @@ export function weekInfo(semesterStart: IsoDate, date: IsoDate, paritySwapped: b
   const range = `(${formatDate(monday)} — ${formatDate(sunday)})`;
   const title = number >= 1 ? `Неделя № ${number} ${range}` : `До начала семестра ${range}`;
   const parity = weekParity(number, paritySwapped);
-  const headline = number >= 1 ? `Неделя ${number} · ${PARITY_LABELS[parity]}` : 'До начала семестра';
+  const headline = number >= 1 ? `Неделя ${number}` : 'До начала семестра';
   return { number, monday, sunday, parity, title, headline, rangeLabel: formatWeekRange(monday, sunday) };
 }

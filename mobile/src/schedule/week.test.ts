@@ -89,9 +89,10 @@ describe('номер недели от начала семестра 31.08.2026'
 });
 
 describe('подписи плашки недели', () => {
-  it('крупно «Неделя 12 · чётная», мелко «16–22 ноября»', () => {
+  it('крупно «Неделя 12» без слов про чётность, мелко «16–22 ноября»; чётность — только в parity', () => {
     const w = weekInfo(START, '2026-11-18', false);
-    expect(w.headline).toBe('Неделя 12 · чётная');
+    expect(w.headline).toBe('Неделя 12');
+    expect(w.parity).toBe('even');
     expect(w.rangeLabel).toBe('16–22 ноября');
   });
 
@@ -104,8 +105,10 @@ describe('подписи плашки недели', () => {
     expect(weekInfo(START, '2026-08-25', false).headline).toBe('До начала семестра');
   });
 
-  it('с поменянной чётностью', () => {
-    expect(weekInfo(START, '2026-11-18', true).headline).toBe('Неделя 12 · нечётная');
+  it('с поменянной чётностью: подпись та же, чётность другая', () => {
+    const w = weekInfo(START, '2026-11-18', true);
+    expect(w.headline).toBe('Неделя 12');
+    expect(w.parity).toBe('odd');
   });
 });
 
