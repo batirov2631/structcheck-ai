@@ -45,11 +45,13 @@ export default function CalcCatalogScreen() {
   // «Фото в PDF» — только в приложении на телефоне: в веб-версии нет файлов на устройстве и Skia-фильтра.
   const withTools = Platform.OS !== 'web';
   const toolMatches = withTools && searching && /фото|pdf|пдф|скан/i.test(query);
+  // Калькулятор есть везде, и в вебе.
+  const calcMatches = searching && /кальк|посчит|счита|calc/i.test(query);
   // Функции специальностей: свои — сверху, чужие — в «Дополнительно» (ничего не скрываем).
   const special = splitTools(profile.groupId);
   const specialFound = searchTools(profile.groupId, query);
   const extraCount = special.extra.reduce((n, g) => n + g.tools.length, 0);
-  const foundCount = found.length + (toolMatches ? 1 : 0) + specialFound.length;
+  const foundCount = found.length + (toolMatches ? 1 : 0) + (calcMatches ? 1 : 0) + specialFound.length;
 
   const subtitle = `${calcCountLabel(CALCULATORS.length)}${withTools ? ' и инструменты' : ''}`;
 
@@ -120,6 +122,7 @@ export default function CalcCatalogScreen() {
               onPress={() => router.push(t.href)}
             />
           ))}
+          {calcMatches && <CalculatorRow />}
           {toolMatches && (
             <ListRow
               key="scan"
@@ -156,8 +159,10 @@ export default function CalcCatalogScreen() {
             </ListSection>
           ))}
 
-          {withTools && (
-            <ListSection header="Инструменты" description={TOOLS_STYLE.description} tint={TOOLS_STYLE.color}>
+          {/* «Инструменты»: калькулятор — везде; «Фото в PDF» — только в приложении на телефоне. */}
+          <ListSection header="Инструменты" description={TOOLS_STYLE.description} tint={TOOLS_STYLE.color}>
+            <CalculatorRow />
+            {withTools && (
               <ListRow
                 key="scan"
                 icon={TOOLS_STYLE.icon}
@@ -165,8 +170,8 @@ export default function CalcCatalogScreen() {
                 subtitle="Страницы с камеры или из галереи — в один PDF"
                 onPress={() => router.push('/scan')}
               />
-            </ListSection>
-          )}
+            )}
+          </ListSection>
 
           {extraCount > 0 && (
             <ExtraBlock
@@ -200,3 +205,17 @@ export default function CalcCatalogScreen() {
 const styles = StyleSheet.create({
   footer: { paddingHorizontal: 16, fontSize: 13, lineHeight: 18 },
 });
+
+/** «Калькулятор» в «Инструментах» и в поиске. Считает код; «С фото» — ИИ только переписывает выражение. */
+function CalculatorRow() {
+  return (
+    <ListRow
+      key="calculator"
+      icon="calculator"
+      color={TileColors.orange}
+      title="Калькулятор"
+      subtitle="Инженерный: степени, корни, sin/cos/tan, с фото"
+      onPress={() => router.push('/calculator')}
+    />
+  );
+}

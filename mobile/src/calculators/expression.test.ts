@@ -180,5 +180,7 @@ describe('калькулятор: предпросмотр и вывод', () =>
     expect(toDisplayExpression('2*(3.5+1)/4 - sqrt(16)')).toBe('2×(3,5+1)÷4−√(16)');
     expect(v(toDisplayExpression('2*(3.5+1)/4 - sqrt(16)'))).toBe(-1.75);
     expect(toDisplayExpression('pi*2^3')).toBe('π×2^3');
+    expect(toDisplayExpression('2*(3.5+1)^2')).toBe('2×(3,5+1)²');
+    expect(toDisplayExpression('2^25')).toBe('2^25');
   });
 });
