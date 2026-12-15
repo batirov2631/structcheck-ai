@@ -60,8 +60,7 @@ export default function NameScreen() {
         <SafeAreaView style={styles.safeArea}>
           {!isEdit && (
             <FadeInItem style={styles.brand}>
-              <Logo size={64} />
-              <ThemedText type="subtitle">StructCheck AI</ThemedText>
+              <Logo size={128} withTitle />
             </FadeInItem>
           )}
           <FadeInItem index={1} style={styles.field}>

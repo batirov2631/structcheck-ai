@@ -4,6 +4,7 @@
  * Чистые функции — их проверяют тесты (кириллица, экранирование, разделы, предупреждение).
  */
 
+import { HTML_SYSTEM_FONT, iconSvg } from '../brand/icon';
 import { formatNumber, parseNumber } from '../calculators/engine';
 import { isFraction, type CalcStep, type Formula } from '../calculators/formula';
 import type { CalculatorDef } from '../calculators/types';
@@ -67,7 +68,8 @@ function inputValue(calc: CalculatorDef, key: string, raw: string): string {
   return Number.isFinite(n) ? formatNumber(n, 6) : raw;
 }
 
-export const LOGO_SVG = `<svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1E3A8A"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/><rect x="16" y="15" width="28" height="6" rx="2" fill="#fff"/><rect x="27" y="20" width="6" height="24" rx="1.5" fill="#fff"/><rect x="16" y="43" width="28" height="6" rx="2" fill="#fff"/><circle cx="47" cy="47" r="11" fill="#F97316" stroke="#1E3A8A" stroke-width="2.5"/><path d="M41.8 47.3 L45.4 50.8 L52.3 43.6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+/** Логотип «Стройка» с названием «StructCheck» — шапка PDF (тот же рисунок, что у иконки: brand/icon.ts). */
+export const LOGO_SVG = iconSvg({ title: true, rounded: true, size: 88, fontFamily: HTML_SYSTEM_FONT });
 
 export const REPORT_STYLE = `
   :root { color-scheme: light only; }
@@ -75,8 +77,8 @@ export const REPORT_STYLE = `
   * { box-sizing: border-box; }
   html, body { background: #ffffff !important; color: #0f172a !important; }
   body { font-family: -apple-system, "Helvetica Neue", "Segoe UI", Arial, sans-serif; font-size: 12.5pt; line-height: 1.45; margin: 0; }
-  header { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 14px; }
-  header h1 { font-size: 17pt; margin: 0; color: #1e3a8a; }
+  header { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #FF9F0A; padding-bottom: 10px; margin-bottom: 14px; }
+  header h1 { font-size: 17pt; margin: 0; color: #1C2541; }
   .meta { color: #475569; font-size: 10.5pt; margin-top: 2px; }
   h2 { font-size: 13pt; color: #1e3a8a; margin: 18px 0 8px; }
   .calc-title { font-size: 14pt; font-weight: 600; margin: 0 0 4px; }

@@ -10,12 +10,14 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { IconName } from '@/components/ios-list';
-import { BEAM_PATH } from '@/components/logo';
 import { PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
 import { haptic } from '@/hooks/haptics';
 
-/** Значок двутавра (сечение из логотипа), белый. */
+/** Контур сечения двутавра в системе 128×128. */
+const BEAM_PATH = 'M23.75 27.5H91.25V39.5H63.75V80.5H91.25V92.5H23.75V80.5H51.25V39.5H23.75Z';
+
+/** Значок двутавра, белый. */
 export function BeamIcon({ size = 26, color = '#FFFFFF' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="19 21 77 77">

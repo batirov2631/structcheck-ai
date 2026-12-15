@@ -1,6 +1,6 @@
 /**
- * Экран загрузки поверх приложения (стиль iOS): ровный фон (белый / чёрный), логотип,
- * «StructCheck AI» и тонкая синяя полоска. Логотип плавно появляется (~0,3 с), держится и растворяется
+ * Экран загрузки поверх приложения: тёмно-синий фон иконки (как системная заставка из app.json —
+ * переход незаметен), логотип «Стройка» с названием «StructCheck» и тонкая оранжевая полоска. Логотип плавно появляется (~0,3 с), держится и растворяется
  * (~0,2 с). При «Уменьшении движения» — без анимации.
  */
 
@@ -16,14 +16,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { ICON_BG, ICON_ORANGE } from '@/brand/icon';
 import { Logo } from '@/components/logo';
 import { Motion, Spacing, SYSTEM_FONT } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 
 const HOLD_MS = 250;
 
 export function AppSplash({ onDone }: { onDone: () => void }) {
-  const theme = useTheme();
   const reduced = useReducedMotion();
   const overlay = useSharedValue(1);
   const logoOpacity = useSharedValue(reduced ? 1 : 0);
@@ -53,15 +52,12 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }, overlayStyle]}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: ICON_BG }, overlayStyle]}>
       <Animated.View style={[styles.center, logoStyle]}>
-        <Logo size={96} />
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          StructCheck <Text style={{ color: theme.tint }}>AI</Text>
-        </Text>
-        <Text style={[styles.tagline, { color: theme.textSecondary }]}>Проверка конструкций по нормам РК</Text>
-        <View style={[styles.track, { backgroundColor: theme.fill }]}>
-          <Animated.View style={[styles.bar, { backgroundColor: theme.tint }, barStyle]} />
+        <Logo size={160} withTitle />
+        <Text style={[styles.tagline, { color: '#C9D1E0' }]}>Проверка конструкций по нормам РК</Text>
+        <View style={[styles.track, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+          <Animated.View style={[styles.bar, { backgroundColor: ICON_ORANGE }, barStyle]} />
         </View>
       </Animated.View>
     </Animated.View>
@@ -70,7 +66,6 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', fontFamily: SYSTEM_FONT },
   tagline: { fontSize: 15, fontFamily: SYSTEM_FONT },
   track: { width: 120, height: 3, borderRadius: 2, overflow: 'hidden' },
   bar: { height: 3 },
