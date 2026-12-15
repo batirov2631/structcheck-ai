@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { checkSteelBeam } from '../core/beam/steelBeam';
 import { applyToFields, requestFieldsFor } from '../photo/apply';
 import {
+  applyDemoExample,
   applyExample,
+  DEMO_EXAMPLES,
   applySketch,
   EMPTY_FORM,
   formWarnings,
@@ -232,5 +234,91 @@ describe('сводка и PDF', () => {
   it('имя файла без запрещённых символов', () => {
     expect(steelReportFileName('30Б1', new Date(2026, 10, 25))).toBe('Проверка — Балка 30Б1 25.11.2026.pdf');
     expect(steelReportFileName('', new Date(2026, 10, 25))).toBe('Проверка — Стальная балка 25.11.2026.pdf');
+  });
+});
+
+/** Контрольный пример автора (2026-12-15): IPE 300, S235, L = 6 м → изгиб 91 %, срез 26 %, прогиб 80 %. */
+const IPE300: SteelForm = {
+  designation: 'IPE 300',
+  grade: 'S235',
+  values: {
+    h: '300', b: '150', tw: '7,1', tf: '10,7', r: '15', A: '53,8', Iy: '8356', Wpl: '628', Wel: '557',
+    L: '6', qEd: '30', qSls: '20', n: '250',
+  },
+};
+
+describe('контрольный пример автора: IPE 300', () => {
+  it('изгиб 91 %, срез 26 %, прогиб 80 %; промежуточные значения как у автора', () => {
+    const p = parseSteelForm(IPE300);
+    if (!p.ok) throw new Error('IPE 300 не разобрался');
+    expect(formWarnings(p.input)).toEqual([]);
+    const r = checkSteelBeam(p.input);
+    expect(r.verdict).toBe('ok');
+    expect(r.MEd_kNm).toBeCloseTo(135.0, 1);
+    expect(r.bending.resistance!).toBeCloseTo(147.6, 1);
+    expect(r.VEd_kN).toBeCloseTo(90.0, 1);
+    expect(r.shear.resistance).toBeCloseTo(348.3, 1);
+    expect(r.deflection.value).toBeCloseTo(19.23, 2);
+    expect(r.deflection.limit!).toBeCloseTo(24.0, 2);
+    expect(checkRows(r).map((row) => [row.key, row.status, row.percent])).toEqual([
+      ['bending', 'ok', 91],
+      ['shear', 'ok', 26],
+      ['deflection', 'ok', 80],
+    ]);
+  });
+
+  it('перепутаны Wpl,y и Wel,y (557 и 628): предупреждение, изгиб 103 % — не проходит', () => {
+    const p = parseSteelForm({ ...IPE300, values: { ...IPE300.values, Wpl: '557', Wel: '628' } });
+    if (!p.ok) throw new Error('форма не разобралась');
+    expect(formWarnings(p.input).join(' ')).toMatch(/перепутаны Wpl и Wel/);
+    const bending = checkRows(checkSteelBeam(p.input)).find((row) => row.key === 'bending')!;
+    expect([bending.status, bending.percent]).toEqual(['fail', 103]);
+  });
+});
+
+describe('«Заполнить примером» (данные автора, 2026-12-15)', () => {
+  const byId = (id: string) => DEMO_EXAMPLES.find((e) => e.id === id)!;
+  const run = (id: string) => {
+    const p = parseSteelForm(applyDemoExample(byId(id)));
+    if (!p.ok) throw new Error(`пример ${id} не разобрался`);
+    const rows = checkRows(checkSteelBeam(p.input));
+    return { warnings: formWarnings(p.input), rows: rows.map((r) => [r.key, r.status, r.percent]) };
+  };
+
+  it('три кнопки с подписями из задания', () => {
+    expect(DEMO_EXAMPLES.map((e) => [e.title, e.caption])).toEqual([
+      ['Пример 1 — проходит', 'IPE 300, S235, L = 6 м, qEd = 30 кН/м'],
+      ['Пример 2 — не проходит', 'та же балка, qEd = 36 кН/м'],
+      ['Пример 3 — ошибка ввода', 'перепутаны Wpl,y и Wel,y'],
+    ]);
+  });
+
+  it('пример 1: поля заполняются данными автора → 91 / 26 / 80, всё проходит', () => {
+    expect(applyDemoExample(byId('demo-pass'))).toEqual(IPE300);
+    expect(run('demo-pass')).toEqual({
+      warnings: [],
+      rows: [['bending', 'ok', 91], ['shear', 'ok', 26], ['deflection', 'ok', 80]],
+    });
+  });
+
+  it('пример 2: qEd 36, qSls 26 → 110 / 31 / 104 (у автора «примерно 110/31/104»), не проходит по изгибу и прогибу', () => {
+    expect(applyDemoExample(byId('demo-fail'))).toEqual({ ...IPE300, values: { ...IPE300.values, qEd: '36', qSls: '26' } });
+    expect(run('demo-fail')).toEqual({
+      warnings: [],
+      rows: [['bending', 'fail', 110], ['shear', 'ok', 31], ['deflection', 'fail', 104]],
+    });
+  });
+
+  it('пример 3: Wpl,y 557 и Wel,y 628 → предупреждение, изгиб 103 %', () => {
+    expect(applyDemoExample(byId('demo-swap'))).toEqual({ ...IPE300, values: { ...IPE300.values, Wpl: '557', Wel: '628' } });
+    const r = run('demo-swap');
+    expect(r.warnings.join(' ')).toMatch(/перепутаны Wpl и Wel/);
+    expect(r.rows[0]).toEqual(['bending', 'fail', 103]);
+  });
+
+  it('кнопка только заполняет поля: каждый раз новая копия, правка формы не портит пример', () => {
+    const f = applyDemoExample(byId('demo-pass'));
+    f.values.qEd = '999';
+    expect(applyDemoExample(byId('demo-pass')).values.qEd).toBe('30');
   });
 });

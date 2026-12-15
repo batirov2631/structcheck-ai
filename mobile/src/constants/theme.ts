@@ -1,9 +1,9 @@
 /**
- * Дизайн-система «Чертёж» (утверждена автором 2026-11-23): тёмно-синий как калька + оранжевый акцент,
- * свой цвет у каждого раздела, шрифт Manrope, единые отступы и скругления.
+ * Дизайн-система «Презентация» (выбрана автором 2026-12-15 вместо «Чертежа»): фиолетовый #5B3FE0,
+ * тёмно-фиолетовый #1A1446, светлый фон #F3F5FB, крупные скругления и мягкие тени у плиток.
+ * Шрифт Manrope, свой оттенок у каждого раздела в одной фиолетово-синей гамме.
  * Все цвета берутся отсюда (через useTheme), чтобы светлая и тёмная темы оставались читаемыми.
- * Контраст текста — не ниже 4,5 : 1 (WCAG AA): оранжевый — только заливки и значки,
- * оранжевый ТЕКСТ — accentText.
+ * Контраст текста — не ниже 4,5 : 1 (WCAG AA): для текста акцентным цветом — accentText.
  */
 
 import '@/global.css';
@@ -13,101 +13,107 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     /** Основной текст («чернила»). */
-    text: '#0B2545',
+    text: '#1A1446',
     /** Фон экранов. */
-    background: '#F4F7FB',
+    background: '#F3F5FB',
     /** Карточки, поля ввода, нижняя панель. */
     backgroundElement: '#FFFFFF',
     /** Чипы, нажатое состояние, разделители, неактивные кнопки. */
-    backgroundSelected: '#E6ECF4',
+    backgroundSelected: '#ECE8FD',
     /** Подписи и подсказки. */
-    textSecondary: '#51627A',
+    textSecondary: '#5B5A7A',
     /** Ссылки, иконки, активные элементы. */
-    tint: '#1D5FBF',
+    tint: '#5B3FE0',
     /** Заливка главных кнопок с белым текстом. */
-    primary: '#0B2545',
-    /** Оранжевый акцент — заливки, значки, логотип (текст на нём — onAccent). */
-    accent: '#F28C28',
-    /** Оранжевый, которым можно писать текст на светлом фоне. */
-    accentText: '#B85C0A',
-    /** Текст и значки на оранжевой заливке. */
-    onAccent: '#0B2545',
+    primary: '#5B3FE0',
+    /** Акцент — заливки, значки, логотип (текст на нём — onAccent). */
+    accent: '#5B3FE0',
+    /** Акцентный цвет, которым можно писать текст на светлом фоне. */
+    accentText: '#4A2FCC',
+    /** Текст и значки на акцентной заливке. */
+    onAccent: '#FFFFFF',
     danger: '#C62828',
     success: '#15803D',
     /** Тонкие линии и обводка карточек. */
-    border: '#DCE3EC',
+    border: '#E3E1F2',
     /** Заливка «стекла», если размытие недоступно. */
     glassFallback: 'rgba(255, 255, 255, 0.94)',
 
     // ---- цвет раздела: заливка шапки / мягкий фон / текст этим цветом ----
-    today: '#0B7A72',
-    todaySoft: '#DDF3F1',
-    todayText: '#0B6A63',
-    calc: '#F28C28',
-    calcSoft: '#FDE9D5',
-    calcText: '#9A4C06',
-    norms: '#2563C9',
-    normsSoft: '#E1EAFA',
-    normsText: '#1E4FA3',
-    chat: '#6D4AFF',
-    chatSoft: '#ECE7FF',
-    chatText: '#5236D6',
-    /** Профиль и «Главная» специалиста — тёмно-синие («чернила»). */
-    profile: '#13315C',
-    /** Плитки «Расчётов»: тёмно-синие. */
-    navy: '#0B2545',
-    navy2: '#13315C',
+    today: '#5B3FE0',
+    todaySoft: '#ECE8FD',
+    todayText: '#4A2FCC',
+    calc: '#1A1446',
+    calcSoft: '#ECE8FD',
+    calcText: '#4A2FCC',
+    norms: '#3D4FD6',
+    normsSoft: '#E5E8FB',
+    normsText: '#2F3FB8',
+    chat: '#7B5CF0',
+    chatSoft: '#EFEAFE',
+    chatText: '#5B3FE0',
+    /** Профиль и «Главная» специалиста — тёмно-фиолетовые. */
+    profile: '#1A1446',
+    /** Тёмные плитки «Расчётов». */
+    navy: '#1A1446',
+    navy2: '#5B3FE0',
+    /** Текст и значки на шапке и плитке цвета «Расчётов». */
+    onCalc: '#FFFFFF',
+    /** Значки и подписи на тёмных плитках. */
+    onNavyAccent: '#C9BDFF',
   },
   dark: {
-    text: '#EAF1FA',
-    background: '#07172B',
-    backgroundElement: '#0F2440',
-    backgroundSelected: '#1E3A5F',
-    textSecondary: '#9FB2CB',
-    tint: '#6EA0F2',
-    primary: '#2563C9',
-    accent: '#F59B45',
-    accentText: '#F59B45',
-    onAccent: '#0B2545',
+    text: '#EEEBFF',
+    background: '#0E0B26',
+    backgroundElement: '#1A1446',
+    backgroundSelected: '#2A2170',
+    textSecondary: '#B4AEDB',
+    tint: '#9D88FF',
+    primary: '#5B3FE0',
+    accent: '#9D88FF',
+    accentText: '#B9A9FF',
+    onAccent: '#0E0B26',
     danger: '#FF6B6B',
     success: '#3FB950',
-    border: '#1E3A5F',
-    glassFallback: 'rgba(15, 36, 64, 0.94)',
+    border: '#2A2170',
+    glassFallback: 'rgba(26, 20, 70, 0.94)',
 
-    today: '#0A5F59',
-    todaySoft: '#0F3A3A',
-    todayText: '#2BB3A8',
-    calc: '#F59B45',
-    calcSoft: '#3A2A14',
-    calcText: '#F8C08A',
-    norms: '#1D4E89',
-    normsSoft: '#12294A',
-    normsText: '#6EA0F2',
-    chat: '#4B32C9',
+    today: '#4A2FCC',
+    todaySoft: '#221A4A',
+    todayText: '#B9A9FF',
+    calc: '#2A2170',
+    calcSoft: '#221A4A',
+    calcText: '#B9A9FF',
+    norms: '#2F3FB8',
+    normsSoft: '#1B2150',
+    normsText: '#9DA8FF',
+    chat: '#5B3FE0',
     chatSoft: '#221A4A',
-    chatText: '#A08CFF',
-    profile: '#13315C',
-    navy: '#13315C',
-    navy2: '#1D3F6E',
+    chatText: '#B9A9FF',
+    profile: '#1A1446',
+    navy: '#2A2170',
+    navy2: '#4A2FCC',
+    onCalc: '#FFFFFF',
+    onNavyAccent: '#C9BDFF',
   },
 } as const;
 
 /** Разделы приложения и их цвета (шапки, активная вкладка). */
 export type Section = 'today' | 'calc' | 'norms' | 'chat' | 'profile';
 
-/** Фон экранов: ровный, без градиента (стиль «Чертёж»). */
+/** Фон экранов: ровный, без градиента. */
 export const Gradients = {
-  light: ['#F4F7FB', '#F4F7FB', '#F4F7FB'],
-  dark: ['#07172B', '#07172B', '#07172B'],
+  light: [Colors.light.background, Colors.light.background, Colors.light.background],
+  dark: [Colors.dark.background, Colors.dark.background, Colors.dark.background],
 } as const;
 
-/** Скругления: 8 — чипы и кнопки, 14 — карточки, 22 — плитки и шапки. */
+/** Скругления: 10 — чипы и кнопки, 18 — карточки, 26 — плитки, 32 — шапки. */
 export const Radius = {
-  sm: 8,
-  md: 14,
-  lg: 18,
-  xl: 22,
-  header: 28,
+  sm: 10,
+  md: 18,
+  lg: 22,
+  xl: 26,
+  header: 32,
   pill: 999,
 } as const;
 

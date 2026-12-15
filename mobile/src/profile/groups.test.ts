@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OTHER_GROUP, SCHOOLS } from '../data/schools';
 import { CATALOG } from '../norms/catalog';
-import { findGroup, groupLabel, hasBeamCalc, isGroupId, normCodesForGroup } from './groups';
+import { findGroup, groupLabel, isGroupId, normCodesForGroup } from './groups';
 
 describe('список школ и групп (data/schools.ts)', () => {
   it('названия школ и групп — ровно как в списке автора', () => {
@@ -61,11 +61,5 @@ describe('соответствие групп и кодов каталога н�
   it('geo пока не привязан ни к одной группе (ждём ответа автора)', () => {
     const all = [...SCHOOLS.flatMap((s) => s.groups.map((g) => g.id)), 'other'];
     expect(all.some((id) => normCodesForGroup(id).includes('geo'))).toBe(false);
-  });
-
-  it('расчёт балки — только у РПЗС', () => {
-    expect(hasBeamCalc('rpzs')).toBe(true);
-    expect(hasBeamCalc('tgv')).toBe(false);
-    expect(hasBeamCalc('other')).toBe(false);
   });
 });
