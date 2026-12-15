@@ -201,6 +201,18 @@ export async function checkHealth(serverUrl: string, fetchFn: typeof fetch = api
 }
 
 /** Пауза между вопросами в приложении (вторая защита бесплатного лимита). */
+/**
+ * Сервер старой версии не знает режим «Любой вопрос» и отвечает по нормам (поля mode в ответе нет).
+ * Такой ответ нельзя показывать под плашкой «Общий ответ» — приложение показывает эту ошибку.
+ */
+export const GENERAL_UNSUPPORTED_MESSAGE =
+  'Сервер ИИ старой версии: режим «Любой вопрос» он ещё не знает. На ноутбуке — перезапустите npm run dev; ' +
+  'сервер в интернете обновится после слияния в main.';
+
+export function generalModeUnsupported(outcome: ChatOutcome, askMode: ChatMode): boolean {
+  return askMode === 'general' && outcome.ok && outcome.mode !== 'general';
+}
+
 export const MIN_INTERVAL_MS = 3000;
 
 /** Сколько секунд ещё ждать до следующего вопроса (0 — можно). */

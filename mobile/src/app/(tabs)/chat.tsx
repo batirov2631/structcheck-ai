@@ -27,6 +27,8 @@ import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import {
   GENERAL_NOTICE,
+  GENERAL_UNSUPPORTED_MESSAGE,
+  generalModeUnsupported,
   historyForRequest,
   secondsUntilNextSend,
   sendChat,
@@ -156,7 +158,8 @@ export default function ChatScreen() {
       ...(attached && askMode === 'norms' ? { calcContext: attached.context } : {}),
     });
     setIsThinking(false);
-    if (result.ok) {
+    if (generalModeUnsupported(result, askMode)) add({ role: 'error', text: GENERAL_UNSUPPORTED_MESSAGE, mode: askMode });
+    else if (result.ok) {
       add({
         role: 'assistant',
         text: result.answer,

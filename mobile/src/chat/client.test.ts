@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkHealth,
   GENERAL_NOTICE,
+  generalModeUnsupported,
   historyForRequest,
   normalizeServerUrl,
   NOT_FOUND_TEXT,
@@ -201,5 +202,14 @@ describe('режимы чата: «По нормам» и «Любой вопр�
 
   it('плашка «Любой вопрос» — текст автора', () => {
     expect(GENERAL_NOTICE).toBe('Общий ответ, не по нормам РК. Может содержать ошибки');
+  });
+});
+
+describe('старый сервер без режима «Любой вопрос»', () => {
+  it('ответ без mode на вопрос «Любой вопрос» не показывается как общий', () => {
+    const old = { ok: true as const, answer: 'По п. 6.2.3 …', cached: false, sources: [] };
+    expect(generalModeUnsupported(old, 'general')).toBe(true);
+    expect(generalModeUnsupported({ ...old, mode: 'general' as const }, 'general')).toBe(false);
+    expect(generalModeUnsupported(old, 'norms')).toBe(false);
   });
 });
