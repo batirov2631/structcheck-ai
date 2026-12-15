@@ -9,16 +9,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { ExtraBlock, ExtraHeading } from '@/components/extra-block';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { SectionHeader } from '@/components/section-header';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { calcCountLabel, CALCULATORS, searchCalculators, topicTiles } from '@/calculators/registry';
+import { searchTools, specialtyName, splitTools } from '@/calculators/specialty-tools';
 import type { CalculatorDef, TopicId } from '@/calculators/types';
-import { FontFamily, Radius, Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing, THEME_VARIANT } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { hasBeamCalc } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
 
 /** Короткие подписи на плитках. */
@@ -43,6 +44,8 @@ export default function CalcCatalogScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const [query, setQuery] = useState('');
+  // «Дополнительно» свёрнут по умолчанию и не запоминается.
+  const [extraOpen, setExtraOpen] = useState(false);
   if (profile === null) return null;
 
   const tiles = topicTiles(profile.groupId);
@@ -51,9 +54,10 @@ export default function CalcCatalogScreen() {
   // «Фото в PDF» — только в приложении на телефоне: в веб-версии нет файлов на устройстве и Skia-фильтра.
   const withTools = Platform.OS !== 'web';
   const toolMatches = withTools && searching && /фото|pdf|пдф|скан/i.test(query);
-  // Проверка по нормам — только для конструкторов (РПЗС), см. CLAUDE.md «Режимы по роли».
-  const withSteel = hasBeamCalc(profile.groupId);
-  const steelMatches = withSteel && searching && /балк|стал|двутавр|норм|en 1993|сп рк/i.test(query);
+  // Функции специальностей: свои — сверху, чужие — в «Дополнительно» (ничего не скрываем).
+  const special = splitTools(profile.groupId);
+  const specialFound = searchTools(profile.groupId, query);
+  const extraCount = special.extra.reduce((n, g) => n + g.tools.length, 0);
 
   return (
     <ThemedView style={styles.container}>
@@ -64,10 +68,10 @@ export default function CalcCatalogScreen() {
         header={
           <SectionHeader section="calc">
             <View>
-              <ThemedText type="title" style={{ color: theme.onAccent }}>
+              <ThemedText type="title" style={{ color: theme.onCalc }}>
                 Расчёты
               </ThemedText>
-              <ThemedText type="smallBold" style={[styles.subtitle, { color: theme.onAccent }]}>
+              <ThemedText type="smallBold" style={[styles.subtitle, { color: theme.onCalc }]}>
                 {calcCountLabel(CALCULATORS.length)}
                 {withTools ? ' и инструменты' : ''}
               </ThemedText>
@@ -95,16 +99,17 @@ export default function CalcCatalogScreen() {
         {searching ? (
           <>
             <ThemedText type="small" themeColor="textSecondary">
-              Найдено: {found.length + (toolMatches ? 1 : 0) + (steelMatches ? 1 : 0)}
+              Найдено: {found.length + (toolMatches ? 1 : 0) + specialFound.length}
             </ThemedText>
-            {steelMatches && (
+            {specialFound.map((t) => (
               <ListRow
+                key={t.id}
                 icon="construct-outline"
-                title="Стальная балка по СП РК EN 1993-1-1"
-                text="Проверка по нормам: изгиб, срез, прогиб, ход расчёта с пунктами, PDF"
-                onPress={() => router.push('/steel-beam')}
+                title={special.mine.includes(t) ? t.title : `${t.title} · ${specialtyName(t)}`}
+                text={t.text}
+                onPress={() => router.push(t.href)}
               />
-            )}
+            ))}
             {toolMatches && (
               <ListRow
                 icon="document-attach-outline"
@@ -118,26 +123,27 @@ export default function CalcCatalogScreen() {
                 <ListRow icon={TOPIC_ICONS[c.topic]} title={c.title} text={c.description} onPress={() => openCalc(c)} />
               </FadeInItem>
             ))}
-            {found.length === 0 && !toolMatches && !steelMatches && (
+            {found.length === 0 && !toolMatches && specialFound.length === 0 && (
               <ThemedText type="small" themeColor="textSecondary">
                 Ничего не нашлось. Попробуйте другое слово: «балка», «давление», «бетон», «уклон».
               </ThemedText>
             )}
           </>
         ) : (
+          <>
           <View style={styles.grid}>
-            {withSteel && (
-              <FadeInItem style={styles.wide}>
+            {special.mine.map((t) => (
+              <FadeInItem key={t.id} style={styles.wide}>
                 <Tile
                   kind="navy2"
                   icon="construct-outline"
-                  title="Стальная балка по нормам"
-                  text="СП РК EN 1993-1-1: изгиб, срез, прогиб; ход расчёта с пунктами; PDF"
-                  count="Проверка по нормам"
-                  onPress={() => router.push('/steel-beam')}
+                  title={t.title}
+                  text={t.text}
+                  count={t.badge}
+                  onPress={() => router.push(t.href)}
                 />
               </FadeInItem>
-            )}
+            ))}
             {withTools && (
               <FadeInItem style={styles.cell}>
                 <Tile
@@ -167,12 +173,32 @@ export default function CalcCatalogScreen() {
               </FadeInItem>
             ))}
           </View>
+          {extraCount > 0 && (
+            <ExtraBlock
+              open={extraOpen}
+              onToggle={() => setExtraOpen((v) => !v)}
+              subtitle={special.extra.map((g) => `${g.name} · ${g.tools.length}`).join(', ')}>
+              {special.extra.map((g) => (
+                <View key={g.name} style={styles.extraGroup}>
+                  <ExtraHeading>{g.name}</ExtraHeading>
+                  {g.tools.map((t, i) => (
+                    <FadeInItem key={t.id} index={i}>
+                      <ListRow icon="construct-outline" title={t.title} text={t.text} onPress={() => router.push(t.href)} />
+                    </FadeInItem>
+                  ))}
+                </View>
+              ))}
+            </ExtraBlock>
+          )}
+          </>
         )}
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-          {withSteel
+          {special.mine.length > 0
             ? 'Плитки ниже — расчёты без норм: сопромат, геометрия, перевод единиц. По нормам РК — «Стальная балка».'
-            : 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц.'}{' '}
+            : extraCount > 0
+              ? 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц. Расчёты других специальностей (например, стальная балка по нормам РК) — в блоке «Дополнительно».'
+              : 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц.'}{' '}
           Все результаты — предварительные, не заменяют проверку инженером.
         </ThemedText>
       </TabScreenScroll>
@@ -196,19 +222,21 @@ function Tile({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  // ВРЕМЕННО (выбор дизайна): в варианте B цветные плитки становятся светлыми карточками.
+  const shown: TileStyle = THEME_VARIANT === 'B' && (kind === 'orange' || kind === 'soft') ? 'plain' : kind;
   const look = {
-    navy: { bg: theme.navy, fg: '#FFFFFF', accent: '#F59B45', border: 'transparent' },
-    navy2: { bg: theme.navy2, fg: '#FFFFFF', accent: '#F59B45', border: 'transparent' },
-    orange: { bg: theme.calc, fg: theme.onAccent, accent: theme.onAccent, border: 'transparent' },
+    navy: { bg: theme.navy, fg: '#FFFFFF', accent: theme.onNavyAccent, border: 'transparent' },
+    navy2: { bg: theme.navy2, fg: '#FFFFFF', accent: theme.onNavyAccent, border: 'transparent' },
+    orange: { bg: theme.calc, fg: theme.onCalc, accent: theme.onCalc, border: 'transparent' },
     soft: { bg: theme.calcSoft, fg: theme.text, accent: theme.accentText, border: 'transparent' },
     plain: { bg: theme.backgroundElement, fg: theme.text, accent: theme.accentText, border: theme.border },
-  }[kind];
+  }[shown];
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${title}: ${count}`}
       onPress={onPress}
-      style={[styles.tile, { backgroundColor: look.bg, borderColor: look.border }]}>
+      style={[styles.tile, THEME_VARIANT !== 'current' && styles.tileShadow, { backgroundColor: look.bg, borderColor: look.border }]}>
       <Ionicons name={icon} size={28} color={look.accent} />
       <ThemedText style={[styles.tileTitle, { color: look.fg }]}>{title}</ThemedText>
       <ThemedText type="small" style={[styles.tileText, { color: look.fg }]} numberOfLines={3}>
@@ -269,6 +297,7 @@ const styles = StyleSheet.create({
   cell: { width: '47%', flexGrow: 1 },
   wide: { width: '100%' },
   tile: { minHeight: 156, padding: Spacing.three, borderRadius: Radius.xl, gap: Spacing.two, borderWidth: 1 },
+  tileShadow: { boxShadow: '0 6px 18px rgba(26, 20, 70, 0.08)' },
   tileTitle: { fontSize: 17, lineHeight: 22, fontWeight: 800 },
   tileText: { fontSize: 13, lineHeight: 18, opacity: 0.9 },
   tileCount: { marginTop: 'auto', fontSize: 12, lineHeight: 16 },
@@ -277,4 +306,5 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 15 },
   flex: { flex: 1, gap: 2 },
   footer: { marginTop: Spacing.two },
+  extraGroup: { gap: Spacing.two },
 });

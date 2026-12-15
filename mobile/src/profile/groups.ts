@@ -46,8 +46,3 @@ export function normCodesForGroup(groupId: string): string[] {
   const school = g.school?.normCodes ?? [];
   return [...new Set([...own, ...school])];
 }
-
-/** Расчёт балки — только для РПЗС. */
-export function hasBeamCalc(groupId: string): boolean {
-  return groupId === 'rpzs';
-}

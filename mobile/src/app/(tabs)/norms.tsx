@@ -7,6 +7,7 @@ import { ChoiceChips } from '@/components/choice-chips';
 import { LevelBadge, NormsStudyHeader } from '@/components/norms-study';
 import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/illustrations';
+import { ExtraBlock, ExtraHeading } from '@/components/extra-block';
 import { FadeInItem, PressableScale } from '@/components/motion';
 import { TabScreenScroll } from '@/components/tab-screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -22,6 +23,7 @@ import {
   isFileBroken,
   isGost,
   NORMS_KIND_LABELS,
+  splitBySpecialty,
   type DocGroup,
   type NormDocument,
   type NormsKind,
@@ -40,36 +42,43 @@ function countIn(groups: DocGroup[]): number {
 
 /** Если групп немного, они раскрыты сразу; если много — свёрнуты до нажатия. */
 const OPEN_BY_DEFAULT_MAX_GROUPS = 3;
+/** В «Дополнительно» специальность раскрыта сразу, только если документов не больше этого. */
+const EXTRA_OPEN_MAX_DOCS = 10;
 
 export default function NormsScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const [kind, setKind] = useState<NormsKind>('norms');
-  // Фильтр: моя группа + общие / все специальности / только избранные.
-  const [filter, setFilter] = useState<'mine' | 'all' | 'fav'>('mine');
+  // «Все» — свои и общие сверху, остальные специальности в «Дополнительно»; «Избранное» — только отмеченные.
+  // Выбор группы ничего не скрывает, только меняет порядок (решение автора 2026-12-15).
+  const [filter, setFilter] = useState<'all' | 'fav'>('all');
   const { favorites, isFavorite } = useFavorites();
   const [query, setQuery] = useState('');
   // Ручное раскрытие/сворачивание групп: ключ «вид:группа» → раскрыта ли.
   const [openState, setOpenState] = useState<Record<string, boolean>>({});
+  // «Дополнительно» свёрнут по умолчанию и не запоминается.
+  const [extraOpen, setExtraOpen] = useState(false);
 
   if (profile === null) return null;
 
   const myGroupName = groupName(profile);
   const myCodes = normCodesForGroup(profile.groupId);
-  const onlyMine = filter === 'mine';
-  const codes = onlyMine ? myCodes : null;
-  const allGroups = filterAndGroup(CATALOG, { kind, codes, query });
-  const groups = filter === 'fav' ? onlyFavorites(allGroups, favorites) : allGroups;
-  const counts =
-    filter === 'fav'
-      ? {
-          norms: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'norms', codes, query }), favorites)),
-          gost: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'gost', codes, query }), favorites)),
-        }
-      : countByKind(CATALOG, { codes, query });
-  // Своих документов у группы пока нет (ТПГС, Кад, «Другое»…) — видны только общие (all).
+  const isFav = filter === 'fav';
+  const split = isFav ? null : splitBySpecialty(CATALOG, { kind, myCodes, query });
+  const groups = split ? split.mine : onlyFavorites(filterAndGroup(CATALOG, { kind, codes: null, query }), favorites);
+  const extra = split ? split.extra : [];
+  const counts = isFav
+    ? {
+        norms: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'norms', codes: null, query }), favorites)),
+        gost: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'gost', codes: null, query }), favorites)),
+      }
+    : countByKind(CATALOG, { codes: null, query });
+  // Своих документов у группы пока нет (ТПГС, Кад, «Другое»…) — сверху только общие (all).
   const noOwnNorms = !hasOwnDocuments(CATALOG, myCodes);
   const isSearching = query.trim() !== '';
+  const extraCount = extra.reduce((n, b) => n + b.count, 0);
+  // Во время поиска «Дополнительно» раскрыт, чтобы найденное было видно сразу.
+  const showExtra = extraOpen || isSearching;
 
   const kindOptions = (Object.keys(NORMS_KIND_LABELS) as NormsKind[]).map((value) => ({
     value,
@@ -77,7 +86,6 @@ export default function NormsScreen() {
     label: `${value === 'norms' ? 'СП и СН' : 'ГОСТы'} · ${counts[value]}`,
   }));
   const filterOptions = [
-    { value: 'mine' as const, label: `${myGroupName} + общие` },
     { value: 'all' as const, label: 'Все' },
     { value: 'fav' as const, label: `★ Избранные${favorites.length ? ` · ${favorites.length}` : ''}` },
   ];
@@ -100,7 +108,8 @@ export default function NormsScreen() {
     });
   }
 
-  const count = groups.reduce((n, g) => n + g.documents.length, 0);
+  // Документ с двумя специальностями (архитектура и дизайн) лежит в «Дополнительно» дважды — считаем один раз.
+  const count = new Set([...groups, ...extra.flatMap((b) => b.groups)].flatMap((g) => g.documents.map((d) => d.id))).size;
 
   return (
     <ThemedView style={styles.container}>
@@ -151,12 +160,12 @@ export default function NormsScreen() {
 
         <ChoiceChips options={filterOptions} value={filter} onChange={(v) => { haptic.tick(); setFilter(v); }} />
 
-        {onlyMine && noOwnNorms && (
+        {!isFav && noOwnNorms && !isSearching && (
           <ThemedView type="backgroundElement" style={styles.notice}>
             <Ionicons name="time-outline" size={20} color={theme.tint} />
             <ThemedText type="small" style={styles.flex}>
-              Нормы для вашей группы скоро появятся. Пока показаны общие документы — для всех
-              специальностей.
+              Нормы для {myGroupName} скоро появятся. Сверху — общие документы для всех специальностей,
+              нормы других специальностей — в блоке «Дополнительно» ниже.
             </ThemedText>
           </ThemedView>
         )}
@@ -174,56 +183,56 @@ export default function NormsScreen() {
           )}
         </View>
 
-        {groups.length === 0 && (
+        {count === 0 && (
           <ThemedView type="backgroundElement" style={styles.empty}>
             <EmptyState
               art="search"
-              title={filter === 'fav' && !isSearching ? 'В избранном пусто' : 'Ничего не найдено'}
+              title={isFav && !isSearching ? 'В избранном пусто' : 'Ничего не найдено'}
               text={
                 isSearching
                   ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
-                  : filter === 'fav'
+                  : isFav
                     ? 'Откройте документ и нажмите звёздочку ☆ в шапке — он появится здесь.'
-                    : `В разделе «${NORMS_KIND_LABELS[kind]}» для ${myGroupName} документов нет.`
+                    : `В разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
               }
             />
             {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
-            {filter !== 'all' && <EmptyAction label="Показать все документы" onPress={() => setFilter('all')} />}
+            {isFav && <EmptyAction label="Показать все документы" onPress={() => setFilter('all')} />}
           </ThemedView>
         )}
 
-        {groups.map((g) => {
-          const open = isOpen(g);
-          return (
-            <View key={g.id} style={styles.group}>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
-                onPress={() => toggleGroup(g)}>
-                <ThemedView type="backgroundSelected" style={styles.groupHeader}>
-                  <Ionicons
-                    name={open ? 'chevron-down' : 'chevron-forward'}
-                    size={18}
-                    color={theme.textSecondary}
-                  />
-                  <ThemedText type="smallBold" style={styles.groupTitle}>
-                    {g.name}
-                  </ThemedText>
-                  <ThemedText type="smallBold" themeColor="textSecondary">
-                    {g.documents.length}
-                  </ThemedText>
-                </ThemedView>
-              </PressableScale>
-              {open &&
-                g.documents.map((d, i) => (
-                  <FadeInItem key={d.id} index={i}>
-                    <DocumentRow doc={d} favorite={isFavorite(d.id)} />
-                  </FadeInItem>
-                ))}
-            </View>
-          );
-        })}
+        {groups.map((g) => (
+          <DocGroupView key={g.id} group={g} open={isOpen(g)} onToggle={() => toggleGroup(g)} isFavorite={isFavorite} />
+        ))}
+
+        {extraCount > 0 && (
+          <ExtraBlock
+            open={showExtra}
+            onToggle={() => setExtraOpen(!showExtra)}
+            subtitle={extra.map((b) => `${b.name} · ${b.count}`).join(', ')}>
+            {extra.map((b) => (
+              <View key={b.code} style={styles.group}>
+                <ExtraHeading>
+                  {b.name} · {b.count}
+                </ExtraHeading>
+                {b.groups.map((g) => {
+                  const key = `${kind}:${b.code}:${g.id}`;
+                  // Внутри «Дополнительно» разделы свёрнуты; сразу раскрыты только совсем маленькие специальности.
+                  const open = isSearching || (openState[key] ?? b.count <= EXTRA_OPEN_MAX_DOCS);
+                  return (
+                    <DocGroupView
+                      key={g.id}
+                      group={g}
+                      open={open}
+                      onToggle={() => setOpenState((s) => ({ ...s, [key]: !open }))}
+                      isFavorite={isFavorite}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </ExtraBlock>
+        )}
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
           Нормы — из официального каталога ЕГФНТД (new-shop.ksm.kz), ссылки проверены{' '}
@@ -255,6 +264,46 @@ function HeaderPill({
         {label}
       </ThemedText>
     </PressableScale>
+  );
+}
+
+/** Раздел каталога: заголовок со счётчиком (нажатие сворачивает) и документы. */
+function DocGroupView({
+  group: g,
+  open,
+  onToggle,
+  isFavorite,
+}: {
+  group: DocGroup;
+  open: boolean;
+  onToggle: () => void;
+  isFavorite: (id: string) => boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.group}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
+        onPress={onToggle}>
+        <ThemedView type="backgroundSelected" style={styles.groupHeader}>
+          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={theme.textSecondary} />
+          <ThemedText type="smallBold" style={styles.groupTitle}>
+            {g.name}
+          </ThemedText>
+          <ThemedText type="smallBold" themeColor="textSecondary">
+            {g.documents.length}
+          </ThemedText>
+        </ThemedView>
+      </PressableScale>
+      {open &&
+        g.documents.map((d, i) => (
+          <FadeInItem key={d.id} index={i}>
+            <DocumentRow doc={d} favorite={isFavorite(d.id)} />
+          </FadeInItem>
+        ))}
+    </View>
   );
 }
 

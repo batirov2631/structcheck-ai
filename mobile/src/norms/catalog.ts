@@ -322,6 +322,38 @@ export function filterAndGroup(catalog: NormsCatalog, filter: NormsFilter): DocG
   return groups.filter((g) => g.documents.length > 0);
 }
 
+/** Нормы одной специальности в блоке «Дополнительно: другие специальности». */
+export interface SpecialtyBlock {
+  /** Код из meta.specialtyCodes (rpzs, tgv, arch…). */
+  code: string;
+  /** «РПЗС», «Архитектура»… */
+  name: string;
+  groups: DocGroup[];
+  count: number;
+}
+
+/**
+ * Раздел «Нормы» без скрытия: сверху — документы своей группы и общие (all), ниже —
+ * остальные по специальностям. Выбор группы меняет только порядок, документ не пропадает.
+ * Документ с несколькими кодами попадает в каждую свою специальность (кроме уже показанных сверху).
+ */
+export function splitBySpecialty(
+  catalog: NormsCatalog,
+  filter: { kind: NormsKind; myCodes: readonly string[]; query: string },
+): { mine: DocGroup[]; extra: SpecialtyBlock[] } {
+  const mine = filterAndGroup(catalog, { kind: filter.kind, codes: filter.myCodes, query: filter.query });
+  const shown = new Set(mine.flatMap((g) => g.documents.map((d) => d.id)));
+  const rest: NormsCatalog = { ...catalog, documents: catalog.documents.filter((d) => !shown.has(d.id)) };
+  const extra = Object.entries(catalog.meta.specialtyCodes)
+    .filter(([code]) => code !== 'all' && !filter.myCodes.includes(code))
+    .map(([code, name]) => {
+      const groups = filterAndGroup(rest, { kind: filter.kind, codes: [code], query: filter.query });
+      return { code, name, groups, count: groups.reduce((n, g) => n + g.documents.length, 0) };
+    })
+    .filter((b) => b.count > 0);
+  return { mine, extra };
+}
+
 /**
  * Адрес для браузера: русские буквы и пробелы в ссылке кодируются (%D0%A1…),
  * уже закодированные ссылки не трогаем, чтобы не закодировать «%» второй раз.
