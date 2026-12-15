@@ -18,7 +18,16 @@ import { Radius } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, formatDayMonth, mondayOf, todayIso, WEEKDAY_FULL, WEEKDAY_SHORT } from '@/schedule/dates';
-import { dayDots, defaultWeekday, keepVisible, lessonCountsByDay, neighbourWeekday, stripWeekdays } from '@/schedule/day-strip';
+import {
+  dayDots,
+  defaultWeekday,
+  keepVisible,
+  lessonCountsByDay,
+  neighbourWeekday,
+  stripWeekdays,
+  weekdayForWeek,
+  weekLineLabel,
+} from '@/schedule/day-strip';
 import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, WEEK_REPEAT_LABELS, type Lesson } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
 import { weekInfo } from '@/schedule/week';
@@ -68,8 +77,13 @@ export function WeekView() {
     [],
   );
 
-  // Под полоской — только даты недели; чётность не пишем (решение автора 2026-12-16), фильтр пар — прежний.
-  const weekLine = week.rangeLabel;
+  // «Текущая / Следующая / Прошлая неделя · даты», дальше — только даты; чётность не пишем (решение автора 2026-12-16).
+  const weekLine = weekLineLabel(weekOffset, week.rangeLabel);
+  // Переход на неделю: на текущей — сегодняшний день, на других — понедельник.
+  const goToWeek = (offset: number) => {
+    setWeekOffset(offset);
+    setPicked(weekdayForWeek(offset, today));
+  };
 
   return (
     <>
@@ -109,30 +123,30 @@ export function WeekView() {
         })}
       </View>
 
-      {/* Пометка недели и переключение недель */}
+      {/* Переключение недель: «‹ Текущая неделя · 14–20 декабря ›» */}
       <View style={styles.weekLine}>
-        <SmallArrow icon="chevron-back" label="Прошлая неделя" onPress={() => setWeekOffset((o) => o - 1)} />
-        <View style={styles.weekLineCenter}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.weekLineText} numberOfLines={1} adjustsFontSizeToFit>
-            {weekLine}
-          </ThemedText>
-          {weekOffset !== 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Вернуться к текущей неделе"
-              hitSlop={8}
-              onPress={() => {
-                setWeekOffset(0);
-                setPicked(defaultWeekday(today));
-              }}>
-              <ThemedText type="small" style={[styles.weekLineText, { color: theme.tint, fontWeight: '600' }]}>
-                Сегодня
-              </ThemedText>
-            </Pressable>
-          )}
-        </View>
-        <SmallArrow icon="chevron-forward" label="Следующая неделя" onPress={() => setWeekOffset((o) => o + 1)} />
+        <SmallArrow icon="chevron-back" label="Прошлая неделя" onPress={() => goToWeek(weekOffset - 1)} />
+        <ThemedText type="small" themeColor="textSecondary" style={styles.weekLineText} numberOfLines={1} adjustsFontSizeToFit>
+          {weekLine}
+        </ThemedText>
+        <SmallArrow icon="chevron-forward" label="Следующая неделя" onPress={() => goToWeek(weekOffset + 1)} />
       </View>
+      {weekOffset !== 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="К текущей неделе"
+          hitSlop={6}
+          onPress={() => {
+            haptic.tick();
+            goToWeek(0);
+          }}
+          style={({ pressed }) => [styles.backPill, { backgroundColor: theme.fill }, pressed && styles.pressed]}>
+          <Ionicons name="arrow-undo" size={13} color={theme.tint} />
+          <ThemedText type="small" style={[styles.backPillText, { color: theme.tint }]}>
+            К текущей неделе
+          </ThemedText>
+        </Pressable>
+      )}
 
       {/* Пары выбранного дня; свайп влево/вправо — соседний день */}
       <View {...swipe.panHandlers}>
@@ -256,8 +270,9 @@ const styles = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 2.5 },
   moreLabel: { fontSize: 10, lineHeight: 10, fontWeight: '700' },
   weekLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, paddingHorizontal: 4 },
-  weekLineCenter: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  weekLineText: { fontSize: 13, lineHeight: 18 },
+  weekLineText: { flex: 1, textAlign: 'center', fontSize: 13, lineHeight: 18 },
+  backPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, marginTop: -8 },
+  backPillText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   arrow: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
   dayBlock: { gap: 8 },

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayDots, defaultWeekday, keepVisible, lessonCountsByDay, neighbourWeekday, stripWeekdays } from './day-strip';
+import {
+  dayDots,
+  defaultWeekday,
+  keepVisible,
+  lessonCountsByDay,
+  neighbourWeekday,
+  stripWeekdays,
+  weekdayForWeek,
+  weekLineLabel,
+} from './day-strip';
 import type { Lesson, WeekRepeat } from './lessons';
 
 let seq = 0;
@@ -71,5 +80,23 @@ describe('свайп и выбранный день', () => {
   it('воскресенье пропало из полоски — понедельник', () => {
     expect(keepVisible(days, 6)).toBe(0);
     expect(keepVisible(days, 3)).toBe(3);
+  });
+});
+
+describe('строка переключения недель', () => {
+  it('текущая, следующая и прошлая — со словами; остальные — только даты', () => {
+    expect(weekLineLabel(0, '14–20 декабря')).toBe('Текущая неделя · 14–20 декабря');
+    expect(weekLineLabel(1, '21–27 декабря')).toBe('Следующая неделя · 21–27 декабря');
+    expect(weekLineLabel(-1, '7–13 декабря')).toBe('Прошлая неделя · 7–13 декабря');
+    expect(weekLineLabel(2, '28 декабря – 3 января')).toBe('28 декабря – 3 января');
+    expect(weekLineLabel(-3, '23–29 ноября')).toBe('23–29 ноября');
+  });
+
+  it('после перехода: на текущей неделе — сегодняшний день, на других — понедельник', () => {
+    expect(weekdayForWeek(0, '2026-12-16')).toBe(2);
+    expect(weekdayForWeek(0, '2026-12-20')).toBe(0);
+    expect(weekdayForWeek(1, '2026-12-16')).toBe(0);
+    expect(weekdayForWeek(-1, '2026-12-16')).toBe(0);
+    expect(weekdayForWeek(5, '2026-12-18')).toBe(0);
   });
 });

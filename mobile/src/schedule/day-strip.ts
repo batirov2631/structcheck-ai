@@ -46,3 +46,19 @@ export function neighbourWeekday(days: readonly number[], current: number, step:
 export function keepVisible(days: readonly number[], current: number): number {
   return days.includes(current) ? current : (days[0] ?? 0);
 }
+
+/**
+ * Подпись строки переключения недель: «Текущая / Следующая / Прошлая неделя · даты», дальше — только даты.
+ * offset: 0 — текущая неделя, +1 — следующая, −1 — прошлая.
+ */
+export function weekLineLabel(offset: number, rangeLabel: string): string {
+  if (offset === 0) return `Текущая неделя · ${rangeLabel}`;
+  if (offset === 1) return `Следующая неделя · ${rangeLabel}`;
+  if (offset === -1) return `Прошлая неделя · ${rangeLabel}`;
+  return rangeLabel;
+}
+
+/** День, выбранный после перехода на неделю: на текущей — сегодняшний (в воскресенье — пн), на других — понедельник. */
+export function weekdayForWeek(offset: number, today: IsoDate): number {
+  return offset === 0 ? defaultWeekday(today) : 0;
+}
