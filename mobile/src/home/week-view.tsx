@@ -3,14 +3,19 @@
  * выбранного дня. Точки под днём — число пар; свайп по списку — соседний день (2026-12-16).
  * Под полоской — даты недели со стрелками ‹ › (без слов про чётность). Пары другой недели (чётная / нечётная)
  * не показываются. Логика — src/schedule/day-strip.ts.
+ * Анимации: синий овал скользит к выбранному дню; пары нового дня приезжают со стороны свайпа
+ * (src/motion/timing.ts → dayEnterOffset). «Уменьшить движение» — сразу на месте.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { ListRow, ListSection } from '@/components/ios-list';
+import { Reveal } from '@/components/reveal';
+import { dayEnterOffset } from '@/motion/timing';
 import { useScheduleImport } from '@/components/schedule-import-menu';
 import { LESSON_TYPE_COLORS } from '@/home/today-view';
 import { ThemedText } from '@/components/themed-text';
@@ -56,6 +61,31 @@ export function WeekView() {
   const isToday = date === today;
   const dayLessons = lessonsForDay(lessons, selected, week.parity);
 
+  // Откуда приезжает список: день правее (или следующая неделя) — справа, левее — слева.
+  const position = weekOffset * 7 + selected;
+  const prevPosition = useRef<number | null>(null);
+  const enterFrom = dayEnterOffset(prevPosition.current, position);
+  const isFirstShow = prevPosition.current === null;
+  useEffect(() => {
+    prevPosition.current = position;
+  }, [position]);
+
+  // Овал дня: где стоят ячейки (для скольжения) и какой день уже «под овалом» (белые буквы).
+  const reduced = useReducedMotion();
+  const [cells, setCells] = useState<Record<number, { x: number; width: number }>>({});
+  const [pillHeight, setPillHeight] = useState(0);
+  const [inkDay, setInkDay] = useState(selected);
+  useEffect(() => {
+    if (reduced) {
+      setInkDay(selected);
+      return;
+    }
+    // Буквы белеют, когда овал уже почти доехал (иначе белое на белом).
+    const t = setTimeout(() => setInkDay(selected), PILL_MS * 0.45);
+    return () => clearTimeout(t);
+  }, [selected, reduced]);
+  const measured = cells[selected] !== undefined && pillHeight > 0;
+
   // Свайп: обработчик создаётся один раз, свежие дни и выбранный день — через ref.
   const latest = useRef({ days, selected });
   latest.current = { days, selected };
@@ -89,12 +119,15 @@ export function WeekView() {
     <>
       {/* Полоска дней */}
       <View style={[styles.strip, { backgroundColor: theme.backgroundElement }]} accessibilityRole="tablist">
+        {measured && <DayPill cell={cells[selected]} height={pillHeight} color={theme.tint} />}
         {days.map((d) => {
           const active = d === selected;
+          // До замера ячеек овал рисуется прямо в ячейке; после — общий овал скользит, буквы белеют по inkDay.
+          const inked = measured ? d === inkDay : active;
           const dayIsToday = addDays(week.monday, d) === today;
           const { dots, label } = dayDots(counts[d]);
-          const ink = active ? '#FFFFFF' : dayIsToday ? theme.tint : theme.text;
-          const dotColor = active ? '#FFFFFF' : theme.textSecondary;
+          const ink = inked ? '#FFFFFF' : dayIsToday ? theme.tint : theme.text;
+          const dotColor = inked ? '#FFFFFF' : theme.textSecondary;
           return (
             <Pressable
               key={d}
@@ -105,9 +138,15 @@ export function WeekView() {
                 if (!active) haptic.tick();
                 setPicked(d);
               }}
+              onLayout={(e) => {
+                const { x, width } = e.nativeEvent.layout;
+                setCells((c) => (c[d]?.x === x && c[d]?.width === width ? c : { ...c, [d]: { x, width } }));
+              }}
               style={styles.dayCell}>
-              <View style={[styles.dayPill, active && { backgroundColor: theme.tint }]}>
-                <ThemedText style={[styles.dayLetter, { color: ink }, (active || dayIsToday) && styles.dayLetterStrong]}>
+              <View
+                onLayout={d === days[0] ? (e) => setPillHeight(e.nativeEvent.layout.height) : undefined}
+                style={[styles.dayPill, active && !measured && { backgroundColor: theme.tint }]}>
+                <ThemedText style={[styles.dayLetter, { color: ink }, (inked || dayIsToday) && styles.dayLetterStrong]}>
                   {WEEKDAY_SHORT[d]}
                 </ThemedText>
                 <View style={styles.dots}>
@@ -150,6 +189,7 @@ export function WeekView() {
 
       {/* Пары выбранного дня; свайп влево/вправо — соседний день */}
       <View {...swipe.panHandlers}>
+        <Reveal key={position} dx={enterFrom} dy={0} duration={isFirstShow ? 0 : 240}>
         {dayLessons.length === 0 ? (
           <View style={styles.dayBlock}>
             <DayHeader date={date} weekday={selected} isToday={isToday} />
@@ -166,6 +206,7 @@ export function WeekView() {
             ))}
           </ListSection>
         )}
+        </Reveal>
       </View>
 
       <ListSection
@@ -182,6 +223,37 @@ export function WeekView() {
       </ListSection>
       {scheduleImport.sheet}
     </>
+  );
+}
+
+const PILL_MS = 240;
+const PILL_MAX = 52;
+const PILL_MIN = 44;
+const STRIP_PAD = 6;
+
+/** Синий овал под выбранным днём: скользит к новой ячейке (240 мс, замедление к концу). */
+function DayPill({ cell, height, color }: { cell: { x: number; width: number }; height: number; color: string }) {
+  const reduced = useReducedMotion();
+  const width = Math.min(PILL_MAX, Math.max(PILL_MIN, cell.width));
+  const left = cell.x + (cell.width - width) / 2;
+  const x = useSharedValue(left);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current || reduced) {
+      first.current = false;
+      x.set(left);
+      return;
+    }
+    x.set(withTiming(left, { duration: PILL_MS, easing: Easing.out(Easing.cubic) }));
+  }, [left, reduced, x]);
+
+  const animated = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: 0, top: STRIP_PAD, width, height, borderRadius: 999, backgroundColor: color }, animated]}
+    />
   );
 }
 
