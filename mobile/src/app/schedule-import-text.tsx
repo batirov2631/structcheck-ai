@@ -6,9 +6,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { PressableScale } from '@/components/motion';
+import { TypingDots } from '@/components/reveal';
 import { IMPORT_PRIVACY_NOTE } from '@/components/schedule-import-menu';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -94,9 +95,9 @@ export default function ScheduleImportTextScreen() {
           disabled={!canSend}
           onPress={recognize}
           style={[styles.button, { backgroundColor: theme.primary }, !canSend && styles.disabled]}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : null}
+          {busy ? <TypingDots color="#FFFFFF" size={6} /> : null}
           <ThemedText type="smallBold" style={styles.buttonText}>
-            {busy ? 'Распознаю…' : 'Распознать'}
+            {busy ? 'ИИ распознаёт…' : 'Распознать'}
           </ThemedText>
         </PressableScale>
       </ScrollView>

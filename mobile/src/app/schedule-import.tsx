@@ -15,6 +15,8 @@ import { appAlert } from '@/components/app-alert';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
 import { PressableScale } from '@/components/motion';
+import { Reveal } from '@/components/reveal';
+import { staggerDelay } from '@/motion/timing';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -65,6 +67,13 @@ export default function ScheduleImportScreen() {
   const [mode, setMode] = useState<ImportMode>('append');
   const [editing, setEditing] = useState<ImportDraft | null>(null);
   const [showProblems, setShowProblems] = useState(false);
+  // Порядок пар при открытии экрана — для появления по одной. Позже (правка, новая пара) — без задержки.
+  const [firstOrder] = useState(() => new Map(drafts.map((d, i) => [d.key, i])));
+  const [openedAt] = useState(() => Date.now());
+  function revealDelay(key: string): number {
+    const i = firstOrder.get(key);
+    return i === undefined || Date.now() - openedAt > 1500 ? 0 : staggerDelay(i);
+  }
 
   const invalid = countInvalid(drafts);
   const withoutType = countWithoutType(drafts);
@@ -164,14 +173,16 @@ export default function ScheduleImportScreen() {
             </ThemedText>
             <View style={[styles.list, { backgroundColor: theme.backgroundElement }]}>
               {g.items.map((d, i) => (
-                <DraftRow
-                  key={d.key}
-                  draft={d}
-                  first={i === 0}
-                  highlight={showProblems}
-                  onPress={() => setEditing(d)}
-                  onRemove={() => remove(d.key)}
-                />
+                // Пары появляются по одной (40 мс); добавленные потом — сразу.
+                <Reveal key={d.key} delay={revealDelay(d.key)} dy={10}>
+                  <DraftRow
+                    draft={d}
+                    first={i === 0}
+                    highlight={showProblems}
+                    onPress={() => setEditing(d)}
+                    onRemove={() => remove(d.key)}
+                  />
+                </Reveal>
               ))}
             </View>
           </View>

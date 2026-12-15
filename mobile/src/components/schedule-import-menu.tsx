@@ -2,15 +2,17 @@
  * «Импорт» расписания на вкладке «Неделя» (2026-12-16): строка списка + нижнее меню
  * «Фото или скриншот» / «Текст» / «Отмена». Фото уходит на сервер (/api/schedule) → экран проверки.
  * Ничего не сохраняется до «Сохранить» на экране проверки.
+ * Пока ИИ читает фото — окно с превью и «сканирующей» линией (components/scan-progress.tsx).
  */
 
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform } from 'react-native';
 
 import { ActionSheet } from '@/components/action-sheet';
 import { appAlert } from '@/components/app-alert';
 import { ListRow } from '@/components/ios-list';
+import { ScanProgress } from '@/components/scan-progress';
 import { TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,6 +28,9 @@ export function useScheduleImport() {
   const address = useServerAddress();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [scanUri, setScanUri] = useState<string | null>(null);
+  // Номер текущего распознавания: после «Отмена» ответ старого запроса не используется.
+  const run = useRef(0);
 
   async function fromPhoto(source: 'camera' | 'library') {
     if (!address.ok) {
@@ -37,9 +42,13 @@ export function useScheduleImport() {
       if (!photo.cancelled) appAlert('Фото', photo.message);
       return;
     }
+    const id = ++run.current;
     setBusy(true);
+    setScanUri(`data:${photo.mimeType};base64,${photo.base64}`);
     const outcome = await importSchedule(address.url, { imageBase64: photo.base64, mimeType: photo.mimeType });
+    if (id !== run.current) return; // нажали «Отмена»
     setBusy(false);
+    setScanUri(null);
     if (!outcome.ok) {
       haptic.error();
       appAlert('Не получилось', outcome.message);
@@ -75,7 +84,15 @@ export function useScheduleImport() {
     />
   );
 
+  function cancelScan() {
+    run.current++;
+    setBusy(false);
+    setScanUri(null);
+  }
+
   const sheet = (
+    <>
+    <ScanProgress uri={scanUri} onCancel={cancelScan} />
     <ActionSheet
       visible={open}
       onClose={() => setOpen(false)}
@@ -89,6 +106,7 @@ export function useScheduleImport() {
         },
       ]}
     />
+    </>
   );
 
   return { row, sheet };
