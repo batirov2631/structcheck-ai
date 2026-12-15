@@ -39,7 +39,7 @@ export function StartCard() {
         icon="calculator"
         color={TileColors.orange}
         title="1. Проверьте балку"
-        subtitle="«Заполнить примером» → «Проверить»: расчёт по СП РК EN 1993-1-1"
+        subtitle="«Заполнить» → пример → «Проверить»: расчёт по СП РК EN 1993-1-1"
         onPress={() => router.push('/steel-beam')}
       />
       <ListRow

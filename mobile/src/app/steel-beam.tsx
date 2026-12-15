@@ -7,15 +7,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ActionSheet, type SheetGroup } from '@/components/action-sheet';
 import { ChoiceChips } from '@/components/choice-chips';
-import { ListRow, ListSection } from '@/components/ios-list';
 import { PressableScale } from '@/components/motion';
 import { FormField } from '@/components/number-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing, TileColors } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { useServerAddress } from '@/chat/use-server-address';
@@ -48,6 +48,13 @@ import { appAlert } from '@/components/app-alert';
 type Notice = { tone: 'info' | 'error'; text: string } | null;
 type PhotoMode = 'sketch' | 'section';
 
+/** Полное описание расчёта (по ⓘ); на экране — одна короткая строка. */
+// Неразрывные пробелы и дефисы: на узком экране «СП РК EN 1993-1-1» переносится целиком.
+const SCOPE_SHORT = 'Шарнирная балка, равномерная нагрузка · СП\u00A0РК\u00A0EN\u00A01993\u20111\u20111';
+const SCOPE_FULL =
+  'Проверка по СП РК EN 1993-1-1:2005/2011. Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. ' +
+  'Изгиб, срез, прогиб. Балка раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).';
+
 /** Пометка у обозначения профиля и стали (у числовых полей она внутри FormField). */
 function PhotoMark({ status }: { status?: PhotoStatus }) {
   const theme = useTheme();
@@ -67,8 +74,9 @@ export default function SteelBeamInputScreen() {
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   const [photoBusy, setPhotoBusy] = useState<PhotoMode | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
-  // Какой пример подставлен последним (рамка у кнопки); правка полей пример не сбрасывает.
-  const [demoId, setDemoId] = useState<string | null>(null);
+  // Какой пример подставлен (плашка «Заполнено: …» с крестиком); правка полей пример не сбрасывает.
+  const [filledWith, setFilledWith] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   function clearMark(key: string) {
     setPhotoStatus(({ [key]: _p, ...rest }) => rest);
@@ -84,6 +92,7 @@ export default function SteelBeamInputScreen() {
     setForm(applyExample(ex));
     setErrors({});
     setPhotoStatus({});
+    setFilledWith(`НТП, ${ex.title.split(' — ')[0].toLowerCase()}`);
     setNotice({ tone: 'info', text: `${ex.source}. ${ex.missing}` });
   }
 
@@ -92,8 +101,18 @@ export default function SteelBeamInputScreen() {
     setForm(applyDemoExample(ex));
     setErrors({});
     setPhotoStatus({});
-    setDemoId(ex.id);
-    setNotice({ tone: 'info', text: `${ex.title}: поля заполнены. Нажмите «Проверить» внизу или измените данные.` });
+    setFilledWith(ex.title.split(' — ')[0]);
+    setNotice(null);
+  }
+
+  /** Крестик на плашке «Заполнено»: поля очищаются. */
+  function resetForm() {
+    haptic.tick();
+    setForm(EMPTY_FORM);
+    setErrors({});
+    setPhotoStatus({});
+    setFilledWith(null);
+    setNotice(null);
   }
 
   function askExample() {
@@ -207,6 +226,21 @@ export default function SteelBeamInputScreen() {
     ]);
   }
 
+  const sheetGroups: SheetGroup[] = [
+    {
+      title: 'Примеры',
+      items: DEMO_EXAMPLES.map((ex) => ({ key: ex.id, title: ex.title, caption: ex.caption, onPress: () => applyDemo(ex) })),
+    },
+    {
+      title: 'Автоматически',
+      items: [
+        { key: 'sketch', title: 'По фото эскиза', disabled: photoBusy !== null, onPress: () => askPhoto('sketch') },
+        { key: 'section', title: 'По фото строки сортамента', disabled: photoBusy !== null, onPress: () => askPhoto('section') },
+        { key: 'ntp', title: 'Пример из НТП', onPress: askExample },
+      ],
+    },
+  ];
+
   const field = (f: (typeof SECTION_FIELDS)[number]) => (
     <FormField
       key={f.key}
@@ -220,49 +254,51 @@ export default function SteelBeamInputScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Стальная балка' }} />
+      <Stack.Screen
+        options={{
+          title: 'Стальная балка',
+          headerRight: () => (
+            <Pressable accessibilityRole="button" accessibilityHint="Примеры и заполнение по фото" hitSlop={10} onPress={() => setSheetOpen(true)}>
+              <Text style={[styles.headerButton, { color: theme.tint }]}>Заполнить</Text>
+            </Pressable>
+          ),
+        }}
+      />
+      <ActionSheet visible={sheetOpen} groups={sheetGroups} onClose={() => setSheetOpen(false)} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
-        {/* Примеры для показа: строка только заполняет поля, считает код по кнопке «Проверить». */}
-        <ListSection header="Заполнить примером" description="Готовые данные: проходит и не проходит" footer="Примеры для демонстрации. Данные можно изменить">
-          {DEMO_EXAMPLES.map((ex) => (
-            <ListRow
-              key={ex.id}
-              action
-              title={ex.title}
-              subtitle={ex.caption}
-              accessibilityLabel={`${ex.title}: ${ex.caption}`}
-              onPress={() => applyDemo(ex)}
-              right={demoId === ex.id ? <Ionicons name="checkmark" size={22} color={theme.tint} /> : undefined}
-            />
-          ))}
-        </ListSection>
-
-        <ListSection
-          header="Проверка по СП РК EN 1993-1-1:2005/2011"
-          footer="Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. Изгиб, срез, прогиб. Балка раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).">
-          <ListRow
-            key="sketch"
-            icon="image"
-            color={TileColors.orange}
-            title={photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Заполнить по фото эскиза'}
-            onPress={photoBusy ? undefined : () => askPhoto('sketch')}
-            right={photoBusy === 'sketch' ? <ActivityIndicator color={theme.tint} /> : undefined}
-          />
-          <ListRow
-            key="section"
-            icon="camera"
-            color={TileColors.teal}
-            title={photoBusy === 'section' ? 'Распознаю строку…' : 'Заполнить по фото строки сортамента'}
-            onPress={photoBusy ? undefined : () => askPhoto('section')}
-            right={photoBusy === 'section' ? <ActivityIndicator color={theme.tint} /> : undefined}
-          />
-          <ListRow key="ntp" icon="book" color={TileColors.blue} title="Пример из НТП" onPress={askExample} />
-        </ListSection>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${SCOPE_SHORT}. Подробнее`}
+          onPress={() => appAlert('Что проверяет расчёт', SCOPE_FULL)}
+          hitSlop={6}
+          style={styles.scope}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.scopeText}>
+            {SCOPE_SHORT}
+          </ThemedText>
+          <Ionicons name="information-circle-outline" size={18} color={theme.tint} />
+        </Pressable>
+        {photoBusy && (
+          <View style={[styles.pill, { backgroundColor: theme.backgroundElement }]}>
+            <ActivityIndicator color={theme.tint} />
+            <ThemedText type="small">{photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Распознаю строку сортамента…'}</ThemedText>
+          </View>
+        )}
+        {filledWith && (
+          <View style={[styles.pill, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name="checkmark-circle" size={18} color={theme.success} />
+            <ThemedText type="small" style={styles.pillText}>
+              Заполнено: {filledWith}
+            </ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel="Сбросить заполнение" hitSlop={10} onPress={resetForm}>
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+        )}
         {notice && (
           <ThemedText type="small" style={[styles.notice, { color: notice.tone === 'error' ? theme.danger : theme.accentText }]}>
             {notice.text}
@@ -344,6 +380,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
   notice: { paddingHorizontal: 16, marginTop: -Spacing.two },
+  headerButton: { fontSize: 17, paddingHorizontal: Platform.OS === 'web' ? 16 : 0 },
+  scope: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, marginBottom: -Spacing.one },
+  scopeText: { flexShrink: 1, fontSize: 13, lineHeight: 18 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18 },
+  pillText: { flexShrink: 1 },
   section: { fontSize: 13, lineHeight: 18, fontWeight: '400', textTransform: 'uppercase', letterSpacing: 0.2, paddingHorizontal: 16, marginTop: Spacing.three },
   field: { gap: Spacing.one },
   text: { fontSize: 17, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: 10 },
