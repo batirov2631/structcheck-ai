@@ -195,7 +195,7 @@ export default function ChatScreen() {
               </ThemedText>
               <PressableScale
                 accessibilityRole="button"
-                onPress={() => router.navigate('/profile')}
+                onPress={() => router.push('/profile')}
                 style={[styles.setupButton, { backgroundColor: theme.primary }]}>
                 <ThemedText type="smallBold" style={styles.white}>
                   Открыть Профиль

@@ -23,9 +23,9 @@ export function parseOnboardingMode(value: unknown): OnboardingMode {
   return value === 'edit' || value === 'group' || value === 'regroup' ? value : 'first';
 }
 
-/** Главная вкладка роли: у студента «Сегодня», у специалиста «Главная». */
-export function homeRouteFor(role: Role): '/today' | '/home' {
-  return role === 'student' ? '/today' : '/home';
+/** Первая вкладка после входа: «Главная» (у студента — «Сегодня | Неделя», у специалиста — быстрый доступ). */
+export function homeRouteFor(_role: Role): '/home' {
+  return '/home';
 }
 
 /** Роль и курс, известные к началу выбора группы (зависят от режима). */

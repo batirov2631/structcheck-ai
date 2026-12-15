@@ -1,11 +1,3 @@
-import {
-  Manrope_400Regular,
-  Manrope_500Medium,
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  Manrope_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/manrope';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -16,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AppBackground } from '@/components/app-background';
 import { AppSplash } from '@/components/app-splash';
 import { withBackButton } from '@/components/header-back-button';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, SYSTEM_FONT } from '@/constants/theme';
 import { FavoritesProvider } from '@/norms/favorites-context';
 import { IdentityProvider, useIdentity } from '@/profile/identity-context';
 import { ProfileProvider, useProfile } from '@/profile/profile-context';
@@ -72,12 +64,12 @@ function ThemedNavigator() {
       border: Colors[scheme].border,
     },
   };
-  // Шрифт Manrope во всей навигации (заголовки шапок, «Назад»).
+  // Системный шрифт во всей навигации (заголовки шапок, «Назад»).
   const fonts = {
-    regular: { fontFamily: FontFamily[500], fontWeight: '500' as const },
-    medium: { fontFamily: FontFamily[600], fontWeight: '600' as const },
-    bold: { fontFamily: FontFamily[700], fontWeight: '700' as const },
-    heavy: { fontFamily: FontFamily[800], fontWeight: '800' as const },
+    regular: { fontFamily: SYSTEM_FONT ?? 'System', fontWeight: '400' as const },
+    medium: { fontFamily: SYSTEM_FONT ?? 'System', fontWeight: '500' as const },
+    bold: { fontFamily: SYSTEM_FONT ?? 'System', fontWeight: '600' as const },
+    heavy: { fontFamily: SYSTEM_FONT ?? 'System', fontWeight: '700' as const },
   };
   return (
     <ThemeProvider value={{ ...navTheme, fonts }}>
@@ -89,7 +81,7 @@ function ThemedNavigator() {
 }
 
 /**
- * Шапки обычных экранов: системные, прозрачные с размытием, заголовок — Manrope.
+ * Шапки обычных экранов: системные, прозрачные с размытием, системный шрифт.
  * В вебе шапка непрозрачная: на iPhone содержимое само отступает под прозрачную шапку
  * (contentInsetAdjustmentBehavior), а в браузере начиналось прямо под ней — аватар «Ю» залезал на заголовок.
  */
@@ -98,14 +90,14 @@ const glassHeader =
     ? ({
         headerTransparent: false,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: FontFamily[700] },
+        headerTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '600' },
         contentStyle: { backgroundColor: 'transparent' },
       } as const)
     : ({
         headerTransparent: true,
         headerBlurEffect: 'systemChromeMaterial',
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: FontFamily[700] },
+        headerTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '600' },
         contentStyle: { backgroundColor: 'transparent' },
       } as const);
 
@@ -120,16 +112,7 @@ function RootNavigator() {
   const { isLoading: isTasksLoading } = useTasks();
   const { isLoading: isPinLoading, isLocked } = usePin();
   const { isLoading: isIdentityLoading } = useIdentity();
-  // Шрифт Manrope (@expo-google-fonts, работает в Expo Go). Не загрузился — покажем системный.
-  const [fontsLoaded, fontError] = useFonts({
-    Manrope_400Regular,
-    Manrope_500Medium,
-    Manrope_600SemiBold,
-    Manrope_700Bold,
-    Manrope_800ExtraBold,
-  });
   const isLoading =
-    (!fontsLoaded && !fontError) ||
     isSettingsLoading ||
     isProfileLoading ||
     isIdentityLoading ||
@@ -176,15 +159,17 @@ function RootNavigator() {
         <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', animation: formAnimation }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
-        <Stack.Screen name="calc-group/[topic]" options={{ title: 'Расчёты', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
-        <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
+        <Stack.Screen name="calc-group/[topic]" options={{ title: 'Расчёты', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '700' }, ...withBackButton }} />
+        <Stack.Screen name="drafting" options={{ title: 'Оформление чертежей', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '700' }, ...withBackButton }} />
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
         <Stack.Screen name="steel-beam" options={{ title: 'Стальная балка', ...withBackButton }} />
+        {/* Профиль открывается аватаркой в углу любой вкладки. */}
+        <Stack.Screen name="profile" options={{ title: 'Профиль', headerShown: false }} />
         <Stack.Screen name="access-code" options={{ title: 'Код доступа', ...withBackButton }} />
         <Stack.Screen name="steel-beam-result" options={{ title: 'Результат', ...withBackButton }} />
-        <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
-        <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: FontFamily[800] }, ...withBackButton }} />
+        <Stack.Screen name="collection/[id]" options={{ title: 'Подборка', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '700' }, ...withBackButton }} />
+        <Stack.Screen name="glossary" options={{ title: 'Словарь терминов', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '700' }, ...withBackButton }} />
       </Stack.Protected>
       {/* Имя и аватар: при первом входе, у пользователя из старой версии и из профиля. */}
       <Stack.Screen name="name" options={{ headerShown: false }} />

@@ -46,12 +46,12 @@ export default function DeadlineEditScreen() {
 
   function goBack() {
     if (!isDirty) {
-      goBackOr(router, '/today');
+      goBackOr(router, '/home');
       return;
     }
     appAlert('Выйти без сохранения?', 'Изменения в дедлайне не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
-      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/today') },
+      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/home') },
     ]);
   }
 
@@ -64,7 +64,7 @@ export default function DeadlineEditScreen() {
     if (existing) updateDeadline(existing.id, draft);
     else addDeadline(draft);
     haptic.success();
-    goBackOr(router, '/today');
+    goBackOr(router, '/home');
   }
 
   function askDelete() {
@@ -76,7 +76,7 @@ export default function DeadlineEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeDeadline(existing.id);
-          goBackOr(router, '/today');
+          goBackOr(router, '/home');
         },
       },
     ]);

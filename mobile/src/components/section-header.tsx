@@ -11,6 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { ProfileButton } from '@/components/profile-button';
 import { Radius, Spacing, type Section } from '@/constants/theme';
 import { useContentWidth } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
@@ -55,12 +56,17 @@ export function SectionHeader({ section, children }: { section: Section; childre
           <Path d={grid} />
         </G>
       </Svg>
+      {/* Аватарка — вход в профиль (временно, до перехода экрана на крупный заголовок iOS). */}
+      <View style={[styles.profile, { top: insets.top + Spacing.three }]}>
+        <ProfileButton />
+      </View>
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  profile: { position: 'absolute', right: 20, zIndex: 1 },
   header: {
     paddingHorizontal: 20,
     paddingBottom: 22,

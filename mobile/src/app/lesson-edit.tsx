@@ -75,12 +75,12 @@ export default function LessonEditScreen() {
 
   function goBack() {
     if (!isDirty) {
-      goBackOr(router, '/schedule');
+      goBackOr(router, { pathname: '/home', params: { view: 'week' } });
       return;
     }
     appAlert('Выйти без сохранения?', 'Изменения в паре не сохранятся.', [
       { text: 'Остаться', style: 'cancel' },
-      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, '/schedule') },
+      { text: 'Выйти', style: 'destructive', onPress: () => goBackOr(router, { pathname: '/home', params: { view: 'week' } }) },
     ]);
   }
 
@@ -93,7 +93,7 @@ export default function LessonEditScreen() {
     if (existing) updateLesson(existing.id, draft);
     else addLesson(draft);
     haptic.success();
-    goBackOr(router, '/schedule');
+    goBackOr(router, { pathname: '/home', params: { view: 'week' } });
   }
 
   function askDelete() {
@@ -105,7 +105,7 @@ export default function LessonEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeLesson(existing.id);
-          goBackOr(router, '/schedule');
+          goBackOr(router, { pathname: '/home', params: { view: 'week' } });
         },
       },
     ]);
