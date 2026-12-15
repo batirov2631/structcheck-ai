@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkHealth,
+  GENERAL_NOTICE,
   historyForRequest,
   normalizeServerUrl,
+  NOT_FOUND_TEXT,
   secondsUntilNextSend,
   sendChat,
   UNREACHABLE_MESSAGE,
@@ -159,5 +161,45 @@ describe('тихое пробуждение сервера', () => {
       throw new TypeError('Failed to fetch');
     }) as unknown as typeof fetch;
     await expect(warmUpServer('https://x.onrender.com', fail)).resolves.toBeUndefined();
+  });
+});
+
+describe('режимы чата: «По нормам» и «Любой вопрос»', () => {
+  it('режим уходит на сервер полем mode', async () => {
+    let body: Record<string, unknown> = {};
+    const spy = (async (_u: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return new Response('{"answer":"ok","mode":"general"}', { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await sendChat('http://x:1', { ...payload, mode: 'general' }, spy);
+    expect(body.mode).toBe('general');
+    expect(r).toMatchObject({ ok: true, mode: 'general' });
+    expect(r.ok && r.notFound).toBeFalsy();
+  });
+
+  it('отказ «По нормам»: признак notFound от сервера или (старый сервер) по тексту отказа', async () => {
+    const byFlag = await sendChat('http://x:1', payload, fakeFetch(200, { answer: 'Нет.', mode: 'norms', notFound: true }));
+    expect(byFlag.ok && byFlag.notFound).toBe(true);
+    const byText = await sendChat('http://x:1', payload, fakeFetch(200, { answer: `${NOT_FOUND_TEXT}. Поищите в «Нормах».` }));
+    expect(byText.ok && byText.notFound).toBe(true);
+    const answered = await sendChat('http://x:1', payload, fakeFetch(200, { answer: 'По п. 6.2.3 …', mode: 'norms', notFound: false }));
+    expect(answered.ok && answered.notFound).toBeFalsy();
+  });
+
+  it('в историю идут только реплики своего режима (без режима — «По нормам»)', () => {
+    const msgs = [
+      { role: 'user' as const, text: 'н1' },
+      { role: 'assistant' as const, text: 'но1' },
+      { role: 'user' as const, text: 'л1', mode: 'general' as const },
+      { role: 'assistant' as const, text: 'ло1', mode: 'general' as const },
+      { role: 'user' as const, text: 'н2', mode: 'norms' as const },
+    ];
+    expect(historyForRequest(msgs, 6, 'general').map((m) => m.text)).toEqual(['л1', 'ло1']);
+    expect(historyForRequest(msgs, 6, 'norms').map((m) => m.text)).toEqual(['н1', 'но1', 'н2']);
+    expect(historyForRequest(msgs, 6)).toHaveLength(5);
+  });
+
+  it('плашка «Любой вопрос» — текст автора', () => {
+    expect(GENERAL_NOTICE).toBe('Общий ответ, не по нормам РК. Может содержать ошибки');
   });
 });

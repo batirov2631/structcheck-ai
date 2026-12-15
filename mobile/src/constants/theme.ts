@@ -41,6 +41,9 @@ export const Colors = {
     /** Мягкий фон итога «проходит / не проходит». */
     successSoft: '#E3F6E8',
     dangerSoft: '#FDECEC',
+    /** Жёлтая плашка-предупреждение («Общий ответ, не по нормам РК» в ИИ-чате). */
+    warningSoft: '#FFF4D1',
+    warningText: '#7A5300',
     /** Обводка полей и карточек. */
     border: '#E5E5EA',
     /** Тонкий разделитель между ячейками списка. */
@@ -86,6 +89,8 @@ export const Colors = {
     success: '#3FB950',
     successSoft: '#0F2E17',
     dangerSoft: '#3A1416',
+    warningSoft: '#3A2E05',
+    warningText: '#FFD60A',
     border: '#38383A',
     separator: '#38383A',
     fill: 'rgba(118, 118, 128, 0.24)',

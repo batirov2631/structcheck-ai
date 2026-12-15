@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,6 +17,7 @@ import { FadeInItem, PressableScale } from '@/components/motion';
 import { ListRow, ListSection } from '@/components/ios-list';
 import { TabTitle } from '@/components/large-title-screen';
 import { ProfileButton } from '@/components/profile-button';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { HeroColors, Radius, Spacing, SYSTEM_FONT, TileColors } from '@/constants/theme';
@@ -24,11 +25,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
-import { historyForRequest, secondsUntilNextSend, sendChat, type ChatSource } from '@/chat/client';
+import {
+  GENERAL_NOTICE,
+  historyForRequest,
+  secondsUntilNextSend,
+  sendChat,
+  type ChatMode,
+  type ChatSource,
+} from '@/chat/client';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { groupLabel } from '@/profile/groups';
 import { useProfile } from '@/profile/profile-context';
-import { suggestionsFor } from '@/chat/suggestions';
+import { GENERAL_MODE_SUGGESTIONS, suggestionsFor } from '@/chat/suggestions';
 import { detachCalc, useAttachedCalc } from '@/chat/attached-calc';
 import { useServerAddress } from '@/chat/use-server-address';
 import { useAiWaitText } from '@/hooks/use-ai-wait-text';
@@ -36,16 +44,28 @@ import { plainFormulas } from '@/chat/plain-formulas';
 
 const MAX_QUESTION = 1000;
 
+const MODES = [
+  { value: 'norms', label: 'По нормам' },
+  { value: 'general', label: 'Любой вопрос' },
+] as const;
+
 interface Message {
   id: string;
   role: 'user' | 'assistant' | 'error';
   text: string;
+  /** В каком режиме задан вопрос / получен ответ. */
+  mode: ChatMode;
   /** Найденные фрагменты норм, по которым ИИ ответил. */
   sources?: ChatSource[];
+  /** «По нормам»: во фрагментах ответа нет — под ответом кнопка «Спросить в режиме „Любой вопрос“». */
+  notFound?: boolean;
+  /** Вопрос, на который это ответ (для той кнопки). */
+  question?: string;
 }
 
 /**
- * ИИ-чат по нормам. Вопрос уходит на локальный сервер на ноутбуке, тот — в Gemini.
+ * ИИ-чат: «По нормам» (ответ только по найденным пунктам норм) или «Любой вопрос» (общий ответ ИИ).
+ * Вопрос уходит на сервер, тот — в Gemini. Режим не запоминается: при открытии — «По нормам».
  * История живёт, пока открыто приложение (на телефон не сохраняется).
  */
 export default function ChatScreen() {
@@ -55,7 +75,12 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
-  const waitText = useAiWaitText(isThinking, address.ok ? address.url : null, 'ИИ ищет пункты норм…');
+  const [mode, setMode] = useState<ChatMode>('norms');
+  const waitText = useAiWaitText(
+    isThinking,
+    address.ok ? address.url : null,
+    mode === 'norms' ? 'ИИ ищет пункты норм…' : 'ИИ думает над ответом…',
+  );
   const [lastSentAt, setLastSentAt] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
@@ -70,13 +95,18 @@ export default function ChatScreen() {
   const attached = useAttachedCalc();
   const insets = useSafeAreaInsets();
 
+  // «Задать вопрос по этому расчёту» — всегда по нормам: переключатель сам встаёт на «По нормам».
+  useEffect(() => {
+    if (attached) setMode('norms');
+  }, [attached]);
+
   if (profile === null) return null;
   const hasServer = address.ok;
 
-  function add(role: Message['role'], body: string, sources?: ChatSource[]) {
+  function add(message: Omit<Message, 'id'>) {
     const id = `${Date.now()}-${nextId.current++}`;
     scrollTarget.current = { id, y: null };
-    setMessages((m) => [...m, { id, role, text: body, sources }]);
+    setMessages((m) => [...m, { id, ...message }]);
   }
 
   /** Подвести начало нового сообщения к верху ленты (с небольшим отступом); дальше конца ленты не листаем. */
@@ -98,8 +128,8 @@ export default function ChatScreen() {
     }, 800);
   }
 
-  /** Отправить вопрос из поля ввода или готовый пример (preset). */
-  async function send(preset?: string) {
+  /** Отправить вопрос из поля ввода или готовый пример (preset); askMode — режим, если не текущий. */
+  async function send(preset?: string, askMode: ChatMode = mode) {
     const question = (preset ?? text).trim();
     if (question === '' || isThinking || profile === null || !address.ok) return;
 
@@ -110,8 +140,8 @@ export default function ChatScreen() {
     }
     setHint(null);
 
-    const history = historyForRequest(messages);
-    add('user', question);
+    const history = historyForRequest(messages, 6, askMode);
+    add({ role: 'user', text: question, mode: askMode });
     if (preset === undefined) setText('');
     setIsThinking(true);
     setLastSentAt(Date.now());
@@ -121,11 +151,27 @@ export default function ChatScreen() {
       role: profile.role,
       group: groupLabel(profile.groupId),
       history,
-      ...(attached ? { calcContext: attached.context } : {}),
+      mode: askMode,
+      // Прикреплённый расчёт — только «По нормам».
+      ...(attached && askMode === 'norms' ? { calcContext: attached.context } : {}),
     });
     setIsThinking(false);
-    if (result.ok) add('assistant', result.answer, result.sources);
-    else add('error', result.message);
+    if (result.ok) {
+      add({
+        role: 'assistant',
+        text: result.answer,
+        mode: askMode,
+        sources: result.sources,
+        notFound: askMode === 'norms' && result.notFound === true,
+        question,
+      });
+    } else add({ role: 'error', text: result.message, mode: askMode });
+  }
+
+  /** Кнопка под отказом «По нормам»: переключить режим и задать тот же вопрос. */
+  function askGeneral(question: string) {
+    setMode('general');
+    send(question, 'general');
   }
 
   const canSend = hasServer && text.trim() !== '' && !isThinking;
@@ -141,9 +187,6 @@ export default function ChatScreen() {
         <View style={[styles.header, { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.separator }]}>
           <View style={styles.flex}>
             <TabTitle tab="chat" title="ИИ" />
-            <ThemedText type="small" themeColor="textSecondary">
-              Gemini · вопросы о строительных нормах
-            </ThemedText>
           </View>
           {(messages.length > 0 || attached) && (
             <Pressable
@@ -158,6 +201,13 @@ export default function ChatScreen() {
             </Pressable>
           )}
           <ProfileButton />
+        </View>
+        {/* Режим ответа: «По нормам» (по умолчанию) | «Любой вопрос». Выбор не запоминается. */}
+        <View style={[styles.modeBar, { borderBottomColor: theme.separator }]}>
+          <SegmentedControl options={MODES} value={mode} onChange={setMode} accessibilityLabel="Режим ИИ" />
+          <ThemedText type="small" themeColor="textSecondary" style={styles.modeCaption}>
+            По нормам — со ссылками на пункты. Любой вопрос — общий ответ ИИ
+          </ThemedText>
         </View>
         <ScrollView
           ref={scrollRef}
@@ -177,7 +227,9 @@ export default function ChatScreen() {
           <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="information-circle" size={16} color={theme.chat} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.bannerText} numberOfLines={2}>
-              ИИ отвечает только по найденным пунктам норм и называет их. Не пишите личные данные.
+              {mode === 'norms'
+                ? 'ИИ отвечает только по найденным пунктам норм и называет их. Не пишите личные данные.'
+                : 'Общий ответ ИИ на любую тему, без ссылок на нормы. Не пишите личные данные.'}
             </ThemedText>
           </View>
 
@@ -207,7 +259,7 @@ export default function ChatScreen() {
           {hasServer && messages.length === 0 && (
             <View style={styles.suggestions}>
               <ListSection header="Спросите, например" description="Нажмите — вопрос сразу уйдёт ИИ" tint={TileColors.purple}>
-                {suggestionsFor(profile.groupId).map((q) => (
+                {(mode === 'norms' ? suggestionsFor(profile.groupId) : GENERAL_MODE_SUGGESTIONS).map((q) => (
                   <ListRow key={q} icon="chatbubble-ellipses" title={q} onPress={isThinking ? undefined : () => send(q)} chevron={false} />
                 ))}
               </ListSection>
@@ -221,7 +273,7 @@ export default function ChatScreen() {
           {messages.map((m) => (
             <View key={m.id} onLayout={(e) => onMessageLayout(m.id, e.nativeEvent.layout.y)}>
               <FadeInItem>
-                <Bubble message={m} onOpenSource={setOpenSource} />
+                <Bubble message={m} onOpenSource={setOpenSource} onAskGeneral={isThinking ? undefined : askGeneral} />
               </FadeInItem>
             </View>
           ))}
@@ -244,7 +296,7 @@ export default function ChatScreen() {
           </ThemedText>
         )}
         {/* Прикреплённый расчёт: его сводка уходит вместе с каждым вопросом; крестик — отвязать. */}
-        {attached && (
+        {attached && mode === 'norms' && (
           <View style={[styles.attached, { backgroundColor: theme.chatSoft }]}>
             <Ionicons name="attach" size={16} color={theme.chatText} />
             <ThemedText type="smallBold" style={[styles.flex, { color: theme.chatText }]} numberOfLines={1}>
@@ -265,7 +317,7 @@ export default function ChatScreen() {
             style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
             value={text}
             onChangeText={setText}
-            placeholder={hasServer ? 'Вопрос о нормах…' : 'Сначала укажите сервер в Профиле'}
+            placeholder={!hasServer ? 'Сначала укажите сервер в Профиле' : mode === 'norms' ? 'Вопрос о нормах…' : 'Любой вопрос…'}
             placeholderTextColor={theme.textSecondary}
             editable={hasServer}
             multiline
@@ -290,7 +342,15 @@ export default function ChatScreen() {
   );
 }
 
-function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s: ChatSource) => void }) {
+function Bubble({
+  message,
+  onOpenSource,
+  onAskGeneral,
+}: {
+  message: Message;
+  onOpenSource: (s: ChatSource) => void;
+  onAskGeneral?: (question: string) => void;
+}) {
   const theme = useTheme();
   if (message.role === 'user') {
     return (
@@ -311,16 +371,40 @@ function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s:
       </View>
     );
   }
+  const general = message.mode === 'general';
   return (
-    <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      <View style={styles.aiLabel}>
-        <Ionicons name="sparkles" size={12} color={theme.chatText} />
-        <ThemedText type="smallBold" style={[styles.aiLabelText, { color: theme.chatText }]}>
-          ИИ
-        </ThemedText>
+    <View style={styles.answer}>
+      <View style={[styles.bubble, styles.answerBubble, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <View style={styles.aiLabel}>
+          <Ionicons name="sparkles" size={12} color={theme.chatText} />
+          <ThemedText type="smallBold" style={[styles.aiLabelText, { color: theme.chatText }]}>
+            {general ? 'ИИ · любой вопрос' : 'ИИ · по нормам'}
+          </ThemedText>
+        </View>
+        {general && (
+          <View style={[styles.generalNotice, { backgroundColor: theme.warningSoft }]}>
+            <Ionicons name="warning" size={14} color={theme.warningText} />
+            <ThemedText type="small" style={[styles.generalNoticeText, { color: theme.warningText }]}>
+              {GENERAL_NOTICE}
+            </ThemedText>
+          </View>
+        )}
+        <ThemedText selectable>{plainFormulas(message.text)}</ThemedText>
+        <SourceChips sources={message.sources ?? []} onOpen={onOpenSource} />
       </View>
-      <ThemedText selectable>{plainFormulas(message.text)}</ThemedText>
-      <SourceChips sources={message.sources ?? []} onOpen={onOpenSource} />
+      {message.notFound && message.question && (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityHint="Переключить режим и задать тот же вопрос"
+          disabled={!onAskGeneral}
+          onPress={() => onAskGeneral?.(message.question!)}
+          style={[styles.askGeneral, { backgroundColor: theme.chatSoft }, !onAskGeneral && styles.pressed]}>
+          <Ionicons name="chatbubbles" size={16} color={theme.chatText} />
+          <ThemedText type="smallBold" style={{ color: theme.chatText }}>
+            Спросить в режиме «Любой вопрос»
+          </ThemedText>
+        </PressableScale>
+      )}
     </View>
   );
 }
@@ -375,6 +459,35 @@ const styles = StyleSheet.create({
   left: { alignSelf: 'flex-start', borderBottomLeftRadius: 4 },
   right: { alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   errorBubble: { borderWidth: 1, gap: 2 },
+  answer: { alignSelf: 'flex-start', maxWidth: '85%', gap: Spacing.two },
+  answerBubble: { maxWidth: '100%', borderBottomLeftRadius: 4 },
+  generalNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    marginVertical: 4,
+  },
+  generalNoticeText: { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  askGeneral: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
+  modeBar: {
+    gap: Spacing.one + 2,
+    paddingHorizontal: 20,
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modeCaption: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   thinkingText: { flexShrink: 1 },
   hint: { textAlign: 'center', paddingHorizontal: Spacing.three },

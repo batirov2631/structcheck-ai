@@ -34,6 +34,14 @@ export const UNREACHABLE_MESSAGE =
   '[server]); телефон и ноутбук в одной сети (Wi-Fi или раздача с iPhone); Windows разрешила ' +
   'Node.js доступ в частной сети. Если адрес вписан вручную — он совпадает с тем, что напечатал сервер.';
 
+/** «По нормам» — ответ только по фрагментам норм со ссылками; «Любой вопрос» — общий ответ ИИ (2026-12-15). */
+export type ChatMode = 'norms' | 'general';
+
+/** Плашка над ответом в режиме «Любой вопрос». */
+export const GENERAL_NOTICE = 'Общий ответ, не по нормам РК. Может содержать ошибки';
+/** Отказ сервера в режиме «По нормам» (server/src/rag.ts, NOT_FOUND_ANSWER) — для старого сервера без notFound. */
+export const NOT_FOUND_TEXT = 'В найденных фрагментах норм ответа на этот вопрос нет';
+
 export interface ChatTurn {
   role: 'user' | 'assistant';
   text: string;
@@ -47,6 +55,8 @@ export interface ChatPayload {
   history: ChatTurn[];
   /** Прикреплённый расчёт («Задать вопрос по этому расчёту»): сводка до 3000 знаков. */
   calcContext?: string;
+  /** Нет — «По нормам». */
+  mode?: ChatMode;
 }
 
 /** Источник ответа: найденный фрагмент нормы (сервер ищет по нормам и отвечает только по ним). */
@@ -84,7 +94,7 @@ export function parseSources(raw: unknown): ChatSource[] {
 }
 
 export type ChatOutcome =
-  | { ok: true; answer: string; cached: boolean; sources: ChatSource[] }
+  | { ok: true; answer: string; cached: boolean; sources: ChatSource[]; mode?: ChatMode; notFound?: true }
   | { ok: false; kind: 'unreachable' | 'timeout' | 'server'; code?: string; message: string };
 
 async function request(
@@ -131,9 +141,19 @@ export async function sendChat(
   }
 
   if (r.res.ok) {
-    const d = data as { answer?: unknown; cached?: unknown; sources?: unknown } | null;
+    const d = data as { answer?: unknown; cached?: unknown; sources?: unknown; mode?: unknown; notFound?: unknown } | null;
     if (typeof d?.answer === 'string' && d.answer.trim() !== '') {
-      return { ok: true, answer: d.answer, cached: d.cached === true, sources: parseSources(d.sources) };
+      const mode = d.mode === 'general' || d.mode === 'norms' ? d.mode : undefined;
+      // «Ответа нет»: признак от сервера; старый сервер его не присылает — узнаём по тексту отказа.
+      const notFound = d.notFound === true || (mode !== 'general' && d.answer.includes(NOT_FOUND_TEXT));
+      return {
+        ok: true,
+        answer: d.answer,
+        cached: d.cached === true,
+        sources: parseSources(d.sources),
+        ...(mode ? { mode } : {}),
+        ...(notFound ? { notFound: true as const } : {}),
+      };
     }
     return { ok: false, kind: 'server', message: 'Сервер прислал пустой ответ. Попробуйте ещё раз.' };
   }
@@ -190,12 +210,18 @@ export function secondsUntilNextSend(lastSentAt: number | null, now: number): nu
   return left > 0 ? Math.ceil(left / 1000) : 0;
 }
 
-/** Последние реплики для контекста (ошибки не отправляем). */
+/**
+ * Последние реплики для контекста (ошибки не отправляем).
+ * mode — только реплики этого режима: общие ответы не попадают в вопрос «По нормам» и наоборот
+ * (реплика без режима считается «По нормам»).
+ */
 export function historyForRequest(
-  messages: readonly { role: 'user' | 'assistant' | 'error'; text: string }[],
+  messages: readonly { role: 'user' | 'assistant' | 'error'; text: string; mode?: ChatMode }[],
   max = 6,
+  mode?: ChatMode,
 ): ChatTurn[] {
   return messages
+    .filter((m) => mode === undefined || (m.mode ?? 'norms') === mode)
     .filter((m): m is { role: 'user' | 'assistant'; text: string } => m.role !== 'error')
     .slice(-max)
     .map((m) => ({ role: m.role, text: m.text }));
