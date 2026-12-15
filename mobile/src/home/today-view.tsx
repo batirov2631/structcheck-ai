@@ -1,6 +1,7 @@
 /**
  * «Главная» → сегмент «Сегодня»: пары на сегодня, дела и дедлайны — сгруппированными списками iOS.
  * Логика (статусы пар, дедлайны, дела) — прежняя, из src/today и src/schedule.
+ * Дел на сегодня нет — блока «Дела на сегодня» нет, внизу одна строка «Добавить дело» (2026-12-16).
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -20,7 +21,7 @@ import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, type Lesson, type Lesson
 import { useLessons } from '@/schedule/lessons-context';
 import { weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
-import { groupDeadlines, todosForDate, type Deadline } from '@/today/tasks';
+import { groupDeadlines, todosBlockVisible, todosForDate, type Deadline } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
 import { daysLeftLabel, lessonStatuses, minutesOfDay, minutesUntilLabel, type LessonStatus } from '@/today/today';
 
@@ -43,6 +44,8 @@ export function TodayView({ onOpenWeek }: { onOpenWeek: () => void }) {
   const dayLessons = lessonsForDay(lessons, weekday, week.parity);
   const statuses = lessonStatuses(dayLessons, nowMin);
   const allPast = dayLessons.length > 0 && statuses.every((s) => s === 'past');
+  const { todos } = useTasks();
+  const hasTodos = todosBlockVisible(todos, today);
 
   return (
     <>
@@ -64,8 +67,9 @@ export function TodayView({ onOpenWeek }: { onOpenWeek: () => void }) {
         )}
       </ListSection>
 
-      <TodosSection today={today} />
+      {hasTodos && <TodosSection today={today} />}
       <DeadlinesSection today={today} />
+      {!hasTodos && <AddTodoBottom today={today} />}
     </>
   );
 }
@@ -109,15 +113,8 @@ function LessonRow({ lesson, status, nowMin }: { lesson: Lesson; status: LessonS
 
 function TodosSection({ today }: { today: string }) {
   const theme = useTheme();
-  const { todos, addTodo, toggleTodo, removeTodo } = useTasks();
-  const [text, setText] = useState('');
+  const { todos, toggleTodo, removeTodo } = useTasks();
   const list = todosForDate(todos, today);
-
-  function add() {
-    if (text.trim() !== '') haptic.success();
-    addTodo(text, today);
-    setText('');
-  }
 
   return (
     <ListSection header="Дела на сегодня" description="Отметьте сделанное галочкой">
@@ -132,26 +129,61 @@ function TodosSection({ today }: { today: string }) {
           </Pressable>
         </View>
       ))}
-      <View key="add" style={styles.row}>
-        <Ionicons name="add-circle-outline" size={26} color={theme.tint} />
-        <TextInput
-          style={[styles.input, { color: theme.text }]}
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={add}
-          submitBehavior="submit"
-          placeholder="Новое дело"
-          placeholderTextColor={theme.textSecondary}
-          returnKeyType="done"
-          accessibilityLabel="Новое дело"
-        />
-        {text.trim() !== '' && (
-          <Pressable accessibilityRole="button" onPress={add} hitSlop={8}>
-            <ThemedText style={[styles.addText, { color: theme.tint }]}>Добавить</ThemedText>
-          </Pressable>
-        )}
-      </View>
+      <NewTodoInput key="add" today={today} />
     </ListSection>
+  );
+}
+
+/** Дел на сегодня нет: внизу экрана одна строка «Добавить дело»; нажали — на её месте поле ввода. */
+function AddTodoBottom({ today }: { today: string }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <ListSection>
+      {editing ? (
+        <NewTodoInput key="input" today={today} autoFocus onBlurEmpty={() => setEditing(false)} />
+      ) : (
+        <ListRow key="add" action icon="add-circle-outline" title="Добавить дело" onPress={() => setEditing(true)} />
+      )}
+    </ListSection>
+  );
+}
+
+/** Строка ввода нового дела на сегодня (в блоке «Дела на сегодня» и в строке «Добавить дело»). */
+function NewTodoInput({ today, autoFocus, onBlurEmpty }: { today: string; autoFocus?: boolean; onBlurEmpty?: () => void }) {
+  const theme = useTheme();
+  const { addTodo } = useTasks();
+  const [text, setText] = useState('');
+
+  function add() {
+    if (text.trim() !== '') haptic.success();
+    addTodo(text, today);
+    setText('');
+  }
+
+  return (
+    <View style={styles.row}>
+      <Ionicons name="add-circle-outline" size={26} color={theme.tint} />
+      <TextInput
+        style={[styles.input, { color: theme.text }]}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={add}
+        onBlur={() => {
+          if (text.trim() === '') onBlurEmpty?.();
+        }}
+        autoFocus={autoFocus}
+        submitBehavior="submit"
+        placeholder="Новое дело"
+        placeholderTextColor={theme.textSecondary}
+        returnKeyType="done"
+        accessibilityLabel="Новое дело"
+      />
+      {text.trim() !== '' && (
+        <Pressable accessibilityRole="button" onPress={add} hitSlop={8}>
+          <ThemedText style={[styles.addText, { color: theme.tint }]}>Добавить</ThemedText>
+        </Pressable>
+      )}
+    </View>
   );
 }
 

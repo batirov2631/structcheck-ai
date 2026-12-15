@@ -34,6 +34,14 @@ export function todosForDate(todos: readonly Todo[], date: IsoDate): Todo[] {
   return [...day.filter((t) => !t.done), ...day.filter((t) => t.done)];
 }
 
+/**
+ * Показывать ли блок «Дела на сегодня» (2026-12-16): только если на сегодня есть дела (сделанные тоже).
+ * Пусто — блока нет, внизу «Главной» одна строка «Добавить дело».
+ */
+export function todosBlockVisible(todos: readonly Todo[], date: IsoDate): boolean {
+  return todosForDate(todos, date).length > 0;
+}
+
 export interface DeadlineGroups {
   /** Срок прошёл, не сдано. Самые старые сверху. */
   overdue: Deadline[];
