@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { DateTimeField } from '@/components/date-time-field';
@@ -7,6 +7,7 @@ import { FormSheetHeader } from '@/components/form-sheet-header';
 import { PressableScale } from '@/components/motion';
 import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
+import { useFocusAfterOpen } from '@/hooks/use-focus-after-open';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -34,6 +35,9 @@ export default function DeadlineEditScreen() {
   const [showErrors, setShowErrors] = useState(false);
 
   const isEdit = existing !== undefined;
+  // Новый дедлайн: поле «Название» получает фокус, когда окно уже открылось (клавиатура не дёргает экран).
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useFocusAfterOpen(titleRef, !isEdit && !params.id);
   const isDirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const errors = validateDeadline(draft);
 
@@ -104,6 +108,7 @@ export default function DeadlineEditScreen() {
         contentContainerStyle={styles.content}>
         <Field label="Название *" error={showErrors ? errors.title : undefined}>
           <TextInput
+            ref={titleRef}
             style={inputStyle}
             value={draft.title}
             onChangeText={(title) => patch({ title })}
