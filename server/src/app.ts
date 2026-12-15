@@ -6,6 +6,7 @@
  *                       (mode: "general" — «Любой вопрос»: общий ответ без поиска, ссылки на нормы убираются; general.ts)
  *   POST /api/explain — результат проверки балки → объяснение ИИ по фрагментам норм (числа — только из результата).
  *   POST /api/extract — фото эскиза/условия → значения полей расчёта (JSON).
+ *   POST /api/schedule — фото/скриншот или текст расписания → пары (JSON, проверенный кодом; schedule.ts).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
  * В лог пишем только метод, адрес, код ответа и время — без ключа, текстов вопросов и фото.
@@ -57,6 +58,13 @@ import {
 } from './rag.ts';
 import { createRateLimiter, type RateLimiter } from './rate-limit.ts';
 import { parseChatRequest, type ChatRequest } from './validate.ts';
+import {
+  buildScheduleContents,
+  parseScheduleRequest,
+  parseScheduleResponse,
+  SCHEDULE_GENERATION_CONFIG,
+  SCHEDULE_SYSTEM_PROMPT,
+} from './schedule.ts';
 
 export interface AppDeps {
   config: Config;
@@ -553,6 +561,55 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
+  /**
+   * Импорт расписания: фото/скриншот или текст → пары (JSON, проверенный кодом). Фото и текст не сохраняются,
+   * не кэшируются и не пишутся в лог. Лимиты: фото — как у распознавания балки, текст — общий лимит запросов.
+   */
+  async function handleSchedule(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
+    const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
+    if (b === null) return res.statusCode;
+    const parsed = parseScheduleRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+    const blocked = guard(
+      res,
+      parsed.value.kind === 'image'
+        ? [
+            { limiter: photoLimiter, what: 'фото' },
+            { limiter: deps.limiter, what: 'запросов' },
+          ]
+        : [{ limiter: deps.limiter, what: 'запросов' }],
+    );
+    if (blocked) return blocked;
+    t.stage(`расписание: ${parsed.value.kind === 'image' ? 'фото' : 'текст'}`);
+
+    const { result, usedModel } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: SCHEDULE_SYSTEM_PROMPT,
+      contents: buildScheduleContents(parsed.value),
+      generationConfig: SCHEDULE_GENERATION_CONFIG,
+    }, t);
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    const lessons = parseScheduleResponse(result.text);
+    if (!lessons) {
+      sendError(res, 422, 'UNREADABLE', 'Не удалось разобрать расписание. Попробуйте фото ровнее или вставьте текст.');
+      return 422;
+    }
+    if (lessons.length === 0) {
+      sendError(res, 422, 'NOTHING_FOUND', 'Расписание не найдено. Проверьте, что на фото или в тексте есть пары.');
+      return 422;
+    }
+    t.stage(`расписание: пар — ${lessons.length}`);
+    send(res, 200, { lessons, model: usedModel });
+    return 200;
+  }
+
   async function handleOcr(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
     if (b === null) return res.statusCode;
@@ -757,8 +814,8 @@ export function createHandler(deps: AppDeps) {
     if (path === '/api/access-check' && req.method === 'POST') return handleAccessCheck(req, res);
     if (path === '/api/diag' && req.method === 'POST') return handleDiag(req, res);
 
-    if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr' && path !== '/api/explain') {
-      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract и /api/ocr.');
+    if (path !== '/api/chat' && path !== '/api/extract' && path !== '/api/ocr' && path !== '/api/explain' && path !== '/api/schedule') {
+      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract, /api/ocr и /api/schedule.');
       return 404;
     }
     if (req.method !== 'POST') {
@@ -769,6 +826,7 @@ export function createHandler(deps: AppDeps) {
     if (gated !== null) return gated;
     if (path === '/api/chat') return handleChat(req, res, t);
     if (path === '/api/explain') return handleExplain(req, res, t);
+    if (path === '/api/schedule') return handleSchedule(req, res, t);
     return path === '/api/ocr' ? handleOcr(req, res, t) : handleExtract(req, res, t);
   }
 
