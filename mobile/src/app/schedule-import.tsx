@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { LESSON_TYPE_COLORS } from '@/home/today-view';
 import { WEEKDAY_FULL, WEEKDAY_SHORT } from '@/schedule/dates';
 import {
+  applyExistingSubjects,
   countInvalid,
   countWithoutType,
   draftProblems,
@@ -39,6 +40,7 @@ import {
   type ImportMode,
 } from '@/schedule/import';
 import { takePendingImport } from '@/schedule/import-client';
+import { useSubjects } from '@/subjects/use-subjects';
 import { LESSON_TYPE_LABELS, newLessonId, WEEK_REPEAT_LABELS, type LessonDraft, type LessonType, type WeekRepeat } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
 import { goBackOr } from '@/navigation/safe-nav';
@@ -57,7 +59,9 @@ export default function ScheduleImportScreen() {
   const theme = useTheme();
   const { lessons, setAllLessons } = useLessons();
   // Черновики забираем из памяти один раз; пусто (например, открыли ссылку напрямую) — пустой список.
-  const [drafts, setDrafts] = useState<ImportDraft[]>(() => sortDrafts(takePendingImport() ?? []));
+  const subjects = useSubjects();
+  // Предмет почти как существующий — берём существующее название (без дублей в списке предметов).
+  const [drafts, setDrafts] = useState<ImportDraft[]>(() => sortDrafts(applyExistingSubjects(takePendingImport() ?? [], subjects.list)));
   const [mode, setMode] = useState<ImportMode>('append');
   const [editing, setEditing] = useState<ImportDraft | null>(null);
   const [showProblems, setShowProblems] = useState(false);

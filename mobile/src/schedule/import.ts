@@ -9,6 +9,8 @@
  * если другой не указано (решение автора 2026-12-16).
  */
 
+import { matchExistingSubject, type SubjectEntry } from '../subjects/subjects';
+
 import { formatTime, type Lesson, type LessonDraft, type LessonType, type WeekRepeat } from './lessons';
 
 /** Пара, как её присылает сервер (server/src/schedule.ts). */
@@ -230,4 +232,12 @@ export function sortDrafts(drafts: readonly ImportDraft[]): ImportDraft[] {
 /** «08:30–09:50» или «время не распознано». */
 export function draftTimeLabel(d: ImportDraft): string {
   return d.startMin !== null && d.endMin !== null ? `${formatTime(d.startMin)}–${formatTime(d.endMin)}` : 'время не распознано';
+}
+
+/**
+ * Предмет почти совпадает с уже существующим (регистр, ё/е, 1–2 буквы, пропущенное «и») — подставляем существующее
+ * название, чтобы в списке предметов не появлялись дубли (2026-12-16). Новый предмет остаётся как есть.
+ */
+export function applyExistingSubjects(drafts: readonly ImportDraft[], existing: readonly SubjectEntry[]): ImportDraft[] {
+  return drafts.map((d) => (d.subject === '' ? d : { ...d, subject: matchExistingSubject(d.subject, existing) }));
 }

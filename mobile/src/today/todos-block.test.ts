@@ -18,3 +18,13 @@ describe('блок «Дела на сегодня» на «Главной»', ()
     expect(todosBlockVisible([todo('1', '2026-12-16', true)], '2026-12-16')).toBe(true);
   });
 });
+
+describe('дело с предметом (2026-12-16)', () => {
+  it('предмет сохраняется и читается; у старых дел без предмета ничего не ломается', async () => {
+    const { parseTodos, serializeList } = await import('./tasks');
+    const raw = serializeList([todo('1', '2026-12-16'), { ...todo('2', '2026-12-16'), subject: 'Физика' }]);
+    const back = parseTodos(raw);
+    expect(back[0].subject).toBeUndefined();
+    expect(back[1].subject).toBe('Физика');
+  });
+});

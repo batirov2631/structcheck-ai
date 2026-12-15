@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
 import { HeaderBackButton } from '@/components/header-back-button';
+import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -148,16 +149,20 @@ export default function LessonEditScreen() {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}>
-        <Field label="Предмет *" error={showErrors ? errors.subject : undefined}>
-          <TextInput
-            style={inputStyle}
+        <View style={styles.field}>
+          <SubjectField
+            label="Предмет *"
             value={draft.subject}
-            onChangeText={(subject) => patch({ subject })}
-            placeholder="Например, Металлические конструкции"
-            placeholderTextColor={theme.textSecondary}
-            returnKeyType="done"
+            onChange={(subject) => patch({ subject })}
+            allowNone={false}
+            invalid={showErrors && errors.subject !== undefined}
           />
-        </Field>
+          {showErrors && errors.subject && (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {errors.subject}
+            </ThemedText>
+          )}
+        </View>
 
         <Field label="День недели">
           <ChoiceChips options={DAY_OPTIONS} value={draft.weekday} onChange={(weekday) => patch({ weekday })} />

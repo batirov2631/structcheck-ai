@@ -23,7 +23,7 @@ const DEADLINES_KEY = 'structcheck.deadlines';
 interface TasksContextValue {
   isLoading: boolean;
   todos: Todo[];
-  addTodo: (title: string, date: IsoDate) => void;
+  addTodo: (title: string, date: IsoDate, subject?: string) => void;
   toggleTodo: (id: string) => void;
   removeTodo: (id: string) => void;
   deadlines: Deadline[];
@@ -31,6 +31,9 @@ interface TasksContextValue {
   updateDeadline: (id: string, draft: DeadlineDraft) => void;
   toggleDeadline: (id: string) => void;
   removeDeadline: (id: string) => void;
+  /** Заменить все дела / дедлайны сразу (переименование и объединение предметов). */
+  setAllTodos: (todos: Todo[]) => void;
+  setAllDeadlines: (deadlines: Deadline[]) => void;
   /** После «Сбросить всё»: очистить в памяти. */
   resetTasksInMemory: () => void;
 }
@@ -76,9 +79,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const value: TasksContextValue = {
     isLoading,
     todos,
-    addTodo: (title, date) => {
+    addTodo: (title, date, subject) => {
       const t = title.trim();
-      if (t !== '') commitTodos([...todos, { id: newId(), title: t, date, done: false }]);
+      const s = subject?.trim() ?? '';
+      if (t !== '') commitTodos([...todos, { id: newId(), title: t, date, done: false, ...(s !== '' ? { subject: s } : {}) }]);
     },
     toggleTodo: (id) => commitTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t))),
     removeTodo: (id) => commitTodos(todos.filter((t) => t.id !== id)),
@@ -90,6 +94,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     toggleDeadline: (id) =>
       commitDeadlines(deadlines.map((d) => (d.id === id ? { ...d, done: !d.done } : d))),
     removeDeadline: (id) => commitDeadlines(deadlines.filter((d) => d.id !== id)),
+    setAllTodos: commitTodos,
+    setAllDeadlines: commitDeadlines,
     resetTasksInMemory: () => {
       setTodos([]);
       setDeadlines([]);

@@ -11,6 +11,8 @@ export interface Todo {
   /** День, на который запланировано дело. */
   date: IsoDate;
   done: boolean;
+  /** Предмет (2026-12-16, необязательно; у старых дел нет). */
+  subject?: string;
 }
 
 export interface Deadline {
@@ -92,7 +94,13 @@ export function parseTodos(raw: string | null): Todo[] {
     typeof v.title === 'string' &&
     isIsoDate(v.date) &&
     typeof v.done === 'boolean'
-      ? { id: v.id, title: v.title, date: v.date, done: v.done }
+      ? {
+          id: v.id,
+          title: v.title,
+          date: v.date,
+          done: v.done,
+          ...(typeof v.subject === 'string' && v.subject.trim() !== '' ? { subject: v.subject } : {}),
+        }
       : null,
   );
 }

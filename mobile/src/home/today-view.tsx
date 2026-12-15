@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
 import { AnimatedCheck } from '@/components/motion';
+import { SubjectSheet } from '@/components/subject-picker';
 import { ThemedText } from '@/components/themed-text';
 import { SYSTEM_FONT, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
@@ -121,9 +122,16 @@ function TodosSection({ today }: { today: string }) {
       {list.map((t) => (
         <View key={t.id} style={styles.row}>
           <CheckButton checked={t.done} label={t.title} onPress={() => toggleTodo(t.id)} />
-          <ThemedText style={[styles.flex, styles.rowTitle, t.done && styles.doneText]} themeColor={t.done ? 'textSecondary' : 'text'}>
-            {t.title}
-          </ThemedText>
+          <View style={styles.flex}>
+            <ThemedText style={[styles.rowTitle, t.done && styles.doneText]} themeColor={t.done ? 'textSecondary' : 'text'}>
+              {t.title}
+            </ThemedText>
+            {t.subject ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.details}>
+                {t.subject}
+              </ThemedText>
+            ) : null}
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Удалить: ${t.title}`} hitSlop={10} onPress={() => removeTodo(t.id)}>
             <Ionicons name="trash-outline" size={20} color={theme.textSecondary} />
           </Pressable>
@@ -153,36 +161,58 @@ function NewTodoInput({ today, autoFocus, onBlurEmpty }: { today: string; autoFo
   const theme = useTheme();
   const { addTodo } = useTasks();
   const [text, setText] = useState('');
+  const [subject, setSubject] = useState('');
+  const [picking, setPicking] = useState(false);
 
   function add() {
     if (text.trim() !== '') haptic.success();
-    addTodo(text, today);
+    addTodo(text, today, subject);
     setText('');
+    setSubject('');
   }
 
   return (
-    <View style={styles.row}>
-      <Ionicons name="add-circle-outline" size={26} color={theme.tint} />
-      <TextInput
-        style={[styles.input, { color: theme.text }]}
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={add}
-        onBlur={() => {
-          if (text.trim() === '') onBlurEmpty?.();
-        }}
-        autoFocus={autoFocus}
-        submitBehavior="submit"
-        placeholder="Новое дело"
-        placeholderTextColor={theme.textSecondary}
-        returnKeyType="done"
-        accessibilityLabel="Новое дело"
-      />
+    <View>
+      <View style={styles.row}>
+        <Ionicons name="add-circle-outline" size={26} color={theme.tint} />
+        <TextInput
+          style={[styles.input, { color: theme.text }]}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={add}
+          onBlur={() => {
+            if (text.trim() === '' && !picking) onBlurEmpty?.();
+          }}
+          autoFocus={autoFocus}
+          submitBehavior="submit"
+          placeholder="Новое дело"
+          placeholderTextColor={theme.textSecondary}
+          returnKeyType="done"
+          accessibilityLabel="Новое дело"
+        />
+        {text.trim() !== '' && (
+          <Pressable accessibilityRole="button" onPress={add} hitSlop={8}>
+            <ThemedText style={[styles.addText, { color: theme.tint }]}>Добавить</ThemedText>
+          </Pressable>
+        )}
+      </View>
+      {/* Предмет дела — пока набирается текст (окно выбора как в дедлайнах) */}
       {text.trim() !== '' && (
-        <Pressable accessibilityRole="button" onPress={add} hitSlop={8}>
-          <ThemedText style={[styles.addText, { color: theme.tint }]}>Добавить</ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Предмет дела: ${subject || 'не выбран'}`}
+          onPress={() => setPicking(true)}
+          style={styles.subjectLine}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Предмет:
+          </ThemedText>
+          <ThemedText type="small" style={{ color: theme.tint }} numberOfLines={1}>
+            {subject || 'Не выбран'}
+          </ThemedText>
+          <Ionicons name="chevron-forward" size={14} color={theme.tint} />
         </Pressable>
       )}
+      <SubjectSheet visible={picking} value={subject} onChange={setSubject} onClose={() => setPicking(false)} />
     </View>
   );
 }
@@ -285,5 +315,6 @@ const styles = StyleSheet.create({
   doneText: { textDecorationLine: 'line-through' },
   input: { flex: 1, fontSize: 17, paddingVertical: 4, fontFamily: SYSTEM_FONT },
   addText: { fontSize: 17, fontWeight: '600' },
+  subjectLine: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 54, paddingRight: 16, paddingBottom: 10, marginTop: -4 },
   when: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
 });

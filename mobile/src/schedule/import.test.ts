@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { importSchedule, setPendingImport, takePendingImport } from './import-client';
+import { buildSubjectList } from '../subjects/subjects';
 import {
+  applyExistingSubjects,
   countInvalid,
   countWithoutType,
   draftProblems,
@@ -210,5 +212,23 @@ describe('запрос импорта к серверу', () => {
     setPendingImport(draftsFromServer([MON]));
     expect(takePendingImport()).toHaveLength(1);
     expect(takePendingImport()).toBeNull();
+  });
+});
+
+describe('импорт: предметы без дублей', () => {
+  it('почти совпадает с существующим — подставляется существующее название; новый — как есть', () => {
+    const existing = buildSubjectList(['Инженерная компьютерная графика', 'Строительные материалы']);
+    const drafts = draftsFromServer([
+      { ...MON, subject: 'Инженерная и компьютерная графика' },
+      { ...MON, subject: 'строительные Материалы' },
+      { ...MON, subject: 'Геодезия' },
+      { ...MON, subject: null },
+    ]);
+    expect(applyExistingSubjects(drafts, existing).map((d) => d.subject)).toEqual([
+      'Инженерная компьютерная графика',
+      'Строительные материалы',
+      'Геодезия',
+      '',
+    ]);
   });
 });

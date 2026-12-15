@@ -4,13 +4,13 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { DateTimeField } from '@/components/date-time-field';
 import { HeaderBackButton } from '@/components/header-back-button';
+import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, dateToIso, formatDate, isoToDate, todayIso } from '@/schedule/dates';
-import { useLessons } from '@/schedule/lessons-context';
 import { validateDeadline, type DeadlineDraft } from '@/today/tasks';
 import { useTasks } from '@/today/tasks-context';
 import { goBackOr } from '@/navigation/safe-nav';
@@ -21,7 +21,6 @@ export default function DeadlineEditScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ id?: string }>();
   const { deadlines, addDeadline, updateDeadline, removeDeadline } = useTasks();
-  const { lessons } = useLessons();
 
   const existing = params.id ? deadlines.find((d) => d.id === params.id) : undefined;
 
@@ -36,9 +35,6 @@ export default function DeadlineEditScreen() {
   const isEdit = existing !== undefined;
   const isDirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const errors = validateDeadline(draft);
-
-  // Предметы из расписания — чтобы выбрать одним нажатием.
-  const subjects = [...new Set(lessons.map((l) => l.subject))].sort((a, b) => a.localeCompare(b, 'ru'));
 
   function patch(p: Partial<DeadlineDraft>) {
     setDraft((d) => ({ ...d, ...p }));
@@ -137,39 +133,7 @@ export default function DeadlineEditScreen() {
           </View>
         </Field>
 
-        <Field label="Предмет">
-          <TextInput
-            style={inputStyle}
-            value={draft.subject}
-            onChangeText={(subject) => patch({ subject })}
-            placeholder="Например, Металлические конструкции"
-            placeholderTextColor={theme.textSecondary}
-            returnKeyType="done"
-          />
-          {subjects.length > 0 && (
-            <View style={styles.chips}>
-              {subjects.map((s) => (
-                <Pressable
-                  key={s}
-                  accessibilityRole="button"
-                  onPress={() => patch({ subject: s })}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    {
-                      backgroundColor: draft.subject === s ? theme.primary : theme.backgroundSelected,
-                    },
-                    pressed && styles.pressed,
-                  ]}>
-                  <ThemedText
-                    type="small"
-                    style={{ color: draft.subject === s ? '#ffffff' : theme.text }}>
-                    {s}
-                  </ThemedText>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </Field>
+        <SubjectField value={draft.subject} onChange={(subject) => patch({ subject })} />
 
         <Pressable
           accessibilityRole="button"
@@ -220,8 +184,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   dateRow: { flexDirection: 'row' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 999 },
   headerSave: { fontSize: 17, fontWeight: '600' },
   saveButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   saveButtonText: { color: '#ffffff', fontSize: 16 },
