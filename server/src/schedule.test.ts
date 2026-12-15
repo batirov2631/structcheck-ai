@@ -20,7 +20,7 @@ import {
   parseScheduleResponse,
 } from './schedule.ts';
 
-const FULL = { day: 1, start: '08:30', end: '09:50', subject: 'Строительная механика', type: 'lecture', room: '305', teacher: 'Преподаватель А.', week: 'all' };
+const FULL = { day: 1, start: '08:30', end: '09:50', subject: 'Строительная механика', type: 'lecture', room: '305', teacher: 'Преподаватель А.', week: 'all', online: false };
 
 describe('расписание: проверка ответа модели кодом', () => {
   it('время — только ЧЧ:ММ в пределах суток; «8:30» → «08:30»', () => {
@@ -40,8 +40,8 @@ describe('расписание: проверка ответа модели ко�
   });
 
   it('неверные значения → null («не распознано»), остальное сохраняется', () => {
-    const l = cleanLesson({ ...FULL, day: 7, start: '8.30', type: 'семинар', week: 'числитель', room: '  ', teacher: 'не распознано' });
-    assert.deepEqual(l, { ...FULL, day: null, start: null, type: null, week: null, room: null, teacher: null });
+    const l = cleanLesson({ ...FULL, day: 7, start: '8.30', type: 'семинар', week: 'числитель', room: '  ', teacher: 'не распознано', online: 'да' });
+    assert.deepEqual(l, { ...FULL, day: null, start: null, type: null, week: null, room: null, teacher: null, online: null });
   });
 
   it('конец не позже начала — оба времени «не распознано»', () => {
@@ -52,9 +52,20 @@ describe('расписание: проверка ответа модели ко�
 
   it('пустые и отсутствующие поля → null; лишние поля отбрасываются; длинный текст обрезается до 100', () => {
     const l = cleanLesson({ subject: 'Х'.repeat(300), extra: 'лишнее' });
-    assert.deepEqual(Object.keys(l ?? {}).sort(), ['day', 'end', 'room', 'start', 'subject', 'teacher', 'type', 'week']);
+    assert.deepEqual(Object.keys(l ?? {}).sort(), ['day', 'end', 'online', 'room', 'start', 'subject', 'teacher', 'type', 'week']);
+    assert.equal(l?.online, null);
     assert.equal(l?.subject?.length, 100);
     assert.equal(l?.day, null);
+  });
+
+  it('онлайн-пара: online true/false/null; тип от ИИ не подставляется кодом сервера', () => {
+    assert.equal(cleanLesson({ ...FULL, online: true, type: 'practice' })?.type, 'practice');
+    const noType = cleanLesson({ ...FULL, online: true, type: null, room: null });
+    assert.equal(noType?.online, true);
+    assert.equal(noType?.type, null); // «Лекция» по умолчанию ставит приложение
+    assert.equal(noType?.room, null);
+    assert.equal(cleanLesson({ ...FULL, online: false })?.online, false);
+    assert.equal(cleanLesson({ ...FULL, online: 1 })?.online, null);
   });
 
   it('запись без предмета и времени — не пара, отбрасывается', () => {

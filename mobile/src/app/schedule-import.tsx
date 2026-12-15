@@ -30,6 +30,8 @@ import {
   draftTimeLabel,
   emptyImportDraft,
   mergeImported,
+  ONLINE_DEFAULT_TYPE,
+  ONLINE_ROOM,
   setTypeForMissing,
   sortDrafts,
   toLessonDraft,
@@ -130,7 +132,7 @@ export default function ScheduleImportScreen() {
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="smallBold">Задать тип всем нераспознанным</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Тип не распознан у пар: {withoutType}. Остальные не изменятся.
+              Тип не распознан или предположен у пар: {withoutType}. Остальные не изменятся.
             </ThemedText>
             <View style={styles.typeRow}>
               {TYPE_OPTIONS.map((o) => (
@@ -250,14 +252,19 @@ function DraftRow({
             ) : (
               missing(`время: ${NOT_RECOGNIZED}`)
             )}
-            <ThemedText type="small" themeColor="textSecondary">·</ThemedText>
-            {draft.type ? <ThemedText type="small" themeColor="textSecondary">{SHORT_TYPE[draft.type]}</ThemedText> : missing(`тип: ${NOT_RECOGNIZED}`)}
+            {!draft.typeAssumed && <ThemedText type="small" themeColor="textSecondary">·</ThemedText>}
+            {draft.type && !draft.typeAssumed ? (
+              <ThemedText type="small" themeColor="textSecondary">{SHORT_TYPE[draft.type]}</ThemedText>
+            ) : draft.type ? null : (
+              missing(`тип: ${NOT_RECOGNIZED}`)
+            )}
             {draft.repeat !== 'every' && (
               <ThemedText type="small" themeColor="textSecondary">· {draft.repeat === 'even' ? 'чётные' : 'нечётные'}</ThemedText>
             )}
           </View>
+          {draft.typeAssumed && <AssumedTypeNote />}
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {draft.room ? `ауд. ${draft.room}` : `ауд.: ${NOT_RECOGNIZED}`}
+            {draft.room === ONLINE_ROOM ? ONLINE_ROOM : draft.room ? `ауд. ${draft.room}` : `ауд.: ${NOT_RECOGNIZED}`}
             {' · '}
             {draft.teacher ? draft.teacher : `преподаватель: ${NOT_RECOGNIZED}`}
           </ThemedText>
@@ -383,7 +390,12 @@ function EditorBody({
             )}
           </Field>
           <Field label="Тип *" flag={flag(problems.includes('type'))}>
-            <ChoiceChips options={TYPE_OPTIONS} value={(d.type ?? '') as LessonType} onChange={(type) => patch({ type })} />
+            {d.typeAssumed && <AssumedTypeNote />}
+            <ChoiceChips
+              options={TYPE_OPTIONS}
+              value={(d.type ?? '') as LessonType}
+              onChange={(type) => patch({ type, typeAssumed: false })}
+            />
           </Field>
           <Field label="Повтор" flag={initial.unrecognized.repeat && d.repeat === 'every' ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -423,6 +435,18 @@ function EditorBody({
   );
 }
 
+/** Тип онлайн-пары поставлен кодом по умолчанию: светло-оранжевая плашка «проверьте». Сохранять можно. */
+function AssumedTypeNote() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.assumed, { backgroundColor: theme.warningSoft }]}>
+      <ThemedText type="small" style={{ color: theme.warningText }}>
+        <ThemedText type="smallBold" style={{ color: theme.warningText }}>{SHORT_TYPE[ONLINE_DEFAULT_TYPE]}</ThemedText> · онлайн → лекция по умолчанию, проверьте
+      </ThemedText>
+    </View>
+  );
+}
+
 function Field({ label, flag, children }: { label: string; flag: ReactNode; children: ReactNode }) {
   return (
     <View style={styles.field}>
@@ -457,6 +481,7 @@ const styles = StyleSheet.create({
   subject: { fontSize: 16, fontWeight: '600' },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' },
   trash: { padding: 6 },
+  assumed: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginVertical: 2 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12 },
   modeBlock: { gap: 6 },
   modeHint: { textAlign: 'center', paddingHorizontal: Spacing.two },

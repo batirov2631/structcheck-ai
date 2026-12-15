@@ -5,6 +5,8 @@
  * День: сервер присылает 1 — понедельник … 6 — суббота, в приложении 0 — понедельник (schedule/lessons.ts).
  * Не распознано (null) — поле пустое с пометкой; сохранить можно, когда заполнены день, время, предмет и тип.
  * Неделя не распознана — «Каждую неделю» (решение автора 2026-12-16).
+ * Онлайн-пара без типа — «Лекция» с пометкой «предположено» (ставит этот код, не ИИ); аудитория — «Онлайн»,
+ * если другой не указано (решение автора 2026-12-16).
  */
 
 import { formatTime, type Lesson, type LessonDraft, type LessonType, type WeekRepeat } from './lessons';
@@ -19,7 +21,14 @@ export interface ServerLesson {
   room: string | null;
   teacher: string | null;
   week: 'all' | 'even' | 'odd' | null;
+  /** Онлайн-занятие (true / false / null — неясно). У старого сервера поля нет. */
+  online?: boolean | null;
 }
+
+/** Тип онлайн-пары, если он не указан, — «Лекция» с пометкой «предположено». */
+export const ONLINE_DEFAULT_TYPE: LessonType = 'lecture';
+/** Аудитория онлайн-пары, если другой не указано. */
+export const ONLINE_ROOM = 'Онлайн';
 
 /** Черновик пары на экране проверки. null — «не распознано». */
 export interface ImportDraft {
@@ -34,6 +43,10 @@ export interface ImportDraft {
   room: string;
   teacher: string;
   repeat: WeekRepeat;
+  /** Онлайн-занятие (по пометке, которую нашёл ИИ). */
+  online: boolean;
+  /** Тип не распознан и поставлен кодом по умолчанию (онлайн → лекция): показываем «проверьте». */
+  typeAssumed: boolean;
   /** Что ИИ не распознал — для пометки «не распознано» (у необязательных полей тоже). */
   unrecognized: {
     weekday: boolean;
@@ -81,22 +94,27 @@ export function draftsFromServer(lessons: readonly ServerLesson[]): ImportDraft[
       endMin = null;
     }
     const subject = (l.subject ?? '').trim();
+    const online = l.online === true;
+    const typeAssumed = online && l.type === null;
+    const room = (l.room ?? '').trim();
     return {
       key: newDraftKey(),
       weekday,
       startMin,
       endMin,
       subject,
-      type: l.type,
-      room: (l.room ?? '').trim(),
+      type: typeAssumed ? ONLINE_DEFAULT_TYPE : l.type,
+      room: room === '' && online ? ONLINE_ROOM : room,
       teacher: (l.teacher ?? '').trim(),
       repeat: l.week ? WEEK_TO_REPEAT[l.week] : 'every',
+      online,
+      typeAssumed,
       unrecognized: {
         weekday: weekday === null,
         time: startMin === null || endMin === null,
         subject: subject === '',
         type: l.type === null,
-        room: l.room === null,
+        room: room === '' && !online,
         teacher: l.teacher === null,
         repeat: l.week === null,
       },
@@ -116,6 +134,8 @@ export function emptyImportDraft(): ImportDraft {
     room: '',
     teacher: '',
     repeat: 'every',
+    online: false,
+    typeAssumed: false,
     unrecognized: { weekday: false, time: false, subject: false, type: false, room: false, teacher: false, repeat: false },
   };
 }
@@ -137,14 +157,14 @@ export function countInvalid(drafts: readonly ImportDraft[]): number {
   return drafts.filter((d) => draftProblems(d).length > 0).length;
 }
 
-/** У скольких пар тип не задан (для кнопки «Задать тип всем нераспознанным»). */
+/** У скольких пар тип не задан или предположен (для кнопки «Задать тип всем нераспознанным»). */
 export function countWithoutType(drafts: readonly ImportDraft[]): number {
-  return drafts.filter((d) => d.type === null).length;
+  return drafts.filter((d) => d.type === null || d.typeAssumed).length;
 }
 
-/** «Задать тип всем нераспознанным»: тип ставится только там, где его нет. */
+/** «Задать тип всем нераспознанным»: тип ставится там, где его нет или он предположен (онлайн → лекция). */
 export function setTypeForMissing(drafts: readonly ImportDraft[], type: LessonType): ImportDraft[] {
-  return drafts.map((d) => (d.type === null ? { ...d, type } : d));
+  return drafts.map((d) => (d.type === null || d.typeAssumed ? { ...d, type, typeAssumed: false } : d));
 }
 
 /** Готовый черновик → пара расписания; не готов — null. */

@@ -24,7 +24,8 @@ function isServerLesson(x: unknown): x is ServerLesson {
     (l.type === null || l.type === 'lecture' || l.type === 'practice' || l.type === 'lab') &&
     strOrNull(l.room) &&
     strOrNull(l.teacher) &&
-    (l.week === null || l.week === 'all' || l.week === 'even' || l.week === 'odd')
+    (l.week === null || l.week === 'all' || l.week === 'even' || l.week === 'odd') &&
+    (l.online === undefined || l.online === null || typeof l.online === 'boolean')
   );
 }
 

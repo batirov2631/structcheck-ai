@@ -8,6 +8,7 @@ import {
   draftsFromServer,
   emptyImportDraft,
   mergeImported,
+  ONLINE_ROOM,
   serverDayToWeekday,
   setTypeForMissing,
   sortDrafts,
@@ -82,6 +83,52 @@ describe('ответ сервера → черновики пар', () => {
   it('сортировка: по дню и времени, нераспознанный день — в конце', () => {
     const drafts = sortDrafts(draftsFromServer([{ ...MON, day: null }, { ...MON, day: 2, start: '10:00', end: '11:20' }, { ...MON, day: 2 }, MON]));
     expect(drafts.map((d) => [d.weekday, d.startMin])).toEqual([[0, 510], [1, 510], [1, 600], [null, 510]]);
+  });
+});
+
+describe('онлайн-пары (решение автора 2026-12-16)', () => {
+  const ONLINE: ServerLesson = { ...MON, room: null, online: true };
+
+  it('онлайн + тип указан → берём тип ИИ, без пометки «предположено»', () => {
+    const [d] = draftsFromServer([{ ...ONLINE, type: 'practice' }]);
+    expect(d.type).toBe('practice');
+    expect(d.typeAssumed).toBe(false);
+    expect(d.online).toBe(true);
+  });
+
+  it('онлайн без типа → код ставит «Лекция» с пометкой «предположено»; сохранять можно без исправления', () => {
+    const [d] = draftsFromServer([{ ...ONLINE, type: null }]);
+    expect(d.type).toBe('lecture');
+    expect(d.typeAssumed).toBe(true);
+    expect(draftProblems(d)).toEqual([]);
+    expect(toLessonDraft(d)?.type).toBe('lecture');
+  });
+
+  it('не онлайн без типа → как раньше «не распознано», сохранить нельзя', () => {
+    for (const online of [false, null, undefined]) {
+      const [d] = draftsFromServer([{ ...MON, type: null, online }]);
+      expect(d.type).toBeNull();
+      expect(d.typeAssumed).toBe(false);
+      expect(draftProblems(d)).toEqual(['type']);
+    }
+  });
+
+  it('аудитория онлайн-пары — «Онлайн», если другой не указано; указанная — сохраняется', () => {
+    const [noRoom, withRoom, offline] = draftsFromServer([ONLINE, { ...ONLINE, room: 'Zoom 1' }, { ...MON, room: null }]);
+    expect(noRoom.room).toBe(ONLINE_ROOM);
+    expect(noRoom.unrecognized.room).toBe(false);
+    expect(withRoom.room).toBe('Zoom 1');
+    expect(offline.room).toBe('');
+    expect(offline.unrecognized.room).toBe(true);
+  });
+
+  it('«Задать тип всем нераспознанным» меняет и предположенные типы, распознанные — нет', () => {
+    const drafts = draftsFromServer([{ ...ONLINE, type: null }, { ...MON, type: null }, { ...ONLINE, type: 'lab' }]);
+    expect(countWithoutType(drafts)).toBe(2);
+    const fixed = setTypeForMissing(drafts, 'practice');
+    expect(fixed.map((d) => d.type)).toEqual(['practice', 'practice', 'lab']);
+    expect(fixed.every((d) => !d.typeAssumed)).toBe(true);
+    expect(countWithoutType(fixed)).toBe(0);
   });
 });
 

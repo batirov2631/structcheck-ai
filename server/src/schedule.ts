@@ -1,6 +1,7 @@
 /**
  * Импорт расписания с помощью ИИ (2026-12-16): фото/скриншот или вставленный текст → список пар.
  * Gemini возвращает строго JSON; код проверяет каждое поле (формат ЧЧ:ММ, день 1–6, тип, неделя).
+ * Онлайн-пара — поле online (2026-12-16); тип «Лекция» по умолчанию для онлайн-пары ставит приложение, не ИИ.
  * Не видно или непонятно — null («не распознано» в приложении), ничего не придумывать.
  * Фото и текст нигде не сохраняются, не кэшируются и не пишутся в лог. Чистые функции — их проверяют тесты.
  */
@@ -31,6 +32,8 @@ export interface ImportedLesson {
   room: string | null;
   teacher: string | null;
   week: WeekKind | null;
+  /** Онлайн-занятие: true — есть пометка (онлайн, дистант, ДОТ, Zoom, Teams, ссылка), false — явно очно, null — неясно. */
+  online: boolean | null;
 }
 
 export type ParsedScheduleRequest = { ok: true; value: ScheduleRequest } | { ok: false; message: string };
@@ -70,11 +73,13 @@ export function buildSchedulePrompt(kind: ScheduleRequest['kind']): string {
     '- "subject": название предмета, как написано;',
     '- "type": "lecture" — лекция (лек., Л), "practice" — практика или семинар (пр., сем., П), "lab" — лабораторная (лаб., ЛР);',
     '- "room": аудитория, как написано; "teacher": преподаватель, как написано;',
-    '- "week": "even" — только чётные недели (чётн., знаменатель), "odd" — только нечётные (нечётн., числитель), "all" — каждую неделю, если это явно видно.',
+    '- "week": "even" — только чётные недели (чётн., знаменатель), "odd" — только нечётные (нечётн., числитель), "all" — каждую неделю, если это явно видно;',
+    '- "online": true — занятие онлайн (пометки «онлайн», «online», «дистант», «дистанционно», «ДОТ», Zoom, Teams, Meet, ссылка вместо аудитории), false — если явно указана обычная аудитория, null — если неясно.',
     '',
     'Правила:',
     '1. Ничего не придумывай. Если поле не видно, неразборчиво или его нет — null. Не подставляй типичное время, аудиторию или тип.',
     '2. Если у пары нет пометки о чётности недели — "week": null.',
+    '2а. У онлайн-пары тип бери только из пометки (лек., пр., лаб.); нет пометки — "type": null. Ссылку на Zoom или Teams в "room" не пиши — "room": null.',
     '3. Если указан только номер пары без времени — "start": null, "end": null.',
     '4. Одна пара — один элемент. Если в одной клетке две пары (например, чётная и нечётная) — два элемента.',
     '5. Воскресенье и строки без предмета пропусти. Заголовки и даты не нужны.',
@@ -98,8 +103,9 @@ export const SCHEDULE_RESPONSE_SCHEMA = {
           room: { type: 'STRING', nullable: true },
           teacher: { type: 'STRING', nullable: true },
           week: { type: 'STRING', nullable: true, enum: ['all', 'even', 'odd'] },
+          online: { type: 'BOOLEAN', nullable: true },
         },
-        required: ['day', 'start', 'end', 'subject', 'type', 'room', 'teacher', 'week'],
+        required: ['day', 'start', 'end', 'subject', 'type', 'room', 'teacher', 'week', 'online'],
       },
     },
   },
@@ -177,6 +183,7 @@ export function cleanLesson(raw: unknown): ImportedLesson | null {
     room: cleanText(r.room),
     teacher: cleanText(r.teacher),
     week: cleanEnum(r.week, ['all', 'even', 'odd'] as const),
+    online: typeof r.online === 'boolean' ? r.online : null,
   };
   // Без предмета и без времени — это не пара (мусор или заголовок).
   if (lesson.subject === null && lesson.start === null && lesson.end === null) return null;
