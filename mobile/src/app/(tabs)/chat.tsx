@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,7 +12,8 @@ import {
 } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
-import { FadeInItem, PressableScale } from '@/components/motion';
+import { PressableScale } from '@/components/motion';
+import { Reveal, TypingDots } from '@/components/reveal';
 import { ListRow, ListSection } from '@/components/ios-list';
 import { TabTitle } from '@/components/large-title-screen';
 import { ProfileButton } from '@/components/profile-button';
@@ -275,16 +275,17 @@ export default function ChatScreen() {
 
           {messages.map((m) => (
             <View key={m.id} onLayout={(e) => onMessageLayout(m.id, e.nativeEvent.layout.y)}>
-              <FadeInItem>
+              {/* Вопрос и ответ появляются плавно: проявление и сдвиг снизу. */}
+              <Reveal dy={12} duration={260}>
                 <Bubble message={m} onOpenSource={setOpenSource} onAskGeneral={isThinking ? undefined : askGeneral} />
-              </FadeInItem>
+              </Reveal>
             </View>
           ))}
 
           {isThinking && (
             <View style={[styles.bubble, styles.left, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               <View style={styles.thinking}>
-                <ActivityIndicator size="small" color={theme.textSecondary} />
+                <TypingDots color={theme.chat} />
                 <ThemedText type="small" themeColor="textSecondary" style={styles.thinkingText}>
                   {waitText}
                 </ThemedText>
