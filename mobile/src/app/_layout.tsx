@@ -156,6 +156,8 @@ function RootNavigator() {
         {/* Формы выезжают снизу — так видно, что это «создать/изменить», а не переход дальше. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа', animation: formAnimation }} />
         <Stack.Screen name="lesson-edit" options={{ title: 'Пара', animation: formAnimation }} />
+        <Stack.Screen name="schedule-import-text" options={{ title: 'Импорт из текста', ...withBackButton }} />
+        <Stack.Screen name="schedule-import" options={{ title: 'Проверка расписания', ...withBackButton }} />
         <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', animation: formAnimation }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />

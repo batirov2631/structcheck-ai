@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
+import { useScheduleImport } from '@/components/schedule-import-menu';
 import { LESSON_TYPE_COLORS } from '@/home/today-view';
 import { ThemedText } from '@/components/themed-text';
 import { Radius } from '@/constants/theme';
@@ -23,6 +24,7 @@ export function WeekView() {
   const theme = useTheme();
   const { settings } = useSettings();
   const { lessons } = useLessons();
+  const scheduleImport = useScheduleImport();
 
   const today = todayIso();
   // 0 — текущая неделя, −1 — прошлая, +1 — следующая.
@@ -59,7 +61,9 @@ export function WeekView() {
 
       <ListSection description="Лекции — синим, практика — оранжевым, лабы — зелёным" footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару — или «+» у нужного дня.' : undefined}>
         <ListRow key="add" action icon="add-circle-outline" title="Добавить пару" onPress={() => router.push('/lesson-edit')} />
+        {scheduleImport.row}
       </ListSection>
+      {scheduleImport.sheet}
 
       {/* Дни выбранной недели */}
       {WEEKDAY_FULL.map((dayName, weekday) => {

@@ -22,6 +22,8 @@ interface LessonsContextValue {
   addLesson: (draft: LessonDraft) => void;
   updateLesson: (id: string, draft: LessonDraft) => void;
   removeLesson: (id: string) => void;
+  /** Импорт расписания: записать итоговый список пар целиком (замена или добавление уже посчитаны). */
+  setAllLessons: (lessons: Lesson[]) => void;
   /** После «Сбросить всё»: очистить расписание в памяти. */
   resetLessonsInMemory: () => void;
 }
@@ -60,13 +62,17 @@ export function LessonsProvider({ children }: { children: ReactNode }) {
     commit(lessons.filter((l) => l.id !== id));
   }
 
+  function setAllLessons(next: Lesson[]) {
+    commit(next);
+  }
+
   function resetLessonsInMemory() {
     setLessons([]);
   }
 
   return (
     <LessonsContext.Provider
-      value={{ lessons, isLoading, addLesson, updateLesson, removeLesson, resetLessonsInMemory }}>
+      value={{ lessons, isLoading, addLesson, updateLesson, removeLesson, setAllLessons, resetLessonsInMemory }}>
       {children}
     </LessonsContext.Provider>
   );
