@@ -104,6 +104,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: 10,
   },
-  input: { flex: 1, fontSize: 18, paddingVertical: Spacing.three },
+  input: { flex: 1, fontSize: 17, paddingVertical: 12 },
   photoMark: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

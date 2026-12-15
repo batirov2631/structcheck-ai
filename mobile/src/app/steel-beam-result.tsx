@@ -8,7 +8,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
-import { FadeInItem, PressableScale } from '@/components/motion';
+import { ListRow, ListSection } from '@/components/ios-list';
+import { FadeInItem } from '@/components/motion';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -31,7 +32,7 @@ import { useSettings } from '@/settings/settings-context';
 import { formWarnings, parseSteelForm, type SteelForm } from '@/steel/form';
 import { buildExplainPayload, calcChipLabel, calcContextText, requestExplain, type Explanation } from '@/steel/explain';
 import { buildSteelReportHtml, steelReportFileName } from '@/steel/report';
-import { checkRows, statusIcon, verdictText, type CheckRow } from '@/steel/summary';
+import { checkRows, verdictText, type CheckRow } from '@/steel/summary';
 
 import { appAlert } from '@/components/app-alert';
 type Computed =
@@ -126,12 +127,15 @@ export default function SteelBeamResultScreen() {
     if (!shared.ok) appAlert('PDF', shared.message);
   }
 
+  const verdictIcon =
+    result.verdict === 'ok' ? 'checkmark-circle' : result.verdict === 'fail' ? 'close-circle' : 'alert-circle';
+
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Результат' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <View>
-          <ThemedText type="smallBold" style={styles.title}>
+        <View style={styles.head}>
+          <ThemedText style={styles.title}>
             {form.designation.trim() || 'Стальная балка'} · {form.grade}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -140,208 +144,191 @@ export default function SteelBeamResultScreen() {
           </ThemedText>
         </View>
 
+        {/* Итог: значок и вывод цветом «проходит / не проходит». */}
         <FadeInItem>
-          <ThemedView type="backgroundElement" style={[styles.verdict, { borderColor: verdictColor }]}>
-            <Ionicons
-              name={result.verdict === 'ok' ? 'checkmark-circle' : result.verdict === 'fail' ? 'close-circle' : 'alert-circle'}
-              size={28}
-              color={verdictColor}
-            />
+          <View style={[styles.card, styles.verdict, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name={verdictIcon} size={30} color={verdictColor} />
             <View style={styles.flex}>
-              <ThemedText type="smallBold" style={[styles.verdictText, { color: verdictColor }]}>
-                {verdictText(result)}
-              </ThemedText>
+              <ThemedText style={[styles.verdictText, { color: verdictColor }]}>{verdictText(result)}</ThemedText>
               {result.reasons.map((r) => (
-                <ThemedText key={r} type="small">
+                <ThemedText key={r} type="small" themeColor="textSecondary">
                   {r}
                 </ThemedText>
               ))}
             </View>
-          </ThemedView>
+          </View>
         </FadeInItem>
 
-        {warnings.map((w) => (
-          <ThemedView key={w} type="backgroundElement" style={[styles.warning, { borderColor: theme.accent }]}>
-            <Ionicons name="warning-outline" size={18} color={theme.accentText} />
-            <ThemedText type="small" style={[styles.flex, { color: theme.accentText }]}>
-              {w}
-            </ThemedText>
-          </ThemedView>
-        ))}
-
-        <View style={styles.rows}>
+        {/* Крупные цифры: использование по изгибу, срезу, прогибу. */}
+        <View style={styles.bigRow}>
           {rows.map((row, i) => (
-            <FadeInItem key={row.key} index={i + 1}>
-              <CheckCard row={row} />
+            <FadeInItem key={row.key} index={i + 1} style={styles.bigCell}>
+              <BigNumber row={row} />
             </FadeInItem>
           ))}
         </View>
 
-        {!explanation && (
-          <PressableScale
-            accessibilityRole="button"
-            disabled={explaining}
-            onPress={explain}
-            style={[styles.pdf, { borderColor: theme.chat, backgroundColor: theme.chatSoft }]}>
-            {explaining ? <ActivityIndicator color={theme.chatText} /> : <Ionicons name="sparkles" size={20} color={theme.chatText} />}
-            <ThemedText type="smallBold" style={{ color: theme.chatText, flexShrink: 1 }}>
-              {explaining ? explainWaitText : 'Объяснить с ИИ'}
+        {warnings.map((w) => (
+          <View key={w} style={[styles.card, styles.warning, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name="warning-outline" size={20} color={theme.danger} />
+            <ThemedText type="small" style={styles.flex}>
+              {w}
             </ThemedText>
-          </PressableScale>
-        )}
+          </View>
+        ))}
+
+        <ListSection header="Подробно">
+          {rows.map((row) => (
+            <ListRow key={row.key} title={row.title} subtitle={row.detail} value={row.percent === null ? '—' : `${row.percent} %`} />
+          ))}
+        </ListSection>
+
+        <ListSection>
+          {!explanation && (
+            <ListRow
+              key="explain"
+              action
+              icon="sparkles-outline"
+              title={explaining ? explainWaitText : 'Объяснить с ИИ'}
+              onPress={explaining ? undefined : explain}
+              right={explaining ? <ActivityIndicator color={theme.tint} /> : undefined}
+            />
+          )}
+          <ListRow key="ask" action icon="chatbubble-ellipses-outline" title="Задать вопрос по этому расчёту" onPress={askInChat} />
+          <ListRow
+            key="pdf"
+            action
+            icon="share-outline"
+            title={pdfBusy ? 'Готовлю PDF…' : 'PDF-отчёт'}
+            accessibilityLabel="Поделиться PDF-отчётом"
+            onPress={pdfBusy ? undefined : sharePdfReport}
+            right={pdfBusy ? <ActivityIndicator color={theme.tint} /> : undefined}
+          />
+        </ListSection>
         {explainError && (
-          <ThemedText type="small" style={{ color: theme.danger }}>
+          <ThemedText type="small" style={[styles.pad, { color: theme.danger }]}>
             {explainError}
           </ThemedText>
         )}
         {explanation && (
           <FadeInItem>
-            <ThemedView type="backgroundElement" style={[styles.explain, { borderColor: theme.chat }]}>
+            <View style={[styles.card, styles.explain, { backgroundColor: theme.backgroundElement }]}>
               <View style={styles.checkHead}>
-                <Ionicons name="sparkles" size={16} color={theme.chatText} />
-                <ThemedText type="smallBold" style={[styles.flex, { color: theme.chatText }]}>
+                <Ionicons name="sparkles" size={16} color={theme.tint} />
+                <ThemedText type="smallBold" style={styles.flex}>
                   Объяснение ИИ
                 </ThemedText>
               </View>
               <ThemedText selectable>{plainFormulas(explanation.answer)}</ThemedText>
-              <ThemedText type="small" style={[styles.italic, { color: theme.chatText }]}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.italic}>
                 {explanation.disclaimer}
               </ThemedText>
               <SourceChips sources={explanation.sources} onOpen={setOpenSource} />
-            </ThemedView>
+            </View>
           </FadeInItem>
         )}
 
-        <PressableScale
-          accessibilityRole="button"
-          onPress={askInChat}
-          style={[styles.pdf, { borderColor: theme.chat, backgroundColor: theme.backgroundElement }]}>
-          <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.chatText} />
-          <ThemedText type="smallBold" style={{ color: theme.chatText }}>
-            Задать вопрос по этому расчёту
-          </ThemedText>
-        </PressableScale>
-
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Поделиться PDF-отчётом"
-          disabled={pdfBusy}
-          onPress={sharePdfReport}
-          style={[styles.pdf, { borderColor: theme.tint, backgroundColor: theme.backgroundElement }]}>
-          {pdfBusy ? <ActivityIndicator color={theme.tint} /> : <Ionicons name="share-outline" size={20} color={theme.tint} />}
-          <ThemedText type="smallBold" style={{ color: theme.tint }}>
-            {pdfBusy ? 'Готовлю PDF…' : 'PDF-отчёт'}
-          </ThemedText>
-        </PressableScale>
-
-        <ThemedText type="smallBold" style={styles.section}>
-          Ход расчёта
-        </ThemedText>
-        {result.steps.map((s, i) => (
-          <ThemedView key={`${s.title}-${i}`} type="backgroundElement" style={[styles.step, { borderColor: theme.border }]}>
-            <View style={styles.stepHead}>
-              <View style={[styles.stepN, { backgroundColor: theme.primary }]}>
-                <ThemedText type="smallBold" style={styles.stepNText}>
-                  {i + 1}
+        <ListSection header="Ход расчёта">
+          {result.steps.map((st, i) => (
+            <View key={`${st.title}-${i}`} style={styles.step}>
+              <ThemedText style={[styles.stepN, { color: theme.textSecondary }]}>{i + 1}</ThemedText>
+              <View style={styles.stepBody}>
+                <ThemedText style={styles.stepTitle}>{st.title}</ThemedText>
+                <ThemedText type="small" selectable style={styles.stepText}>
+                  {st.text}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.ref} selectable>
+                  {st.ref}
                 </ThemedText>
               </View>
-              <ThemedText type="smallBold" style={styles.flex}>
-                {s.title}
-              </ThemedText>
             </View>
-            <ThemedText type="small" selectable>
-              {s.text}
-            </ThemedText>
-            <ThemedText type="small" style={[styles.ref, { color: theme.normsText }]} selectable>
-              {s.ref}
-            </ThemedText>
-          </ThemedView>
-        ))}
-
-        <ThemedText type="smallBold" style={styles.section}>
-          Пометки
-        </ThemedText>
-        {result.notes
-          .filter((n) => n !== REPORT_DISCLAIMER)
-          .map((n) => (
-            <ThemedText key={n} type="small" themeColor="textSecondary">
-              • {n}
-            </ThemedText>
           ))}
+        </ListSection>
 
-        <ThemedView type="backgroundElement" style={[styles.disclaimer, { borderColor: theme.accent }]}>
-          <ThemedText type="smallBold" style={{ color: theme.accentText }}>
+        <ListSection header="Пометки">
+          {result.notes
+            .filter((n) => n !== REPORT_DISCLAIMER)
+            .map((n) => (
+              <View key={n} style={styles.note}>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.stepText}>
+                  {n}
+                </ThemedText>
+              </View>
+            ))}
+        </ListSection>
+
+        <View style={[styles.card, styles.disclaimer, { backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name="information-circle-outline" size={22} color={theme.text} />
+          <ThemedText type="smallBold" style={styles.flex}>
             {REPORT_DISCLAIMER}
           </ThemedText>
-        </ThemedView>
+        </View>
       </ScrollView>
       <SourceSheet source={openSource} onClose={() => setOpenSource(null)} />
     </ThemedView>
   );
 }
 
-function CheckCard({ row }: { row: CheckRow }) {
+/** Крупная цифра проверки: процент цветом «проходит / не проходит», название и полоска. */
+function BigNumber({ row }: { row: CheckRow }) {
   const theme = useTheme();
   const color = row.status === 'ok' ? theme.success : row.status === 'fail' ? theme.danger : theme.textSecondary;
   const width = row.percent === null ? 0 : Math.min(row.percent, 100);
   return (
-    <ThemedView
-      type="backgroundElement"
-      style={[styles.check, { borderColor: theme.border }]}
+    <View
+      style={[styles.card, styles.big, { backgroundColor: theme.backgroundElement }]}
       accessible
       accessibilityLabel={`${row.title}: ${row.status === 'ok' ? 'проходит' : row.status === 'fail' ? 'не проходит' : 'не проверено'}${row.percent === null ? '' : `, ${row.percent} процентов`}`}>
-      <View style={styles.checkHead}>
-        <ThemedText style={styles.icon}>{statusIcon(row.status)}</ThemedText>
-        <ThemedText type="smallBold" style={styles.flex}>
+      <View style={styles.bigHead}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.bigLabel} numberOfLines={1}>
           {row.title}
         </ThemedText>
-        <ThemedText type="smallBold" style={[styles.percent, { color }]}>
-          {row.percent === null ? '—' : `${row.percent} %`}
-        </ThemedText>
+        <Ionicons
+          name={row.status === 'ok' ? 'checkmark-circle' : row.status === 'fail' ? 'close-circle' : 'remove-circle-outline'}
+          size={18}
+          color={color}
+        />
       </View>
-      {row.percent !== null && (
-        <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
-          <View style={[styles.barFill, { width: `${width}%`, backgroundColor: color }]} />
-        </View>
-      )}
-      <ThemedText type="small" themeColor="textSecondary">
-        {row.detail}
+      <ThemedText style={[styles.bigValue, { color }]}>
+        {row.percent === null ? '—' : row.percent}
+        {row.percent !== null && <ThemedText style={[styles.bigUnit, { color }]}>%</ThemedText>}
       </ThemedText>
-    </ThemedView>
+      <View style={[styles.bar, { backgroundColor: theme.fill }]}>
+        <View style={[styles.barFill, { width: `${width}%`, backgroundColor: color }]} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.three, paddingBottom: Spacing.six },
-  title: { fontSize: 20, lineHeight: 28 },
+  content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: Spacing.six },
+  head: { paddingHorizontal: 4, gap: 2 },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
   flex: { flex: 1 },
-  verdict: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 2 },
-  verdictText: { fontSize: 17 },
-  rows: { gap: Spacing.two },
-  explain: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1.5, gap: Spacing.two },
+  pad: { paddingHorizontal: 16 },
+  card: { borderRadius: Radius.md, padding: Spacing.three },
+  verdict: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  verdictText: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
+  bigRow: { flexDirection: 'row', gap: 10 },
+  bigCell: { flex: 1 },
+  big: { gap: 4, paddingHorizontal: 12 },
+  bigHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  bigLabel: { flex: 1, fontSize: 13, lineHeight: 18 },
+  bigValue: { fontSize: 34, lineHeight: 41, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  bigUnit: { fontSize: 17, fontWeight: '600' },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 2 },
+  barFill: { height: 4, borderRadius: 2 },
+  warning: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
+  explain: { gap: Spacing.two },
   italic: { fontStyle: 'italic' },
-  warning: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1 },
-  check: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 6 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  icon: { fontSize: 20 },
-  percent: { fontSize: 18 },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3 },
-  pdf: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three - 2,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  section: { fontSize: 16, marginTop: Spacing.two },
-  step: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 6 },
-  stepHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  stepN: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  stepNText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16 },
-  ref: { fontSize: 12, lineHeight: 16 },
-  disclaimer: { padding: Spacing.three, borderRadius: Radius.sm, borderWidth: 1.5 },
+  step: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
+  stepN: { width: 20, fontSize: 15, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  stepBody: { flex: 1, gap: 3 },
+  stepTitle: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
+  stepText: { fontSize: 15, lineHeight: 20 },
+  ref: { fontSize: 13, lineHeight: 18 },
+  note: { paddingHorizontal: 16, paddingVertical: 10 },
+  disclaimer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

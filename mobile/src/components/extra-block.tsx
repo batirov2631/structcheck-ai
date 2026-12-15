@@ -1,15 +1,14 @@
 /**
- * Раскрывающийся блок «Дополнительно: другие специальности» для «Расчётов» и «Норм».
- * По умолчанию свёрнут; состояние не запоминается (решение автора 2026-12-15).
+ * Раскрывающийся блок «Дополнительно: другие специальности» для «Расчётов» и «Норм» (в стиле iOS:
+ * ячейка со стрелкой, раскрытое содержимое — ниже). По умолчанию свёрнут; состояние не запоминается
+ * (решение автора 2026-12-15).
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
@@ -29,57 +28,48 @@ export function ExtraBlock({
   const theme = useTheme();
   return (
     <View style={styles.wrap}>
-      <PressableScale
+      <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Дополнительно: другие специальности. ${subtitle}`}
         onPress={() => {
           haptic.tick();
           onToggle();
-        }}>
-        <ThemedView type="backgroundElement" style={[styles.header, { borderColor: theme.border }]}>
-          <View style={[styles.icon, { backgroundColor: theme.backgroundSelected }]}>
-            <Ionicons name="layers-outline" size={20} color={theme.tint} />
-          </View>
-          <View style={styles.flex}>
-            <ThemedText type="smallBold" style={styles.title}>
-              Дополнительно: другие специальности
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {subtitle}
-            </ThemedText>
-          </View>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.textSecondary} />
-        </ThemedView>
-      </PressableScale>
+        }}
+        style={({ pressed }) => [
+          styles.header,
+          { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
+        ]}>
+        <Ionicons name="layers-outline" size={22} color={theme.icon} style={styles.icon} />
+        <View style={styles.flex}>
+          <ThemedText style={styles.title}>Дополнительно: другие специальности</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
+            {subtitle}
+          </ThemedText>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textSecondary} />
+      </Pressable>
       {open && <View style={styles.body}>{children}</View>}
     </View>
   );
 }
 
-/** Заголовок специальности внутри блока: «РПЗС». */
+/** Заголовок специальности внутри блока: «РПЗС» (серый, как заголовок группы ячеек). */
 export function ExtraHeading({ children }: { children: ReactNode }) {
   return (
-    <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
+    <ThemedText themeColor="textSecondary" style={styles.heading}>
       {children}
     </ThemedText>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.two },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: 14,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-  },
-  icon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  flex: { flex: 1, gap: 2 },
-  title: { fontSize: 15 },
-  body: { gap: Spacing.two },
-  heading: { marginTop: Spacing.one, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 12 },
+  wrap: { gap: Spacing.three },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 11, borderRadius: Radius.md },
+  icon: { width: 26, textAlign: 'center' },
+  flex: { flex: 1, gap: 1 },
+  title: { fontSize: 17, lineHeight: 22 },
+  subtitle: { fontSize: 13, lineHeight: 18 },
+  body: { gap: Spacing.three },
+  heading: { paddingHorizontal: 16, textTransform: 'uppercase', letterSpacing: 0.2, fontSize: 13, lineHeight: 18 },
 });

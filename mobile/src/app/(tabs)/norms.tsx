@@ -1,19 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { LevelBadge, NormsStudyHeader } from '@/components/norms-study';
 import { BrokenFileBadge, StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/illustrations';
 import { ExtraBlock, ExtraHeading } from '@/components/extra-block';
-import { FadeInItem, PressableScale } from '@/components/motion';
-import { TabScreenScroll } from '@/components/tab-screen-scroll';
+import { PressableScale } from '@/components/motion';
+import { ListRow, ListSection } from '@/components/ios-list';
+import { LargeTitleScreen } from '@/components/large-title-screen';
+import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { SectionHeader } from '@/components/section-header';
-import { FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   CATALOG,
@@ -112,158 +112,107 @@ export default function NormsScreen() {
   const count = new Set([...groups, ...extra.flatMap((b) => b.groups)].flatMap((g) => g.documents.map((d) => d.id))).size;
 
   return (
-    <ThemedView style={styles.container}>
-      <TabScreenScroll
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.content}
-        header={
-          // Синяя шапка: заголовок, маленькие кнопки «Как читать номер» и «Словарь», поиск.
-          <SectionHeader section="norms">
-            <View style={styles.titleRow}>
-              <ThemedText type="title" style={styles.white}>
-                Нормы
-              </ThemedText>
-              <View style={styles.headerButtons}>
-                <HeaderPill icon="help-circle-outline" label="Номер" a11y="Как читать номер документа" onPress={() => router.push({ pathname: '/glossary', params: { show: 'number' } })} />
-                <HeaderPill icon="book-outline" label="Словарь" a11y="Словарь терминов" onPress={() => router.push('/glossary')} />
-              </View>
-            </View>
-            <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
-              <Ionicons name="search" size={18} color={theme.textSecondary} />
-              <TextInput
-                style={[styles.searchInput, { color: theme.text }]}
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Поиск по номеру или названию"
-                placeholderTextColor={theme.textSecondary}
-                returnKeyType="search"
-                autoCorrect={false}
-                accessibilityLabel="Поиск по нормам"
-              />
-              {isSearching && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Очистить поиск"
-                  hitSlop={10}
-                  onPress={() => setQuery('')}>
-                  <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
-                </Pressable>
-              )}
-            </View>
-          </SectionHeader>
-        }>
-        {/* Подборки под задачу. «Оформление чертежей» — тоже подборка. */}
-        {!isSearching && <NormsStudyHeader />}
+    <LargeTitleScreen title="Нормы" subtitle={`${myGroupName} · найдено ${count}`} keyboardShouldPersistTaps="handled">
+      <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по номеру или названию" accessibilityLabel="Поиск по нормам" />
 
-        <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
+      <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
+      <ChoiceChips options={filterOptions} value={filter} onChange={(v) => { haptic.tick(); setFilter(v); }} stretch />
 
-        <ChoiceChips options={filterOptions} value={filter} onChange={(v) => { haptic.tick(); setFilter(v); }} />
+      {/* Подборки под задачу и справка — строками списка (не больше 2 нажатий от вкладки). */}
+      {!isSearching && <NormsStudyHeader />}
+      {!isSearching && (
+        <ListSection header="Справка">
+          <ListRow
+            key="number"
+            icon="help-circle-outline"
+            title="Как читать номер документа"
+            onPress={() => router.push({ pathname: '/glossary', params: { show: 'number' } })}
+          />
+          <ListRow key="glossary" icon="book-outline" title="Словарь терминов" onPress={() => router.push('/glossary')} />
+        </ListSection>
+      )}
 
-        {!isFav && noOwnNorms && !isSearching && (
-          <ThemedView type="backgroundElement" style={styles.notice}>
-            <Ionicons name="time-outline" size={20} color={theme.tint} />
-            <ThemedText type="small" style={styles.flex}>
-              Нормы для {myGroupName} скоро появятся. Сверху — общие документы для всех специальностей,
-              нормы других специальностей — в блоке «Дополнительно» ниже.
-            </ThemedText>
-          </ThemedView>
-        )}
-
-        <View style={styles.summaryRow}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Найдено: {count}
-          </ThemedText>
-          {groups.length > 1 && !isSearching && (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!allOpen)}>
-              <ThemedText type="small" style={{ color: theme.tint }}>
-                {allOpen ? 'Свернуть все' : 'Развернуть все'}
-              </ThemedText>
-            </Pressable>
-          )}
-        </View>
-
-        {count === 0 && (
-          <ThemedView type="backgroundElement" style={styles.empty}>
-            <EmptyState
-              art="search"
-              title={isFav && !isSearching ? 'В избранном пусто' : 'Ничего не найдено'}
-              text={
-                isSearching
-                  ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
-                  : isFav
-                    ? 'Откройте документ и нажмите звёздочку ☆ в шапке — он появится здесь.'
-                    : `В разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
-              }
-            />
-            {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
-            {isFav && <EmptyAction label="Показать все документы" onPress={() => setFilter('all')} />}
-          </ThemedView>
-        )}
-
-        {groups.map((g) => (
-          <DocGroupView key={g.id} group={g} open={isOpen(g)} onToggle={() => toggleGroup(g)} isFavorite={isFavorite} />
-        ))}
-
-        {extraCount > 0 && (
-          <ExtraBlock
-            open={showExtra}
-            onToggle={() => setExtraOpen(!showExtra)}
-            subtitle={extra.map((b) => `${b.name} · ${b.count}`).join(', ')}>
-            {extra.map((b) => (
-              <View key={b.code} style={styles.group}>
-                <ExtraHeading>
-                  {b.name} · {b.count}
-                </ExtraHeading>
-                {b.groups.map((g) => {
-                  const key = `${kind}:${b.code}:${g.id}`;
-                  // Внутри «Дополнительно» разделы свёрнуты; сразу раскрыты только совсем маленькие специальности.
-                  const open = isSearching || (openState[key] ?? b.count <= EXTRA_OPEN_MAX_DOCS);
-                  return (
-                    <DocGroupView
-                      key={g.id}
-                      group={g}
-                      open={open}
-                      onToggle={() => setOpenState((s) => ({ ...s, [key]: !open }))}
-                      isFavorite={isFavorite}
-                    />
-                  );
-                })}
-              </View>
-            ))}
-          </ExtraBlock>
-        )}
-
-        <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-          Нормы — из официального каталога ЕГФНТД (new-shop.ksm.kz), ссылки проверены{' '}
-          {formatDate(CATALOG.meta.compiled)}. «Размещён в ЕГФНТД» не значит «действует»: редакцию
-          сверяйте по АГСК-1 на ksm.kz. ГОСТы — из прежнего списка, «статус уточняется» — их редакцию
-          ещё нужно сверить. Список работает без интернета; интернет нужен только для кнопки «Открыть».
+      {!isFav && noOwnNorms && !isSearching && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
+          Нормы для {myGroupName} скоро появятся. Сверху — общие документы для всех специальностей,
+          нормы других специальностей — в блоке «Дополнительно» ниже.
         </ThemedText>
-      </TabScreenScroll>
-    </ThemedView>
-  );
-}
+      )}
 
-/** Маленькая кнопка в синей шапке. */
-function HeaderPill({
-  icon,
-  label,
-  a11y,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  a11y: string;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.pill}>
-      <Ionicons name={icon} size={16} color="#FFFFFF" />
-      <ThemedText type="smallBold" style={styles.pillText}>
-        {label}
+      {count === 0 && (
+        <View style={[styles.empty, { backgroundColor: theme.backgroundElement }]}>
+          <EmptyState
+            art="search"
+            title={isFav && !isSearching ? 'В избранном пусто' : 'Ничего не найдено'}
+            text={
+              isSearching
+                ? `По запросу «${query.trim()}» в разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
+                : isFav
+                  ? 'Откройте документ и нажмите звёздочку ☆ в шапке — он появится здесь.'
+                  : `В разделе «${NORMS_KIND_LABELS[kind]}» документов нет.`
+            }
+          />
+          {isSearching && <EmptyAction label="Очистить поиск" onPress={() => setQuery('')} />}
+          {isFav && <EmptyAction label="Показать все документы" onPress={() => setFilter('all')} />}
+        </View>
+      )}
+
+      {groups.length > 0 && (
+        <View style={styles.groups}>
+          <View style={styles.summaryRow}>
+            <ThemedText style={[styles.summary, { color: theme.textSecondary }]}>
+              {isFav ? 'Избранное' : 'Документы'}
+            </ThemedText>
+            {groups.length > 1 && !isSearching && (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!allOpen)}>
+                <ThemedText style={[styles.summaryAction, { color: theme.tint }]}>
+                  {allOpen ? 'Свернуть все' : 'Развернуть все'}
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
+          {groups.map((g) => (
+            <DocGroupView key={g.id} group={g} open={isOpen(g)} onToggle={() => toggleGroup(g)} isFavorite={isFavorite} />
+          ))}
+        </View>
+      )}
+
+      {extraCount > 0 && (
+        <ExtraBlock
+          open={showExtra}
+          onToggle={() => setExtraOpen(!showExtra)}
+          subtitle={extra.map((b) => `${b.name} · ${b.count}`).join(', ')}>
+          {extra.map((b) => (
+            <View key={b.code} style={styles.groups}>
+              <ExtraHeading>
+                {b.name} · {b.count}
+              </ExtraHeading>
+              {b.groups.map((g) => {
+                const key = `${kind}:${b.code}:${g.id}`;
+                // Внутри «Дополнительно» разделы свёрнуты; сразу раскрыты только совсем маленькие специальности.
+                const open = isSearching || (openState[key] ?? b.count <= EXTRA_OPEN_MAX_DOCS);
+                return (
+                  <DocGroupView
+                    key={g.id}
+                    group={g}
+                    open={open}
+                    onToggle={() => setOpenState((s) => ({ ...s, [key]: !open }))}
+                    isFavorite={isFavorite}
+                  />
+                );
+              })}
+            </View>
+          ))}
+        </ExtraBlock>
+      )}
+
+      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
+        Нормы — из официального каталога ЕГФНТД (new-shop.ksm.kz), ссылки проверены{' '}
+        {formatDate(CATALOG.meta.compiled)}. «Размещён в ЕГФНТД» не значит «действует»: редакцию
+        сверяйте по АГСК-1 на ksm.kz. ГОСТы — из прежнего списка, «статус уточняется» — их редакцию
+        ещё нужно сверить. Список работает без интернета; интернет нужен только для кнопки «Открыть».
       </ThemedText>
-    </PressableScale>
+    </LargeTitleScreen>
   );
 }
 
@@ -281,27 +230,25 @@ function DocGroupView({
 }) {
   const theme = useTheme();
   return (
-    <View style={styles.group}>
-      <PressableScale
+    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${g.name}, документов: ${g.documents.length}`}
-        onPress={onToggle}>
-        <ThemedView type="backgroundSelected" style={styles.groupHeader}>
-          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={theme.textSecondary} />
-          <ThemedText type="smallBold" style={styles.groupTitle}>
-            {g.name}
-          </ThemedText>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            {g.documents.length}
-          </ThemedText>
-        </ThemedView>
-      </PressableScale>
+        onPress={onToggle}
+        style={({ pressed }) => [styles.groupHeader, pressed && { backgroundColor: theme.backgroundSelected }]}>
+        <ThemedText style={styles.groupTitle}>{g.name}</ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.groupCount}>
+          {g.documents.length}
+        </ThemedText>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textSecondary} />
+      </Pressable>
       {open &&
-        g.documents.map((d, i) => (
-          <FadeInItem key={d.id} index={i}>
+        g.documents.map((d) => (
+          <View key={d.id}>
+            <View style={[styles.separator, { backgroundColor: theme.separator }]} />
             <DocumentRow doc={d} favorite={isFavorite(d.id)} />
-          </FadeInItem>
+          </View>
         ))}
     </View>
   );
@@ -324,99 +271,55 @@ function EmptyAction({ label, onPress }: { label: string; onPress: () => void })
 function DocumentRow({ doc, favorite }: { doc: NormDocument; favorite: boolean }) {
   const theme = useTheme();
   return (
-    <PressableScale
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${doc.number}${favorite ? ', в избранном' : ''}`}
-      onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}>
-      <ThemedView type="backgroundElement" style={[styles.doc, { borderColor: theme.border }]}>
-        <View style={styles.flex}>
-          <View style={styles.numberRow}>
-            {favorite && <Ionicons name="star" size={14} color={theme.accent} />}
-            <ThemedText type="smallBold" style={styles.flexShrink}>
-              {doc.number}
-            </ThemedText>
-          </View>
-          <ThemedText type="small" themeColor="textSecondary">
-            {doc.title}
-          </ThemedText>
-          <View style={styles.badges}>
-            {doc.subgroup && doc.subgroup !== 'НТП' && doc.subgroup !== 'other' && (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.subgroup}>
-                {doc.subgroup}
-              </ThemedText>
-            )}
-            {!isGost(doc) && <LevelBadge doc={doc} />}
-            <StatusBadge doc={doc} />
-            {isFileBroken(doc) && <BrokenFileBadge />}
-          </View>
+      onPress={() => router.push({ pathname: '/norm/[id]', params: { id: doc.id } })}
+      style={({ pressed }) => [styles.doc, pressed && { backgroundColor: theme.backgroundSelected }]}>
+      <View style={styles.flex}>
+        <View style={styles.numberRow}>
+          {favorite && <Ionicons name="star" size={14} color={theme.accent} />}
+          <ThemedText style={[styles.docNumber, styles.flexShrink]}>{doc.number}</ThemedText>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-      </ThemedView>
-    </PressableScale>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.docTitle}>
+          {doc.title}
+        </ThemedText>
+        <View style={styles.badges}>
+          {doc.subgroup && doc.subgroup !== 'НТП' && doc.subgroup !== 'other' && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.subgroup}>
+              {doc.subgroup}
+            </ThemedText>
+          )}
+          {!isGost(doc) && <LevelBadge doc={doc} />}
+          <StatusBadge doc={doc} />
+          {isFileBroken(doc) && <BrokenFileBadge />}
+        </View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
-  white: { color: '#FFFFFF' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  headerButtons: { flexDirection: 'row', gap: Spacing.two },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.7)',
-  },
-  pillText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18 },
-  flex: { flex: 1, gap: 4 },
+  flex: { flex: 1, gap: 3 },
   flexShrink: { flexShrink: 1 },
-  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.one },
-  subgroup: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: 14,
-    borderRadius: Radius.md,
-  },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 12, fontFamily: FontFamily[500] },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: 14,
-  },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  empty: { padding: Spacing.four, borderRadius: 14, gap: Spacing.three, alignItems: 'center' },
-  center: { textAlign: 'center' },
+  note: { paddingHorizontal: 16, fontSize: 13, lineHeight: 18 },
+  groups: { gap: Spacing.three },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
+  summary: { fontSize: 13, lineHeight: 18, textTransform: 'uppercase', letterSpacing: 0.2 },
+  summaryAction: { fontSize: 15, lineHeight: 20 },
+  empty: { padding: Spacing.four, borderRadius: Radius.md, gap: Spacing.three, alignItems: 'center' },
   emptyAction: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.four, borderRadius: 999 },
   emptyActionText: { color: '#ffffff' },
-  group: { gap: Spacing.two },
-  groupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: 14,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.md,
-  },
-  groupTitle: { flex: 1 },
-  doc: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    padding: 14,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    marginLeft: Spacing.three,
-  },
-  footer: { marginTop: Spacing.two },
-  pressed: { opacity: 0.6 },
+  card: { borderRadius: Radius.md, overflow: 'hidden' },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 },
+  groupTitle: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  groupCount: { fontSize: 17, lineHeight: 22 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  doc: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 16, paddingVertical: 10 },
+  docNumber: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
+  docTitle: { fontSize: 13, lineHeight: 18 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.one, marginTop: 2 },
+  subgroup: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
 });

@@ -77,9 +77,10 @@ const styles = StyleSheet.create({
   brand: { gap: Spacing.three, marginBottom: Spacing.two },
   question: { fontSize: 20, marginBottom: Spacing.two },
   card: {
-    padding: Spacing.four,
-    borderRadius: 16,
-    gap: Spacing.one,
+    paddingVertical: 14,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 12,
+    gap: 2,
   },
-  cardTitle: { fontSize: 20, lineHeight: 28 },
+  cardTitle: { fontSize: 17, lineHeight: 22 },
 });

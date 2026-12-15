@@ -1,16 +1,16 @@
 /**
  * Вкладка «Нормы» для студентов: лента «Подборки под задачу», разбор номера документа
- * и метка уровня «Базовый / Специальный». «Как читать номер» и «Словарь» — кнопки в синей шапке.
+ * и метка уровня «Базовый / Специальный». «Как читать номер» и «Словарь» — строки списка «Справка».
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { PressableScale } from '@/components/motion';
+import { ListRow, ListSection } from '@/components/ios-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing, Type } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { NormDocument } from '@/norms/catalog';
 import { COLLECTIONS, GLOSSARY, LEVEL_LABELS, levelOf } from '@/norms/study';
@@ -28,34 +28,21 @@ export function LevelBadge({ doc }: { doc: Pick<NormDocument, 'number'> }) {
   );
 }
 
-/** Лента подборок под задачу (данные — data/norms/collections.json). */
+/** Подборки под задачу (данные — data/norms/collections.json) — строками списка. */
 export function NormsStudyHeader() {
-  const theme = useTheme();
   return (
-    <View style={styles.block}>
-      <ThemedText style={Type.section}>Подборки под задачу</ThemedText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
-        {COLLECTIONS.collections.map((c) => (
-          <PressableScale
-            key={c.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${c.title}, документов: ${c.docs.length}`}
-            onPress={() => router.push({ pathname: '/collection/[id]', params: { id: c.id } })}>
-            <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
-              <View style={[styles.icon, { backgroundColor: theme.normsSoft }]}>
-                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={22} color={theme.normsText} />
-              </View>
-              <ThemedText type="smallBold" style={styles.cardTitle} numberOfLines={3}>
-                {c.title}
-              </ThemedText>
-              <ThemedText type="smallBold" style={[styles.count, { color: theme.normsText }]}>
-                {c.docs.length} док.
-              </ThemedText>
-            </ThemedView>
-          </PressableScale>
-        ))}
-      </ScrollView>
-    </View>
+    <ListSection header="Подборки под задачу">
+      {COLLECTIONS.collections.map((c) => (
+        <ListRow
+          key={c.id}
+          icon={c.icon as keyof typeof Ionicons.glyphMap}
+          title={c.title}
+          value={`${c.docs.length}`}
+          accessibilityLabel={`${c.title}, документов: ${c.docs.length}`}
+          onPress={() => router.push({ pathname: '/collection/[id]', params: { id: c.id } })}
+        />
+      ))}
+    </ListSection>
   );
 }
 

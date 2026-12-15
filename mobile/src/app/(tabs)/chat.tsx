@@ -13,11 +13,13 @@ import {
 } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
-import { SectionHeader } from '@/components/section-header';
 import { FadeInItem, PressableScale } from '@/components/motion';
+import { ListRow, ListSection } from '@/components/ios-list';
+import { ProfileButton } from '@/components/profile-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, SYSTEM_FONT } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
@@ -65,6 +67,7 @@ export default function ChatScreen() {
   const tabBarHeight = useTabBarHeight();
   const keyboardShown = useKeyboardShown();
   const attached = useAttachedCalc();
+  const insets = useSafeAreaInsets();
 
   if (profile === null) return null;
   const hasServer = address.ok;
@@ -133,33 +136,30 @@ export default function ChatScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}>
-        <SectionHeader section="chat">
-          <View style={styles.titleRow}>
-            <View style={[styles.aiMark, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
-              <Ionicons name="sparkles" size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.flex}>
-              <ThemedText type="title" style={styles.white}>
-                ИИ-чат
-              </ThemedText>
-              <ThemedText type="smallBold" style={[styles.white, styles.dim]}>
-                Gemini · вопросы о строительных нормах
-              </ThemedText>
-            </View>
-            {(messages.length > 0 || attached) && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Очистить переписку"
-                hitSlop={10}
-                onPress={() => {
-                  setMessages([]);
-                  detachCalc();
-                }}>
-                <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
-              </Pressable>
-            )}
+        {/* Шапка в стиле iOS: крупный заголовок, очистка переписки и аватарка профиля. */}
+        <View style={[styles.header, { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.separator }]}>
+          <View style={styles.flex}>
+            <ThemedText type="title" accessibilityRole="header">
+              ИИ
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Gemini · вопросы о строительных нормах
+            </ThemedText>
           </View>
-        </SectionHeader>
+          {(messages.length > 0 || attached) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Очистить переписку"
+              hitSlop={10}
+              onPress={() => {
+                setMessages([]);
+                detachCalc();
+              }}>
+              <Ionicons name="trash-outline" size={22} color={theme.tint} />
+            </Pressable>
+          )}
+          <ProfileButton />
+        </View>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
@@ -207,24 +207,15 @@ export default function ChatScreen() {
           {/* Примеры вопросов под группу: нажатие сразу отправляет вопрос. */}
           {hasServer && messages.length === 0 && (
             <View style={styles.suggestions}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Спросите о строительных нормах РК, например:
-              </ThemedText>
-              {suggestionsFor(profile.groupId).map((q, i) => (
-                <FadeInItem key={q} index={i}>
-                  <PressableScale
-                    accessibilityRole="button"
-                    accessibilityHint="Отправить этот вопрос"
-                    disabled={isThinking}
-                    onPress={() => send(q)}
-                    style={[styles.suggestion, { backgroundColor: theme.chatSoft, borderColor: theme.chatSoft }]}>
-                    <Ionicons name="sparkles-outline" size={16} color={theme.chatText} />
-                    <ThemedText type="small" style={styles.flex}>
-                      {q}
-                    </ThemedText>
-                  </PressableScale>
-                </FadeInItem>
-              ))}
+              <ListSection header="Спросите, например">
+                {suggestionsFor(profile.groupId).map((q) => (
+                  <ListRow key={q} icon="sparkles-outline" title={q} onPress={isThinking ? undefined : () => send(q)} chevron={false} />
+                ))}
+              </ListSection>
+              <ListSection header="Ещё с ИИ" footer="Сфотографируйте эскиз или условие задачи в форме балки — ИИ заполнит поля, расчёт делает код.">
+                <ListRow key="photo" icon="camera-outline" title="Данные балки с фото" onPress={() => router.push('/steel-beam')} />
+                <ListRow key="norms" icon="book-outline" title="Каталог норм и ГОСТов" onPress={() => router.navigate('/norms')} />
+              </ListSection>
             </View>
           )}
 
@@ -290,7 +281,7 @@ export default function ChatScreen() {
             <Ionicons
               name="arrow-up-circle"
               size={38}
-              color={canSend ? theme.chat : theme.backgroundSelected}
+              color={canSend ? theme.tint : theme.backgroundSelected}
             />
           </Pressable>
         </GlassSurface>
@@ -304,7 +295,7 @@ function Bubble({ message, onOpenSource }: { message: Message; onOpenSource: (s:
   const theme = useTheme();
   if (message.role === 'user') {
     return (
-      <View style={[styles.bubble, styles.right, { backgroundColor: theme.chat, borderColor: theme.chat }]}>
+      <View style={[styles.bubble, styles.right, { backgroundColor: theme.tint, borderColor: theme.tint }]}>
         <ThemedText style={styles.white} selectable>
           {message.text}
         </ThemedText>
@@ -340,7 +331,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   white: { color: '#FFFFFF' },
   dim: { opacity: 0.85 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: 20,
+    paddingBottom: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   aiMark: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   aiLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 },
   aiLabelText: { fontSize: 12, lineHeight: 16 },
@@ -355,7 +353,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   bannerText: { flexShrink: 1, fontSize: 13, lineHeight: 17 },
-  suggestions: { gap: Spacing.two, marginTop: Spacing.two },
+  suggestions: { gap: Spacing.four, marginTop: Spacing.two },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -374,7 +372,7 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center', marginTop: Spacing.three },
   clear: { alignSelf: 'center', padding: Spacing.one },
-  bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: Radius.lg, borderWidth: 1 },
+  bubble: { maxWidth: '85%', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
   left: { alignSelf: 'flex-start', borderBottomLeftRadius: 4 },
   right: { alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   errorBubble: { borderWidth: 1, gap: 2 },
@@ -405,7 +403,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two + 2,
     paddingHorizontal: Spacing.three,
     borderRadius: 18,
-    fontFamily: FontFamily[500],
+    fontFamily: SYSTEM_FONT,
   },
   pressed: { opacity: 0.6 },
 });

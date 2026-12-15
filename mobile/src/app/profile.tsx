@@ -16,6 +16,7 @@ import { useServerAddress } from '@/chat/use-server-address';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField } from '@/components/date-time-field';
 import { AvatarView } from '@/components/avatar-view';
+import { ListRow, ListSection } from '@/components/ios-list';
 import { LargeTitleScreen } from '@/components/large-title-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -80,82 +81,81 @@ export default function ProfileScreen() {
           </View>
         </ThemedView>
 
-        <ActionRow label="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
-        <ActionRow label="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
+        <ListSection>
+          <ListRow key="name" icon="person-outline" title="Изменить имя" onPress={() => router.push({ pathname: '/name', params: { mode: 'edit' } })} />
+          <ListRow key="avatar" icon="happy-outline" title="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
+        </ListSection>
+
+        <ListSection header="Учёба и работа" footer="«Сменить роль» — заново: роль, школа, группа и курс.">
+          <ListRow
+            key="group"
+            icon="people-outline"
+            title="Группа"
+            value={group?.name ?? profile.groupId}
+            onPress={() => router.push({ pathname: '/school', params: { mode: 'group' } })}
+          />
+          <ListRow
+            key="role"
+            icon="swap-horizontal-outline"
+            title="Сменить роль"
+            value={ROLE_LABELS[profile.role]}
+            onPress={() => router.push({ pathname: '/welcome', params: { mode: 'edit' } })}
+          />
+        </ListSection>
 
         <FullNameCard />
 
-        <ActionRow
-          label="Сменить группу"
-          onPress={() => router.push({ pathname: '/school', params: { mode: 'group' } })}
-        />
-        <ActionRow
-          label="Сменить роль"
-          hint="Заново: роль, школа, группа и курс"
-          onPress={() => router.push({ pathname: '/welcome', params: { mode: 'edit' } })}
-        />
-
         {profile.role === 'student' && (
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <View style={styles.switchRow}>
-              <ThemedText type="smallBold" style={styles.switchLabel}>
-                Начало семестра
-              </ThemedText>
-              <DateTimeField
-                mode="date"
-                value={isoToDate(settings.semesterStart)}
-                displayValue={formatDate(settings.semesterStart)}
-                onChange={(d) => updateSettings({ semesterStart: dateToIso(d) })}
-                accessibilityLabel="Начало семестра"
-              />
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              От этой даты считаются номера недель в расписании: её неделя (пн–вс) — неделя № 1.
-              Для второго семестра поставьте его первый день.
-            </ThemedText>
-            <View style={[styles.switchRow, styles.separated, { borderTopColor: theme.border }]}>
-              <ThemedText type="smallBold" style={styles.switchLabel}>
-                Поменять чётность недель
-              </ThemedText>
-              <Switch
-                value={settings.paritySwapped}
-                onValueChange={(paritySwapped) => updateSettings({ paritySwapped })}
-                accessibilityLabel="Поменять чётность недель"
-              />
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              Включите, если номер недели совпадает с порталом вуза, а «чётная / нечётная» — наоборот.
-            </ThemedText>
-          </ThemedView>
+          <ListSection
+            header="Расписание"
+            footer="От начала семестра считаются номера недель: его неделя (пн–вс) — неделя № 1. Для второго семестра поставьте его первый день. Чётность меняйте, если номер недели совпадает с порталом вуза, а «чётная / нечётная» — наоборот.">
+            <ListRow
+              key="semester"
+              icon="calendar-outline"
+              title="Начало семестра"
+              right={
+                <DateTimeField
+                  mode="date"
+                  value={isoToDate(settings.semesterStart)}
+                  displayValue={formatDate(settings.semesterStart)}
+                  onChange={(d) => updateSettings({ semesterStart: dateToIso(d) })}
+                  accessibilityLabel="Начало семестра"
+                />
+              }
+            />
+            <ListRow
+              key="parity"
+              icon="repeat-outline"
+              title="Поменять чётность недель"
+              right={
+                <Switch
+                  value={settings.paritySwapped}
+                  onValueChange={(paritySwapped) => updateSettings({ paritySwapped })}
+                  accessibilityLabel="Поменять чётность недель"
+                />
+              }
+            />
+          </ListSection>
         )}
 
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="smallBold" style={styles.switchLabel}>
-            Тема
-          </ThemedText>
-          <ChoiceChips
-            options={THEME_OPTIONS}
-            value={settings.theme}
-            onChange={(theme) => updateSettings({ theme })}
-            stretch
-          />
-        </ThemedView>
+        <ListSection header="Оформление">
+          <View key="theme" style={styles.cellPad}>
+            <ChoiceChips options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => updateSettings({ theme })} stretch />
+          </View>
+        </ListSection>
 
         {/* PIN хранится в Связке ключей iPhone (SecureStore) — в браузере её нет, поэтому в веб-версии скрыт. */}
         {Platform.OS !== 'web' && (
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <View style={styles.switchRow}>
-            <ThemedText type="smallBold" style={styles.switchLabel}>
-              Вход по коду
-            </ThemedText>
-            <Switch value={hasPin} onValueChange={togglePin} accessibilityLabel="Вход по коду" />
-          </View>
-          <ThemedText type="small" themeColor="textSecondary">
-            Код из 4 цифр спрашивается при запуске приложения. Это защита от случайного доступа,
-            например если телефон взял кто-то другой, а не банковская безопасность. Не используйте
-            код от банковской карты.
-          </ThemedText>
-        </ThemedView>
+          <ListSection
+            header="Безопасность"
+            footer="Код из 4 цифр спрашивается при запуске приложения. Это защита от случайного доступа, например если телефон взял кто-то другой, а не банковская безопасность. Не используйте код от банковской карты.">
+            <ListRow
+              key="pin"
+              icon="lock-closed-outline"
+              title="Вход по коду"
+              right={<Switch value={hasPin} onValueChange={togglePin} accessibilityLabel="Вход по коду" />}
+            />
+          </ListSection>
         )}
 
         <DeveloperSection />
@@ -175,12 +175,12 @@ function FullNameCard() {
   }
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="smallBold" style={styles.switchLabel}>
-        ФИО для отчётов
-      </ThemedText>
+    <ListSection
+      header="ФИО для отчётов"
+      footer="Необязательно. Выводится в PDF-отчёте вместе с группой и курсом; если поле пустое — в отчёт попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.">
       <TextInput
-        style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
+        key="fio"
+        style={[styles.cellInput, { color: theme.text }]}
         value={draft}
         onChangeText={setDraft}
         onEndEditing={save}
@@ -194,11 +194,7 @@ function FullNameCard() {
         returnKeyType="done"
         accessibilityLabel="ФИО для отчётов, необязательно"
       />
-      <ThemedText type="small" themeColor="textSecondary">
-        Необязательно. Выводится в PDF-отчёте вместе с группой и курсом; если поле пустое — в отчёт
-        попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.
-      </ThemedText>
-    </ThemedView>
+    </ListSection>
   );
 }
 
@@ -208,17 +204,17 @@ function DeveloperSection() {
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.devSection}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
-        hitSlop={8}
-        style={styles.devHeader}>
-        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={16} color={theme.textSecondary} />
-        <ThemedText type="small" themeColor="textSecondary">
-          Для разработчика
-        </ThemedText>
-      </Pressable>
+      <ListSection>
+        <ListRow
+          key="dev"
+          icon="code-slash-outline"
+          title="Для разработчика"
+          subtitle="Сервер ИИ-чата"
+          chevron={false}
+          right={<Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textSecondary} />}
+          onPress={() => setOpen((v) => !v)}
+        />
+      </ListSection>
       {open && <ServerCard />}
     </View>
   );
@@ -364,7 +360,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { gap: Spacing.three },
   headerCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: 12 },
-  card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
+  card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
+  cellPad: { padding: 12 },
+  cellInput: { fontSize: 17, paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   avatarRing: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 34 },

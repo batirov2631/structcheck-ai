@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
+import { ListRow, ListSection } from '@/components/ios-list';
 import { PressableScale } from '@/components/motion';
 import { FormField } from '@/components/number-field';
 import { ThemedText } from '@/components/themed-text';
@@ -226,67 +227,49 @@ export default function SteelBeamInputScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
-        {/* Примеры для показа: кнопка только заполняет поля, считает код по кнопке «Проверить». */}
-        <View style={styles.demo}>
-          <ThemedText type="smallBold" style={styles.demoTitle}>
-            Заполнить примером
-          </ThemedText>
-          <View style={styles.demoRow}>
-            {DEMO_EXAMPLES.map((ex) => (
-              <PressableScale
-                key={ex.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${ex.title}: ${ex.caption}`}
-                accessibilityState={{ selected: demoId === ex.id }}
-                onPress={() => applyDemo(ex)}
-                style={[
-                  styles.demoButton,
-                  { backgroundColor: theme.backgroundElement, borderColor: demoId === ex.id ? theme.tint : theme.border },
-                ]}>
-                <ThemedText type="smallBold" style={{ color: theme.tint }}>
-                  {ex.title}
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {ex.caption}
-                </ThemedText>
-              </PressableScale>
-            ))}
-          </View>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.demoNote}>
-            Примеры для демонстрации. Данные можно изменить
-          </ThemedText>
-        </View>
+        {/* Примеры для показа: строка только заполняет поля, считает код по кнопке «Проверить». */}
+        <ListSection header="Заполнить примером" footer="Примеры для демонстрации. Данные можно изменить">
+          {DEMO_EXAMPLES.map((ex) => (
+            <ListRow
+              key={ex.id}
+              action
+              title={ex.title}
+              subtitle={ex.caption}
+              accessibilityLabel={`${ex.title}: ${ex.caption}`}
+              onPress={() => applyDemo(ex)}
+              right={demoId === ex.id ? <Ionicons name="checkmark" size={22} color={theme.tint} /> : undefined}
+            />
+          ))}
+        </ListSection>
 
-        <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
-          <ThemedText type="smallBold">Проверка по СП РК EN 1993-1-1:2005/2011</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. Изгиб, срез, прогиб. Балка
-            раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).
-          </ThemedText>
-        </ThemedView>
-
-        <View style={styles.buttons}>
-          <ActionButton
+        <ListSection
+          header="Проверка по СП РК EN 1993-1-1:2005/2011"
+          footer="Прокатный двутавр, шарнирная балка, равномерная нагрузка по всему пролёту. Изгиб, срез, прогиб. Балка раскреплена от бокового выпучивания (устойчивость плоской формы изгиба не проверяется).">
+          <ListRow
+            key="sketch"
+            action
             icon="image-outline"
-            label={photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Заполнить по фото эскиза'}
-            busy={photoBusy !== null}
-            onPress={() => askPhoto('sketch')}
+            title={photoBusy === 'sketch' ? 'Распознаю эскиз…' : 'Заполнить по фото эскиза'}
+            onPress={photoBusy ? undefined : () => askPhoto('sketch')}
+            right={photoBusy === 'sketch' ? <ActivityIndicator color={theme.tint} /> : undefined}
           />
-          <ActionButton
+          <ListRow
+            key="section"
+            action
             icon="camera-outline"
-            label={photoBusy === 'section' ? 'Распознаю строку…' : 'Заполнить по фото строки сортамента'}
-            busy={photoBusy !== null}
-            onPress={() => askPhoto('section')}
+            title={photoBusy === 'section' ? 'Распознаю строку…' : 'Заполнить по фото строки сортамента'}
+            onPress={photoBusy ? undefined : () => askPhoto('section')}
+            right={photoBusy === 'section' ? <ActivityIndicator color={theme.tint} /> : undefined}
           />
-          <ActionButton icon="book-outline" label="Пример из НТП" onPress={askExample} />
-          {notice && (
-            <ThemedText type="small" style={{ color: notice.tone === 'error' ? theme.danger : theme.accentText }}>
-              {notice.text}
-            </ThemedText>
-          )}
-        </View>
+          <ListRow key="ntp" action icon="book-outline" title="Пример из НТП" onPress={askExample} />
+        </ListSection>
+        {notice && (
+          <ThemedText type="small" style={[styles.notice, { color: notice.tone === 'error' ? theme.danger : theme.accentText }]}>
+            {notice.text}
+          </ThemedText>
+        )}
 
-        <ThemedText type="smallBold" style={styles.section}>
+        <ThemedText themeColor="textSecondary" style={styles.section}>
           Профиль и сталь
         </ThemedText>
         <View style={styles.field}>
@@ -333,12 +316,12 @@ export default function SteelBeamInputScreen() {
           )}
         </View>
 
-        <ThemedText type="smallBold" style={styles.section}>
+        <ThemedText themeColor="textSecondary" style={styles.section}>
           Сечение (из сортамента)
         </ThemedText>
         {SECTION_FIELDS.map(field)}
 
-        <ThemedText type="smallBold" style={styles.section}>
+        <ThemedText themeColor="textSecondary" style={styles.section}>
           Балка и нагрузки
         </ThemedText>
         {BEAM_FIELDS.map(field)}
@@ -357,59 +340,14 @@ export default function SteelBeamInputScreen() {
   );
 }
 
-function ActionButton({
-  icon,
-  label,
-  busy = false,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  busy?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={busy}
-      onPress={onPress}
-      style={[styles.action, { borderColor: theme.tint, backgroundColor: theme.backgroundElement }]}>
-      {busy ? <ActivityIndicator color={theme.tint} /> : <Ionicons name={icon} size={20} color={theme.tint} />}
-      <ThemedText type="smallBold" style={[styles.actionText, { color: theme.tint }]}>
-        {label}
-      </ThemedText>
-    </PressableScale>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.three, paddingBottom: Spacing.six },
-  card: { padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1, gap: 4 },
-  buttons: { gap: Spacing.two },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three - 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  actionText: { flexShrink: 1, textAlign: 'center' },
-  section: { fontSize: 16, marginTop: Spacing.two },
+  content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
+  notice: { paddingHorizontal: 16, marginTop: -Spacing.two },
+  section: { fontSize: 13, lineHeight: 18, fontWeight: '400', textTransform: 'uppercase', letterSpacing: 0.2, paddingHorizontal: 16, marginTop: Spacing.three },
   field: { gap: Spacing.one },
-  text: { fontSize: 18, paddingVertical: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: 10 },
-  checkButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
-  checkText: { color: '#ffffff', fontSize: 17 },
-  disclaimer: { fontStyle: 'italic' },
-  demo: { gap: Spacing.two },
-  demoTitle: { fontSize: 16 },
-  // На телефоне кнопки друг под другом, на широком экране — в ряд.
-  demoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  demoButton: { flexGrow: 1, flexBasis: 200, gap: 2, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1.5 },
-  demoNote: { fontSize: 12, lineHeight: 16 },
+  text: { fontSize: 17, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: 10 },
+  checkButton: { minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
+  checkText: { color: '#ffffff', fontSize: 17, fontWeight: '600' },
+  disclaimer: { textAlign: 'center' },
 });
