@@ -247,6 +247,51 @@ export function formWarnings(input: SteelBeamInput): string[] {
 }
 
 /** Применить пример: поля примера заменяют введённое, остальные очищаются (чтобы не смешать с чужими числами). */
+export interface DemoExample {
+  id: string;
+  /** Надпись на кнопке. */
+  title: string;
+  /** Мелкая подпись под надписью. */
+  caption: string;
+  form: SteelForm;
+}
+
+/** IPE 300, S235, L = 6 м — контрольный пример автора (данные автора, 2026-12-15). */
+const DEMO_IPE300: SteelForm = {
+  designation: 'IPE 300',
+  grade: 'S235',
+  values: {
+    h: '300', b: '150', tw: '7,1', tf: '10,7', r: '15', A: '53,8', Iy: '8356', Wpl: '628', Wel: '557',
+    L: '6', qEd: '30', qSls: '20', n: '250',
+  },
+};
+
+/**
+ * «Заполнить примером» для показа: кнопка только заполняет поля, считает код по кнопке «Проверить».
+ * Ожидаемые результаты (по расчёту, см. тесты): 1 — 91/26/80 проходит; 2 — 110/31/104 не проходит;
+ * 3 — предупреждение «перепутаны Wpl и Wel», изгиб 103 %.
+ */
+export const DEMO_EXAMPLES: DemoExample[] = [
+  { id: 'demo-pass', title: 'Пример 1 — проходит', caption: 'IPE 300, S235, L = 6 м, qEd = 30 кН/м', form: DEMO_IPE300 },
+  {
+    id: 'demo-fail',
+    title: 'Пример 2 — не проходит',
+    caption: 'та же балка, qEd = 36 кН/м',
+    form: { ...DEMO_IPE300, values: { ...DEMO_IPE300.values, qEd: '36', qSls: '26' } },
+  },
+  {
+    id: 'demo-swap',
+    title: 'Пример 3 — ошибка ввода',
+    caption: 'перепутаны Wpl,y и Wel,y',
+    form: { ...DEMO_IPE300, values: { ...DEMO_IPE300.values, Wpl: '557', Wel: '628' } },
+  },
+];
+
+/** Новая копия данных примера: дальше поля правятся вручную, пример не меняется. */
+export function applyDemoExample(ex: DemoExample): SteelForm {
+  return { designation: ex.form.designation, grade: ex.form.grade, values: { ...ex.form.values } };
+}
+
 export function applyExample(ex: NtpExample): SteelForm {
   return { designation: ex.form.designation, grade: ex.form.grade, values: { ...ex.form.values } };
 }

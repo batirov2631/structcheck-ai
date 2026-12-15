@@ -23,9 +23,11 @@ import { applyToFields, requestFieldsFor, type PhotoStatus } from '@/photo/apply
 import { extractFromPhoto } from '@/photo/client';
 import { pickPhoto } from '@/photo/pick';
 import {
+  applyDemoExample,
   applyExample,
   BEAM_FIELDS,
   CALC_ID,
+  DEMO_EXAMPLES,
   EMPTY_FORM,
   formWarnings,
   NTP_EXAMPLES,
@@ -36,6 +38,7 @@ import {
   SKETCH_TITLE,
   applySketch,
   sketchRequestFields,
+  type DemoExample,
   type NtpExample,
   type SteelForm,
 } from '@/steel/form';
@@ -63,6 +66,8 @@ export default function SteelBeamInputScreen() {
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   const [photoBusy, setPhotoBusy] = useState<PhotoMode | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // Какой пример подставлен последним (рамка у кнопки); правка полей пример не сбрасывает.
+  const [demoId, setDemoId] = useState<string | null>(null);
 
   function clearMark(key: string) {
     setPhotoStatus(({ [key]: _p, ...rest }) => rest);
@@ -79,6 +84,15 @@ export default function SteelBeamInputScreen() {
     setErrors({});
     setPhotoStatus({});
     setNotice({ tone: 'info', text: `${ex.source}. ${ex.missing}` });
+  }
+
+  function applyDemo(ex: DemoExample) {
+    haptic.tick();
+    setForm(applyDemoExample(ex));
+    setErrors({});
+    setPhotoStatus({});
+    setDemoId(ex.id);
+    setNotice({ tone: 'info', text: `${ex.title}: поля заполнены. Нажмите «Проверить» внизу или измените данные.` });
   }
 
   function askExample() {
@@ -212,6 +226,37 @@ export default function SteelBeamInputScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}>
+        {/* Примеры для показа: кнопка только заполняет поля, считает код по кнопке «Проверить». */}
+        <View style={styles.demo}>
+          <ThemedText type="smallBold" style={styles.demoTitle}>
+            Заполнить примером
+          </ThemedText>
+          <View style={styles.demoRow}>
+            {DEMO_EXAMPLES.map((ex) => (
+              <PressableScale
+                key={ex.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${ex.title}: ${ex.caption}`}
+                accessibilityState={{ selected: demoId === ex.id }}
+                onPress={() => applyDemo(ex)}
+                style={[
+                  styles.demoButton,
+                  { backgroundColor: theme.backgroundElement, borderColor: demoId === ex.id ? theme.tint : theme.border },
+                ]}>
+                <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                  {ex.title}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {ex.caption}
+                </ThemedText>
+              </PressableScale>
+            ))}
+          </View>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.demoNote}>
+            Примеры для демонстрации. Данные можно изменить
+          </ThemedText>
+        </View>
+
         <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
           <ThemedText type="smallBold">Проверка по СП РК EN 1993-1-1:2005/2011</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -361,4 +406,10 @@ const styles = StyleSheet.create({
   checkButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   checkText: { color: '#ffffff', fontSize: 17 },
   disclaimer: { fontStyle: 'italic' },
+  demo: { gap: Spacing.two },
+  demoTitle: { fontSize: 16 },
+  // На телефоне кнопки друг под другом, на широком экране — в ряд.
+  demoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  demoButton: { flexGrow: 1, flexBasis: 200, gap: 2, padding: Spacing.three, borderRadius: Radius.md, borderWidth: 1.5 },
+  demoNote: { fontSize: 12, lineHeight: 16 },
 });
