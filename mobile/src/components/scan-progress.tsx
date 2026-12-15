@@ -21,13 +21,17 @@ const PREVIEW_HEIGHT = 300;
 export function ScanProgress({ uri, onCancel }: ScanProgressProps) {
   const theme = useTheme();
   const [height, setHeight] = useState(PREVIEW_HEIGHT);
+  // Последнее фото держим, пока окно гаснет (иначе на полсекунды видна пустая рамка).
+  const [lastUri, setLastUri] = useState(uri);
+  if (uri !== null && uri !== lastUri) setLastUri(uri);
+  const shownUri = uri ?? lastUri;
 
   return (
     <Modal visible={uri !== null} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <Reveal dy={0} scaleFrom={0.94} duration={240} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.preview} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-            {uri && <Image source={{ uri }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />}
+            {shownUri && <Image source={{ uri: shownUri }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />}
             <ScanLine color={theme.tint} height={height} />
           </View>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">

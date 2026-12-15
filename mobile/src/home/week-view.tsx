@@ -122,8 +122,9 @@ export function WeekView() {
         {measured && <DayPill cell={cells[selected]} height={pillHeight} color={theme.tint} />}
         {days.map((d) => {
           const active = d === selected;
-          // До замера ячеек овал рисуется прямо в ячейке; после — общий овал скользит, буквы белеют по inkDay.
-          const inked = measured ? d === inkDay : active;
+          // До замера ячеек овал рисуется прямо в ячейке; после — общий овал скользит:
+          // прежний день сразу теряет белые буквы, новый белеет, когда овал почти доехал.
+          const inked = measured ? active && d === inkDay : active;
           const dayIsToday = addDays(week.monday, d) === today;
           const { dots, label } = dayDots(counts[d]);
           const ink = inked ? '#FFFFFF' : dayIsToday ? theme.tint : theme.text;
