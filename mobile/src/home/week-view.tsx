@@ -1,7 +1,8 @@
 /**
  * «Главная» → сегмент «Неделя»: полоска дней Пн–Сб (Вс — если в воскресенье есть пары), под ней — пары
  * выбранного дня. Точки под днём — число пар; свайп по списку — соседний день (2026-12-16).
- * Пары другой недели (чётная / нечётная) не показываются. Логика — src/schedule/day-strip.ts.
+ * Неделя — всегда текущая (переход между неделями убран 2026-12-16); пары другой недели (чётная / нечётная)
+ * не показываются. Логика — src/schedule/day-strip.ts.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -20,7 +21,7 @@ import { addDays, formatDayMonth, mondayOf, todayIso, WEEKDAY_FULL, WEEKDAY_SHOR
 import { dayDots, defaultWeekday, keepVisible, lessonCountsByDay, neighbourWeekday, stripWeekdays } from '@/schedule/day-strip';
 import { formatTime, LESSON_TYPE_LABELS, lessonsForDay, WEEK_REPEAT_LABELS, type Lesson } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
-import { PARITY_LABELS, weekInfo } from '@/schedule/week';
+import { weekInfo } from '@/schedule/week';
 import { useSettings } from '@/settings/settings-context';
 
 /** Свайп засчитывается от 50 px по горизонтали (и заметно больше, чем по вертикали — чтобы не мешать прокрутке). */
@@ -33,10 +34,7 @@ export function WeekView() {
   const scheduleImport = useScheduleImport();
 
   const today = todayIso();
-  // 0 — текущая неделя, −1 — прошлая, +1 — следующая.
-  const [weekOffset, setWeekOffset] = useState(0);
-  const shownMonday = addDays(mondayOf(today), weekOffset * 7);
-  const week = weekInfo(settings.semesterStart, shownMonday, settings.paritySwapped);
+  const week = weekInfo(settings.semesterStart, mondayOf(today), settings.paritySwapped);
 
   const counts = lessonCountsByDay(lessons, week.parity);
   const days = stripWeekdays(counts);
@@ -66,11 +64,6 @@ export function WeekView() {
       }),
     [],
   );
-
-  const weekLine =
-    weekOffset === 0 && week.number >= 1
-      ? `Сейчас ${PARITY_LABELS[week.parity]} неделя · ${week.rangeLabel}`
-      : `${week.headline} · ${week.rangeLabel}`;
 
   return (
     <>
@@ -108,31 +101,6 @@ export function WeekView() {
             </Pressable>
           );
         })}
-      </View>
-
-      {/* Пометка недели и переключение недель */}
-      <View style={styles.weekLine}>
-        <SmallArrow icon="chevron-back" label="Прошлая неделя" onPress={() => setWeekOffset((o) => o - 1)} />
-        <View style={styles.weekLineCenter}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.weekLineText} numberOfLines={1} adjustsFontSizeToFit>
-            {weekLine}
-          </ThemedText>
-          {weekOffset !== 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Вернуться к текущей неделе"
-              hitSlop={8}
-              onPress={() => {
-                setWeekOffset(0);
-                setPicked(defaultWeekday(today));
-              }}>
-              <ThemedText type="small" style={[styles.weekLineText, { color: theme.tint, fontWeight: '600' }]}>
-                Сегодня
-              </ThemedText>
-            </Pressable>
-          )}
-        </View>
-        <SmallArrow icon="chevron-forward" label="Следующая неделя" onPress={() => setWeekOffset((o) => o + 1)} />
       </View>
 
       {/* Пары выбранного дня; свайп влево/вправо — соседний день */}
@@ -232,20 +200,6 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
   );
 }
 
-function SmallArrow({ icon, label, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={10}
-      onPress={onPress}
-      style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={16} color={theme.tint} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   strip: { flexDirection: 'row', padding: 6, borderRadius: Radius.md, gap: 2 },
@@ -256,11 +210,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 3, height: 10, alignItems: 'center' },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
   moreLabel: { fontSize: 10, lineHeight: 10, fontWeight: '700' },
-  weekLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -6, paddingHorizontal: 4 },
-  weekLineCenter: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  weekLineText: { fontSize: 13, lineHeight: 18 },
-  arrow: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.5 },
   dayBlock: { gap: 8 },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 22 },
   dayHeaderText: { fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
