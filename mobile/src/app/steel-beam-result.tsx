@@ -5,11 +5,14 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ios-list';
 import { FadeInItem } from '@/components/motion';
+import { GrowBar, Reveal, useCountUp } from '@/components/reveal';
+import { haptic } from '@/hooks/haptics';
+import { barWidth, verdictHaptic } from '@/motion/timing';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -65,6 +68,13 @@ export default function SteelBeamResultScreen() {
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [explainError, setExplainError] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<ChatSource | null>(null);
+
+  // Итог появился — вибрация: проходит — «успех», не проходит — «предупреждение».
+  const verdict = c.ok ? c.result.verdict : null;
+  useEffect(() => {
+    const h = verdict ? verdictHaptic(verdict) : null;
+    if (h) haptic[h]();
+  }, [verdict]);
 
   if (!c.ok) {
     return (
@@ -144,8 +154,8 @@ export default function SteelBeamResultScreen() {
           </ThemedText>
         </View>
 
-        {/* Итог: значок и вывод цветом «проходит / не проходит». */}
-        <FadeInItem>
+        {/* Итог: значок и вывод цветом «проходит / не проходит»; появляется с лёгким увеличением. */}
+        <Reveal dy={0} scaleFrom={0.96} duration={260}>
           <View
             style={[
               styles.card,
@@ -165,14 +175,14 @@ export default function SteelBeamResultScreen() {
               ))}
             </View>
           </View>
-        </FadeInItem>
+        </Reveal>
 
         {/* Крупные цифры: использование по изгибу, срезу, прогибу. */}
         <View style={styles.bigRow}>
           {rows.map((row, i) => (
-            <FadeInItem key={row.key} index={i + 1} style={styles.bigCell}>
+            <Reveal key={row.key} delay={60 + i * 40} style={styles.bigCell}>
               <BigNumber row={row} />
-            </FadeInItem>
+            </Reveal>
           ))}
         </View>
 
@@ -285,7 +295,8 @@ export default function SteelBeamResultScreen() {
 function BigNumber({ row }: { row: CheckRow }) {
   const theme = useTheme();
   const color = row.status === 'ok' ? theme.success : row.status === 'fail' ? theme.danger : theme.textSecondary;
-  const width = row.percent === null ? 0 : Math.min(row.percent, 100);
+  // Полоса заполняется от 0 до значения, число «досчитывается» — 600 мс с замедлением.
+  const shown = useCountUp(row.percent ?? 0);
   return (
     <View
       style={[styles.card, styles.big, { backgroundColor: theme.backgroundElement }]}
@@ -302,11 +313,11 @@ function BigNumber({ row }: { row: CheckRow }) {
         />
       </View>
       <ThemedText style={[styles.bigValue, { color }]}>
-        {row.percent === null ? '—' : row.percent}
+        {row.percent === null ? '—' : shown}
         {row.percent !== null && <ThemedText style={[styles.bigUnit, { color }]}>%</ThemedText>}
       </ThemedText>
       <View style={[styles.bar, { backgroundColor: theme.fill }]}>
-        <View style={[styles.barFill, { width: `${width}%`, backgroundColor: color }]} />
+        <GrowBar width={barWidth(row.percent)} color={color} style={styles.barFill} />
       </View>
     </View>
   );
