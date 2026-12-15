@@ -22,7 +22,7 @@ import { Logo } from '@/components/logo';
 import { FontFamily, Motion, Spacing } from '@/constants/theme';
 
 const HOLD_MS = 250;
-const NAVY = '#0B2545';
+const NAVY = '#1A1446';
 const CELL = 26;
 
 export function AppSplash({ onDone }: { onDone: () => void }) {
@@ -64,7 +64,7 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root, overlayStyle]}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <G stroke="#13315C" strokeWidth={1}>
+        <G stroke="#2A2170" strokeWidth={1}>
           <Path d={grid} />
         </G>
       </Svg>
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
   root: { backgroundColor: NAVY },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   title: { color: '#FFFFFF', fontSize: 28, lineHeight: 36, fontFamily: FontFamily[800] },
-  ai: { color: '#F59B45' },
-  tagline: { color: '#9FB2CB', fontSize: 14, fontFamily: FontFamily[500] },
-  track: { width: 120, height: 3, borderRadius: 2, backgroundColor: '#1E3A5F', overflow: 'hidden' },
-  bar: { height: 3, backgroundColor: '#F28C28' },
+  ai: { color: '#B9A9FF' },
+  tagline: { color: '#B4AEDB', fontSize: 14, fontFamily: FontFamily[500] },
+  track: { width: 120, height: 3, borderRadius: 2, backgroundColor: '#2A2170', overflow: 'hidden' },
+  bar: { height: 3, backgroundColor: '#9D88FF' },
 });

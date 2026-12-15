@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
   /** Подзаголовок, крупная подпись. */
   subtitle: { fontSize: 24, lineHeight: 30, fontWeight: 800 },
   link: { lineHeight: 30, fontSize: 14 },
-  linkPrimary: { lineHeight: 30, fontSize: 14, color: '#1D5FBF' },
+  linkPrimary: { lineHeight: 30, fontSize: 14, color: '#5B3FE0' },
   code: { fontFamily: Fonts.mono, fontSize: 12 },
 });

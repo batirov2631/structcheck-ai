@@ -14,12 +14,12 @@ const GRID_PATH = 'M0 32H128M0 64H128M0 96H128M32 0V128M64 0V128M96 0V128';
 export function Logo({ size = 72 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 128 128" accessibilityLabel="StructCheck AI">
-      <Rect width={128} height={128} rx={30} fill="#0B2545" />
-      <G stroke="#1E3A5F" strokeWidth={1}>
+      <Rect width={128} height={128} rx={30} fill="#1A1446" />
+      <G stroke="#2A2170" strokeWidth={1}>
         <Path d={GRID_PATH} />
       </G>
       <Path d={BEAM_PATH} fill="#FFFFFF" />
-      <Path d={SPARK_PATH} fill="#F28C28" />
+      <Path d={SPARK_PATH} fill="#9D88FF" />
     </Svg>
   );
 }

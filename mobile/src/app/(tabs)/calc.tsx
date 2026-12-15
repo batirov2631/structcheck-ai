@@ -18,7 +18,7 @@ import { ThemedView } from '@/components/themed-view';
 import { calcCountLabel, CALCULATORS, searchCalculators, topicTiles } from '@/calculators/registry';
 import { searchTools, specialtyName, splitTools } from '@/calculators/specialty-tools';
 import type { CalculatorDef, TopicId } from '@/calculators/types';
-import { FontFamily, Radius, Spacing, THEME_VARIANT } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/profile/profile-context';
 
@@ -222,21 +222,19 @@ function Tile({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  // ВРЕМЕННО (выбор дизайна): в варианте B цветные плитки становятся светлыми карточками.
-  const shown: TileStyle = THEME_VARIANT === 'B' && (kind === 'orange' || kind === 'soft') ? 'plain' : kind;
   const look = {
     navy: { bg: theme.navy, fg: '#FFFFFF', accent: theme.onNavyAccent, border: 'transparent' },
     navy2: { bg: theme.navy2, fg: '#FFFFFF', accent: theme.onNavyAccent, border: 'transparent' },
     orange: { bg: theme.calc, fg: theme.onCalc, accent: theme.onCalc, border: 'transparent' },
     soft: { bg: theme.calcSoft, fg: theme.text, accent: theme.accentText, border: 'transparent' },
     plain: { bg: theme.backgroundElement, fg: theme.text, accent: theme.accentText, border: theme.border },
-  }[shown];
+  }[kind];
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${title}: ${count}`}
       onPress={onPress}
-      style={[styles.tile, THEME_VARIANT !== 'current' && styles.tileShadow, { backgroundColor: look.bg, borderColor: look.border }]}>
+      style={[styles.tile, styles.tileShadow, { backgroundColor: look.bg, borderColor: look.border }]}>
       <Ionicons name={icon} size={28} color={look.accent} />
       <ThemedText style={[styles.tileTitle, { color: look.fg }]}>{title}</ThemedText>
       <ThemedText type="small" style={[styles.tileText, { color: look.fg }]} numberOfLines={3}>
