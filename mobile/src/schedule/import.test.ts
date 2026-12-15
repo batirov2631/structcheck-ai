@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { importSchedule, setPendingImport, takePendingImport } from './import-client';
+import { clearPendingImport, importSchedule, peekPendingImport, setPendingImport } from './import-client';
 import { buildSubjectList } from '../subjects/subjects';
 import {
   applyExistingSubjects,
@@ -208,10 +208,13 @@ describe('запрос импорта к серверу', () => {
     expect(empty.ok).toBe(false);
   });
 
-  it('черновики для экрана проверки забираются один раз', () => {
+  it('черновики для экрана проверки читаются повторно и очищаются при закрытии экрана', () => {
     setPendingImport(draftsFromServer([MON]));
-    expect(takePendingImport()).toHaveLength(1);
-    expect(takePendingImport()).toBeNull();
+    // Повторная отрисовка экрана получает те же пары, а не пустой список.
+    expect(peekPendingImport()).toHaveLength(1);
+    expect(peekPendingImport()).toHaveLength(1);
+    clearPendingImport();
+    expect(peekPendingImport()).toBeNull();
   });
 });
 

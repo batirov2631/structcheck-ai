@@ -83,9 +83,15 @@ export function setPendingImport(drafts: ImportDraft[]): void {
   pending = drafts;
 }
 
-/** Забрать черновики (экран проверки берёт их один раз). */
-export function takePendingImport(): ImportDraft[] | null {
-  const d = pending;
+/**
+ * Черновики для экрана проверки. Читаются сколько угодно раз: React в собранной версии может
+ * отбросить первую отрисовку экрана и повторить её — при «забрать один раз» вторая получала
+ * пустой список («Пар: 0», 2026-12-16). Очищает экран, когда закрывается (clearPendingImport).
+ */
+export function peekPendingImport(): ImportDraft[] | null {
+  return pending;
+}
+
+export function clearPendingImport(): void {
   pending = null;
-  return d;
 }

@@ -7,7 +7,7 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -41,7 +41,7 @@ import {
   type ImportDraft,
   type ImportMode,
 } from '@/schedule/import';
-import { takePendingImport } from '@/schedule/import-client';
+import { clearPendingImport, peekPendingImport } from '@/schedule/import-client';
 import { useSubjects } from '@/subjects/use-subjects';
 import { LESSON_TYPE_LABELS, newLessonId, WEEK_REPEAT_LABELS, type LessonDraft, type LessonType, type WeekRepeat } from '@/schedule/lessons';
 import { useLessons } from '@/schedule/lessons-context';
@@ -63,7 +63,9 @@ export default function ScheduleImportScreen() {
   // Черновики забираем из памяти один раз; пусто (например, открыли ссылку напрямую) — пустой список.
   const subjects = useSubjects();
   // Предмет почти как существующий — берём существующее название (без дублей в списке предметов).
-  const [drafts, setDrafts] = useState<ImportDraft[]>(() => sortDrafts(applyExistingSubjects(takePendingImport() ?? [], subjects.list)));
+  const [drafts, setDrafts] = useState<ImportDraft[]>(() => sortDrafts(applyExistingSubjects(peekPendingImport() ?? [], subjects.list)));
+  // Экран закрыли (сохранили или вышли) — черновики в памяти больше не нужны.
+  useEffect(() => () => clearPendingImport(), []);
   const [mode, setMode] = useState<ImportMode>('append');
   const [editing, setEditing] = useState<ImportDraft | null>(null);
   const [showProblems, setShowProblems] = useState(false);
