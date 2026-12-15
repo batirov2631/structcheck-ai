@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
 import { FormSheetHeader } from '@/components/form-sheet-header';
+import { PressableScale } from '@/components/motion';
 import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
@@ -221,14 +222,11 @@ export default function LessonEditScreen() {
           />
         </Field>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={save}
-          style={({ pressed }) => [styles.saveButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+        <PressableScale accessibilityRole="button" onPress={save} style={[styles.saveButton, { backgroundColor: theme.primary }]}>
           <ThemedText type="smallBold" style={styles.saveButtonText}>
             Сохранить
           </ThemedText>
-        </Pressable>
+        </PressableScale>
 
         {isEdit && (
           <Pressable accessibilityRole="button" onPress={askDelete} style={styles.deleteButton}>

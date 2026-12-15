@@ -21,6 +21,7 @@ import { LargeTitleScreen } from '@/components/large-title-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing, TileColors } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { findGroup } from '@/profile/groups';
 import { useIdentity } from '@/profile/identity-context';
@@ -137,7 +138,10 @@ export default function ProfileScreen() {
               right={
                 <Switch
                   value={settings.paritySwapped}
-                  onValueChange={(paritySwapped) => updateSettings({ paritySwapped })}
+                  onValueChange={(paritySwapped) => {
+                    haptic.light();
+                    updateSettings({ paritySwapped });
+                  }}
                   accessibilityLabel="Поменять чётность недель"
                 />
               }

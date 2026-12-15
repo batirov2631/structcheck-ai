@@ -80,7 +80,10 @@ export function TextSheet({ pageNumber, text, textInPdf, onClose, onRetry }: Tex
               <ThemedText type="small" style={styles.flex}>
                 Добавить текст в PDF (отдельным листом после фото)
               </ThemedText>
-              <Switch value={inPdf} onValueChange={setInPdf} accessibilityLabel="Добавить текст в PDF" />
+              <Switch value={inPdf} onValueChange={(v) => {
+                haptic.light();
+                setInPdf(v);
+              }} accessibilityLabel="Добавить текст в PDF" />
             </View>
             <Pressable
               accessibilityRole="button"

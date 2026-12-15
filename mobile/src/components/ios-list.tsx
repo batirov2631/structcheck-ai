@@ -6,8 +6,10 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Children, createContext, isValidElement, useContext, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, createContext, isValidElement, useContext, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { PressableScale } from '@/components/motion';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius } from '@/constants/theme';
@@ -173,14 +175,23 @@ export function ListRow({
   );
 
   if (!onPress) return <View style={styles.row}>{body}</View>;
+  return <PressableRow onPress={onPress} label={accessibilityLabel ?? title} pressedColor={theme.backgroundSelected}>{body}</PressableRow>;
+}
+
+/** Строка с нажатием: подсветка, как в iOS, и лёгкая «пружина» (0.98). */
+function PressableRow({ onPress, label, pressedColor, children }: { onPress: () => void; label: string; pressedColor: string; children: ReactNode }) {
+  const [pressed, setPressed] = useState(false);
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundSelected }]}>
-      {body}
-    </Pressable>
+      scaleTo={0.98}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[styles.row, pressed && { backgroundColor: pressedColor }]}>
+      {children}
+    </PressableScale>
   );
 }
 

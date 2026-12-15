@@ -13,6 +13,7 @@ import { PagePreview } from '@/components/scan/page-preview';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { layoutPage, SETTING_LABELS, type PdfSettings } from '@/scan/layout';
 import { formatBytes, PDF_LIMIT_BYTES, type ScanPage } from '@/scan/pages';
@@ -120,7 +121,10 @@ export function PdfSettingsSheet({ pages, settings, onChange, onCancel, onBuild 
               </ThemedText>
               <Switch
                 value={settings.pageNumbers}
-                onValueChange={(v) => set('pageNumbers', v)}
+                onValueChange={(v) => {
+                  haptic.light();
+                  set('pageNumbers', v);
+                }}
                 accessibilityLabel="Номера страниц внизу"
               />
             </View>

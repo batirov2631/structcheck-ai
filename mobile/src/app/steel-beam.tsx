@@ -209,11 +209,13 @@ export default function SteelBeamInputScreen() {
     }
     setNotice(null);
     const fromPhoto = Object.keys(photoStatus).filter((k) => photoStatus[k] === 'filled');
-    const open = () =>
+    const open = () => {
+      haptic.light();
       router.push({
         pathname: '/steel-beam-result',
         params: { form: JSON.stringify(form), photo: JSON.stringify(fromPhoto) },
       });
+    };
     const warnings = formWarnings(parsed.input);
     if (warnings.length === 0) {
       open();

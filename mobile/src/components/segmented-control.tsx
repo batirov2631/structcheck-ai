@@ -31,7 +31,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             accessibilityState={{ selected }}
             onPress={() => {
               if (selected) return;
-              haptic.tick();
+              haptic.light();
               onChange(o.value);
             }}
             style={[styles.segment, selected && [styles.selected, { backgroundColor: dark ? '#636366' : '#FFFFFF' }]]}>
