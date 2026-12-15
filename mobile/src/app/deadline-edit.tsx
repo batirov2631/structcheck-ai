@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { DateTimeField } from '@/components/date-time-field';
-import { HeaderBackButton } from '@/components/header-back-button';
+import { FormSheetHeader } from '@/components/form-sheet-header';
 import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
@@ -80,9 +80,9 @@ export default function DeadlineEditScreen() {
 
   if (params.id && !existing) {
     return (
-      <ThemedView style={styles.container}>
-        <Stack.Screen options={{ title: 'Дедлайн', headerLeft: () => <HeaderBackButton /> }} />
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <ThemedView type="background" style={styles.container}>
+        <FormSheetHeader title="Дедлайн" cancelLabel="Закрыть" onCancel={() => goBackOr(router, '/home')} />
+        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content}>
           <ThemedText>Этот дедлайн уже удалён.</ThemedText>
         </ScrollView>
       </ThemedView>
@@ -92,21 +92,12 @@ export default function DeadlineEditScreen() {
   const inputStyle = [styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }];
 
   return (
-    <ThemedView style={styles.container}>
-      <Stack.Screen
-        options={{
-          title: isEdit ? 'Изменить дедлайн' : 'Новый дедлайн',
-          headerLeft: () => <HeaderBackButton onPress={goBack} />,
-          headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={save} hitSlop={10}>
-              <Text style={[styles.headerSave, { color: theme.tint }]}>Сохранить</Text>
-            </Pressable>
-          ),
-          gestureEnabled: !isDirty,
-        }}
-      />
+    <ThemedView type="background" style={styles.container}>
+      {/* С несохранёнными изменениями свайп вниз не закрывает окно — только «Отмена». */}
+      <Stack.Screen options={{ gestureEnabled: !isDirty }} />
+      <FormSheetHeader title={isEdit ? 'Изменить дедлайн' : 'Новый дедлайн'} onCancel={goBack} onSave={save} />
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}>
@@ -183,8 +174,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: 10,
   },
-  dateRow: { flexDirection: 'row' },
-  headerSave: { fontSize: 17, fontWeight: '600' },
+  // Место под дату занято заранее: системный выбор даты на iPhone узнаёт свой размер
+  // только после показа, и без minHeight строки ниже сдвигались.
+  dateRow: { flexDirection: 'row', alignItems: 'center', minHeight: 36 },
   saveButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   saveButtonText: { color: '#ffffff', fontSize: 16 },
   deleteButton: { paddingVertical: Spacing.three, alignItems: 'center' },

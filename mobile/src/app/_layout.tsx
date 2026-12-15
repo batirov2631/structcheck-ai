@@ -106,6 +106,14 @@ function RootNavigator() {
   const reducedMotion = useReducedMotion();
   const pushAnimation = reducedMotion ? ('none' as const) : ('default' as const);
   const formAnimation = reducedMotion ? ('none' as const) : ('slide_from_bottom' as const);
+  // Формы «Новая пара» / «Новый дедлайн» — стандартное окно снизу iPhone (как в «Напоминаниях»):
+  // своя шапка (FormSheetHeader), непрозрачный фон, свайп вниз закрывает.
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const formSheet = {
+    presentation: 'modal',
+    headerShown: false,
+    contentStyle: { backgroundColor: Colors[scheme].background },
+  } as const;
   const { isLoading: isSettingsLoading } = useSettings();
   const { profile, isLoading: isProfileLoading } = useProfile();
   const { isLoading: isLessonsLoading } = useLessons();
@@ -155,10 +163,10 @@ function RootNavigator() {
         {/* Кнопку «Назад» эти экраны рисуют сами: она спрашивает подтверждение. */}
         {/* Формы выезжают снизу — так видно, что это «создать/изменить», а не переход дальше. */}
         <Stack.Screen name="pin-setup" options={{ title: 'Код для входа', animation: formAnimation }} />
-        <Stack.Screen name="lesson-edit" options={{ title: 'Пара', animation: formAnimation }} />
+        <Stack.Screen name="lesson-edit" options={{ title: 'Пара', ...formSheet }} />
         <Stack.Screen name="schedule-import-text" options={{ title: 'Импорт из текста', ...withBackButton }} />
         <Stack.Screen name="schedule-import" options={{ title: 'Проверка расписания', ...withBackButton }} />
-        <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', animation: formAnimation }} />
+        <Stack.Screen name="deadline-edit" options={{ title: 'Дедлайн', ...formSheet }} />
         <Stack.Screen name="norm/[id]" options={{ title: 'Документ', ...withBackButton }} />
         <Stack.Screen name="calc/[id]" options={{ title: 'Расчёт', ...withBackButton }} />
         <Stack.Screen name="calc-group/[topic]" options={{ title: 'Расчёты', headerLargeTitle: true, headerLargeTitleStyle: { fontFamily: SYSTEM_FONT, fontWeight: '700' }, ...withBackButton }} />

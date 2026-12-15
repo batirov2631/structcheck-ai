@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateTimeField, dateToMinutes, minutesToDate } from '@/components/date-time-field';
-import { HeaderBackButton } from '@/components/header-back-button';
+import { FormSheetHeader } from '@/components/form-sheet-header';
 import { SubjectField } from '@/components/subject-picker';
 import { haptic } from '@/hooks/haptics';
 import { ThemedText } from '@/components/themed-text';
@@ -115,9 +115,13 @@ export default function LessonEditScreen() {
   // Открыли изменение пары, которой уже нет (например, удалили).
   if (params.id && !existing) {
     return (
-      <ThemedView style={styles.container}>
-        <Stack.Screen options={{ title: 'Пара', headerLeft: () => <HeaderBackButton /> }} />
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <ThemedView type="background" style={styles.container}>
+        <FormSheetHeader
+          title="Пара"
+          cancelLabel="Закрыть"
+          onCancel={() => goBackOr(router, { pathname: '/home', params: { view: 'week' } })}
+        />
+        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content}>
           <ThemedText>Эта пара уже удалена.</ThemedText>
         </ScrollView>
       </ThemedView>
@@ -130,22 +134,12 @@ export default function LessonEditScreen() {
   ];
 
   return (
-    <ThemedView style={styles.container}>
-      <Stack.Screen
-        options={{
-          title: isEdit ? 'Изменить пару' : 'Новая пара',
-          headerLeft: () => <HeaderBackButton onPress={goBack} />,
-          headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={save} hitSlop={10}>
-              <Text style={[styles.headerSave, { color: theme.tint }]}>Сохранить</Text>
-            </Pressable>
-          ),
-          // С несохранёнными изменениями свайп от края не закрывает экран — только «Назад».
-          gestureEnabled: !isDirty,
-        }}
-      />
+    <ThemedView type="background" style={styles.container}>
+      {/* С несохранёнными изменениями свайп вниз не закрывает окно — только «Отмена». */}
+      <Stack.Screen options={{ gestureEnabled: !isDirty }} />
+      <FormSheetHeader title={isEdit ? 'Изменить пару' : 'Новая пара'} onCancel={goBack} onSave={save} />
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}>
@@ -283,8 +277,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: 10,
   },
-  timeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two },
-  headerSave: { fontSize: 17, fontWeight: '600' },
+  // minHeight — место под системный выбор времени занято заранее (иначе строки ниже сдвигались).
+  timeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, minHeight: 36 },
   saveButton: { paddingVertical: Spacing.three, borderRadius: 14, alignItems: 'center' },
   saveButtonText: { color: '#ffffff', fontSize: 16 },
   deleteButton: { paddingVertical: Spacing.three, alignItems: 'center' },
