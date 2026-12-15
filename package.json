@@ -4,6 +4,7 @@
   "description": "StructCheck AI: приложение (mobile/) и локальный сервер ИИ-чата (server/)",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "demo": "node scripts/dev.mjs --no-dev --minify",
     "setup": "npm install && npm --prefix mobile install && npm --prefix server install",
     "test": "npm --prefix mobile test && npm --prefix server test && node --test scripts/egfntd-lib.test.mjs scripts/norms-index-lib.test.mjs && node --test scripts/publish-index.test.mjs",
     "import:egfntd": "node scripts/import-egfntd.mjs",
