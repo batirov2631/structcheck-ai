@@ -10,7 +10,7 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
+const BASE_COLORS = {
   light: {
     /** Основной текст («чернила»). */
     text: '#0B2545',
@@ -57,6 +57,10 @@ export const Colors = {
     /** Плитки «Расчётов»: тёмно-синие. */
     navy: '#0B2545',
     navy2: '#13315C',
+    /** Текст и значки на шапке и плитке цвета «Расчётов». */
+    onCalc: '#0B2545',
+    /** Значки и подписи на тёмных плитках. */
+    onNavyAccent: '#F59B45',
   },
   dark: {
     text: '#EAF1FA',
@@ -89,27 +93,131 @@ export const Colors = {
     profile: '#13315C',
     navy: '#13315C',
     navy2: '#1D3F6E',
+    onCalc: '#0B2545',
+    onNavyAccent: '#F59B45',
   },
-} as const;
+};
+
+type Palette = { [K in keyof typeof BASE_COLORS.light]: string };
+
+/**
+ * ВРЕМЕННО (выбор дизайна, 2026-12-15): варианты для сравнения на скриншотах.
+ * EXPO_PUBLIC_THEME_VARIANT=A — «Презентация» (фиолетовый), B — «Чертёж 2.0». Без переменной — текущий «Чертёж».
+ * После выбора автора нужный вариант станет основным, а переключатель уберём.
+ */
+export const THEME_VARIANT: 'current' | 'A' | 'B' =
+  process.env.EXPO_PUBLIC_THEME_VARIANT === 'A' ? 'A' : process.env.EXPO_PUBLIC_THEME_VARIANT === 'B' ? 'B' : 'current';
+
+const VARIANT_COLORS: Record<'A' | 'B', { light: Partial<Palette>; dark: Partial<Palette> }> = {
+  // «Презентация»: фиолетовый #5B3FE0, тёмно-фиолетовый #1A1446, светлый фон #F3F5FB.
+  A: {
+    light: {
+      text: '#1A1446',
+      background: '#F3F5FB',
+      backgroundElement: '#FFFFFF',
+      backgroundSelected: '#ECE8FD',
+      textSecondary: '#5B5A7A',
+      tint: '#5B3FE0',
+      primary: '#5B3FE0',
+      accent: '#5B3FE0',
+      accentText: '#4A2FCC',
+      onAccent: '#FFFFFF',
+      border: '#E3E1F2',
+      today: '#5B3FE0',
+      todaySoft: '#ECE8FD',
+      todayText: '#4A2FCC',
+      calc: '#1A1446',
+      calcSoft: '#ECE8FD',
+      calcText: '#4A2FCC',
+      norms: '#3D4FD6',
+      normsSoft: '#E5E8FB',
+      normsText: '#2F3FB8',
+      chat: '#7B5CF0',
+      chatSoft: '#EFEAFE',
+      chatText: '#5B3FE0',
+      profile: '#1A1446',
+      navy: '#1A1446',
+      navy2: '#5B3FE0',
+      onCalc: '#FFFFFF',
+      onNavyAccent: '#C9BDFF',
+    },
+    dark: {
+      text: '#EEEBFF',
+      background: '#0E0B26',
+      backgroundElement: '#1A1446',
+      backgroundSelected: '#2A2170',
+      textSecondary: '#B4AEDB',
+      tint: '#9D88FF',
+      primary: '#5B3FE0',
+      accent: '#9D88FF',
+      accentText: '#B9A9FF',
+      onAccent: '#0E0B26',
+      border: '#2A2170',
+      today: '#4A2FCC',
+      todaySoft: '#221A4A',
+      todayText: '#B9A9FF',
+      calc: '#2A2170',
+      calcSoft: '#221A4A',
+      calcText: '#B9A9FF',
+      norms: '#2F3FB8',
+      normsSoft: '#1B2150',
+      normsText: '#9DA8FF',
+      chat: '#5B3FE0',
+      chatSoft: '#221A4A',
+      chatText: '#B9A9FF',
+      profile: '#1A1446',
+      navy: '#2A2170',
+      navy2: '#4A2FCC',
+      onCalc: '#FFFFFF',
+      onNavyAccent: '#C9BDFF',
+    },
+  },
+  // «Чертёж 2.0»: те же тёмно-синий и оранжевый, но спокойнее — светлые карточки, цвет в значках.
+  B: {
+    light: {
+      background: '#F6F8FB',
+      backgroundSelected: '#EEF2F7',
+      border: '#E4E9F0',
+      today: '#0E6F68',
+      calc: '#0B2545',
+      calcSoft: '#FFF1E3',
+      onCalc: '#FFFFFF',
+      norms: '#1E4FA3',
+      chat: '#5B3FE0',
+      profile: '#0B2545',
+      navy2: '#0B2545',
+    },
+    dark: {
+      calc: '#13315C',
+      onCalc: '#FFFFFF',
+    },
+  },
+};
+
+export const Colors: { light: Palette; dark: Palette } =
+  THEME_VARIANT === 'current'
+    ? BASE_COLORS
+    : {
+        light: { ...BASE_COLORS.light, ...VARIANT_COLORS[THEME_VARIANT].light },
+        dark: { ...BASE_COLORS.dark, ...VARIANT_COLORS[THEME_VARIANT].dark },
+      };
 
 /** Разделы приложения и их цвета (шапки, активная вкладка). */
 export type Section = 'today' | 'calc' | 'norms' | 'chat' | 'profile';
 
 /** Фон экранов: ровный, без градиента (стиль «Чертёж»). */
 export const Gradients = {
-  light: ['#F4F7FB', '#F4F7FB', '#F4F7FB'],
-  dark: ['#07172B', '#07172B', '#07172B'],
+  light: [Colors.light.background, Colors.light.background, Colors.light.background],
+  dark: [Colors.dark.background, Colors.dark.background, Colors.dark.background],
 } as const;
 
-/** Скругления: 8 — чипы и кнопки, 14 — карточки, 22 — плитки и шапки. */
-export const Radius = {
-  sm: 8,
-  md: 14,
-  lg: 18,
-  xl: 22,
-  header: 28,
-  pill: 999,
-} as const;
+/** Скругления: 8 — чипы и кнопки, 14 — карточки, 22 — плитки и шапки. Вариант A — крупнее. */
+export const Radius =
+  THEME_VARIANT === 'A'
+    ? ({ sm: 10, md: 18, lg: 22, xl: 26, header: 32, pill: 999 } as const)
+    : THEME_VARIANT === 'B'
+      ? ({ sm: 8, md: 16, lg: 18, xl: 20, header: 24, pill: 999 } as const)
+      : ({ sm: 8, md: 14, lg: 18, xl: 22, header: 28, pill: 999 } as const);
 
 /** Длительности анимаций, мс (все — не дольше 300). */
 export const Motion = {

@@ -21,7 +21,12 @@ const GRID_HEIGHT = 420;
 /** Цвет текста и значков на шапке раздела: на оранжевом — тёмно-синий, на остальных — белый. */
 export function useSectionInk(section: Section): string {
   const theme = useTheme();
-  return section === 'calc' ? theme.onAccent : '#FFFFFF';
+  return section === 'calc' ? theme.onCalc : '#FFFFFF';
+}
+
+/** Светлая ли шапка (тогда часы над ней тёмные). */
+function isLightHeader(ink: string): boolean {
+  return ink.toUpperCase() !== '#FFFFFF';
 }
 
 export function SectionHeader({ section, children }: { section: Section; children: ReactNode }) {
@@ -34,9 +39,9 @@ export function SectionHeader({ section, children }: { section: Section; childre
   // Вкладки остаются в памяти, поэтому стиль ставим при каждом открытии экрана, а уходя — возвращаем.
   useFocusEffect(
     useCallback(() => {
-      setStatusBarStyle(section === 'calc' ? 'dark' : 'light', true);
+      setStatusBarStyle(isLightHeader(ink) ? 'dark' : 'light', true);
       return () => setStatusBarStyle('auto', true);
-    }, [section]),
+    }, [ink]),
   );
 
   let grid = '';
@@ -46,7 +51,7 @@ export function SectionHeader({ section, children }: { section: Section; childre
   return (
     <View style={[styles.header, { backgroundColor: theme[section], paddingTop: insets.top + Spacing.three }]}>
       <Svg width={width} height={GRID_HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G stroke={ink} strokeOpacity={section === 'calc' ? 0.12 : 0.09} strokeWidth={1}>
+        <G stroke={ink} strokeOpacity={isLightHeader(ink) ? 0.12 : 0.09} strokeWidth={1}>
           <Path d={grid} />
         </G>
       </Svg>
