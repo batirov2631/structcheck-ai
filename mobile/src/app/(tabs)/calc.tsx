@@ -60,13 +60,33 @@ export default function CalcCatalogScreen() {
       {!searching && (
         <>
           {/* Крупные карточки: главное — в одно нажатие. Балка — у групп, для которых она «своя» (РПЗС). */}
-          {special.mine.length > 0 && (
+          {/* Калькулятор — рядом с балкой (у РПЗС) или крупно первым (у остальных групп). */}
+          {special.mine.length > 0 ? (
+            <HeroRow>
+              <HeroCard
+                size="compact"
+                icon="beam"
+                color={HeroColors.orange}
+                title="Стальная балка"
+                subtitle="Изгиб, срез, прогиб, PDF"
+                onPress={() => router.push(special.mine[0].href)}
+              />
+              <HeroCard
+                size="compact"
+                icon="calculator"
+                color={HeroColors.blue}
+                title="Калькулятор"
+                subtitle="Обычный, инженерный, по фото"
+                onPress={() => router.push('/calculator')}
+              />
+            </HeroRow>
+          ) : (
             <HeroCard
-              icon="beam"
-              color={HeroColors.orange}
-              title="Стальная балка"
-              subtitle="Проверка по СП РК EN 1993-1-1: изгиб, срез, прогиб, PDF-отчёт"
-              onPress={() => router.push(special.mine[0].href)}
+              icon="calculator"
+              color={HeroColors.blue}
+              title="Калькулятор"
+              subtitle="Обычный и инженерный. «Решить по фото» — ИИ переписывает пример, считает калькулятор"
+              onPress={() => router.push('/calculator')}
             />
           )}
           <HeroRow>
@@ -214,7 +234,7 @@ function CalculatorRow() {
       icon="calculator"
       color={TileColors.orange}
       title="Калькулятор"
-      subtitle="Инженерный: степени, корни, sin/cos/tan, с фото"
+      subtitle="Обычный и инженерный, решение по фото"
       onPress={() => router.push('/calculator')}
     />
   );

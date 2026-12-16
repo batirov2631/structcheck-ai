@@ -1,31 +1,65 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { addToHistory, CALC_HISTORY_KEY, parseHistory, serializeHistory, type CalcHistoryEntry } from './calc-history';
 
-/** История калькулятора с сохранением на телефоне. */
+/**
+ * История калькулятора — одна на всё приложение (калькулятор и «Решение по фото» пишут в неё оба):
+ * список в памяти + сохранение на телефоне. Оба экрана видят изменения сразу, без гонок.
+ */
+let items: CalcHistoryEntry[] = [];
+let loaded: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function publish(next: CalcHistoryEntry[]) {
+  items = next;
+  for (const l of listeners) l();
+}
+
+function ensureLoaded(): Promise<void> {
+  loaded ??= AsyncStorage.getItem(CALC_HISTORY_KEY)
+    .then((raw) => publish(parseHistory(raw)))
+    .catch(() => {});
+  return loaded;
+}
+
+function persist() {
+  AsyncStorage.setItem(CALC_HISTORY_KEY, serializeHistory(items)).catch(() => {});
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+const snapshot = () => items;
+
 export function useCalcHistory() {
-  const [items, setItems] = useState<CalcHistoryEntry[]>([]);
+  const list = useSyncExternalStore(subscribe, snapshot, snapshot);
 
   useEffect(() => {
-    let alive = true;
-    AsyncStorage.getItem(CALC_HISTORY_KEY)
-      .then((raw) => {
-        if (alive) setItems(parseHistory(raw));
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+    ensureLoaded();
   }, []);
 
-  const save = (next: CalcHistoryEntry[]) => {
-    AsyncStorage.setItem(CALC_HISTORY_KEY, serializeHistory(next)).catch(() => {});
-    return next;
-  };
+  const add = useCallback((entry: CalcHistoryEntry) => {
+    // Дописываем после чтения из памяти телефона, чтобы не затереть старые записи.
+    ensureLoaded().then(() => {
+      publish(addToHistory(items, entry));
+      persist();
+    });
+  }, []);
 
-  const add = useCallback((entry: CalcHistoryEntry) => setItems((list) => save(addToHistory(list, entry))), []);
-  const clear = useCallback(() => setItems(() => save([])), []);
+  const clear = useCallback(() => {
+    ensureLoaded().then(() => {
+      publish([]);
+      persist();
+    });
+  }, []);
 
-  return { items, add, clear };
+  /** Перечитать с телефона (после «Сбросить все данные»). */
+  const reload = useCallback(() => {
+    loaded = null;
+    ensureLoaded();
+  }, []);
+
+  return { items: list, add, clear, reload };
 }

@@ -17,6 +17,11 @@ describe('история калькулятора', () => {
     expect(list[0].expression).toBe('29');
   });
 
+  it('пометка «по фото» сохраняется', () => {
+    const list = [{ expression: '2×(3,5+1)²−√16', result: '36,5', photo: true as const }, { expression: '1+1', result: '2' }];
+    expect(parseHistory(serializeHistory(list))).toEqual(list);
+  });
+
   it('сохраняется и восстанавливается; битые данные — пустая история', () => {
     const list = [{ expression: '√16', result: '4' }];
     expect(parseHistory(serializeHistory(list))).toEqual(list);

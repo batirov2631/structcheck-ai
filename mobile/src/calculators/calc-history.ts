@@ -11,6 +11,8 @@ export interface CalcHistoryEntry {
   expression: string;
   /** Результат, как его показали на экране. */
   result: string;
+  /** Решено по фото («Решить по фото»). */
+  photo?: true;
 }
 
 /** Новая запись — сверху; такая же, как последняя, не повторяется; не больше 20. */
@@ -35,7 +37,11 @@ export function parseHistory(raw: string | null): CalcHistoryEntry[] {
         (x): x is CalcHistoryEntry =>
           typeof x === 'object' && x !== null && typeof (x as CalcHistoryEntry).expression === 'string' && typeof (x as CalcHistoryEntry).result === 'string',
       )
-      .map((x) => ({ expression: x.expression.slice(0, 300), result: x.result.slice(0, 60) }))
+      .map((x): CalcHistoryEntry => ({
+        expression: x.expression.slice(0, 300),
+        result: x.result.slice(0, 60),
+        ...(x.photo === true ? { photo: true as const } : {}),
+      }))
       .slice(0, CALC_HISTORY_MAX);
   } catch {
     return [];

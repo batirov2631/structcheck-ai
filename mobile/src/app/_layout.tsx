@@ -174,6 +174,7 @@ function RootNavigator() {
         <Stack.Screen name="drafting/[topic]" options={{ title: 'Тема', ...withBackButton }} />
         <Stack.Screen name="scan" options={{ title: 'Фото в PDF', ...withBackButton }} />
         <Stack.Screen name="calculator" options={{ title: 'Калькулятор', ...withBackButton }} />
+        <Stack.Screen name="calc-solution" options={{ title: 'Решение по фото', ...withBackButton }} />
         <Stack.Screen name="steel-beam" options={{ title: 'Стальная балка', ...withBackButton }} />
         {/* Профиль открывается аватаркой в углу любой вкладки. */}
         <Stack.Screen name="profile" options={{ title: 'Профиль', headerShown: false }} />
