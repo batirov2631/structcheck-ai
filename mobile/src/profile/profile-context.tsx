@@ -2,9 +2,9 @@
  * Общий доступ к профилю для всех экранов.
  * При запуске читает профиль из памяти телефона, дальше хранит его в состоянии React.
  *
- * Если сохранён профиль старого формата с группой, которой нет в новом списке
- * (например, «Архитектура»), профиль не стирается: роль и курс запоминаются
- * в pendingRegroup, и приложение один раз просит выбрать школу и группу.
+ * Профиль с группой (до 2026-12-16) сам переходит на школу и пересохраняется.
+ * Если школу определить нельзя, профиль не стирается: роль и курс запоминаются
+ * в pendingSchool, и приложение один раз просит выбрать школу.
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -13,15 +13,15 @@ import type { Course, Profile, Role } from './profile';
 import { clearProfile, loadProfile, saveProfile } from './storage';
 
 import { appAlert } from '@/components/app-alert';
-export interface PendingRegroup {
+export interface PendingSchool {
   role: Role;
   course?: Course;
 }
 
 interface ProfileContextValue {
   profile: Profile | null;
-  /** Нужно заново выбрать школу и группу (старый профиль). */
-  pendingRegroup: PendingRegroup | null;
+  /** Нужно заново выбрать школу (старый профиль). */
+  pendingSchool: PendingSchool | null;
   /** true, пока профиль читается из памяти при запуске. */
   isLoading: boolean;
   setProfile: (profile: Profile) => Promise<void>;
@@ -32,7 +32,7 @@ const ProfileContext = createContext<ProfileContextValue | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfileState] = useState<Profile | null>(null);
-  const [pendingRegroup, setPendingRegroup] = useState<PendingRegroup | null>(null);
+  const [pendingSchool, setPendingSchool] = useState<PendingSchool | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -41,8 +41,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setProfileState(loaded.profile);
         // Старый формат, который перенёсся сам, — сразу пересохраняем в новом.
         if (loaded.migrated) saveProfile(loaded.profile).catch(() => {});
-      } else if (loaded.kind === 'needs-group') {
-        setPendingRegroup(
+      } else if (loaded.kind === 'needs-school') {
+        setPendingSchool(
           loaded.course === undefined ? { role: loaded.role } : { role: loaded.role, course: loaded.course },
         );
       }
@@ -59,7 +59,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         'Приложение будет работать, но после перезапуска спросит роль заново.',
       );
     }
-    setPendingRegroup(null);
+    setPendingSchool(null);
     setProfileState(next);
   }
 
@@ -69,12 +69,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     } catch {
       // Не страшно: в памяти останется старый профиль, при следующем выборе он перезапишется.
     }
-    setPendingRegroup(null);
+    setPendingSchool(null);
     setProfileState(null);
   }
 
   return (
-    <ProfileContext.Provider value={{ profile, pendingRegroup, isLoading, setProfile, resetProfile }}>
+    <ProfileContext.Provider value={{ profile, pendingSchool, isLoading, setProfile, resetProfile }}>
       {children}
     </ProfileContext.Provider>
   );

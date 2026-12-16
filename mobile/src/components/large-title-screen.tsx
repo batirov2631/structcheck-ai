@@ -66,7 +66,7 @@ export function TabTitle({ tab, title, withIcon = true }: { tab: TabKey; title: 
 
 interface LargeTitleScreenProps {
   title: string;
-  /** Строка под крупным заголовком (группа, дата). */
+  /** Строка под крупным заголовком (школа, дата). */
   subtitle?: string;
   /** Вкладка — даёт цвет и значок заголовку. */
   tab?: TabKey;

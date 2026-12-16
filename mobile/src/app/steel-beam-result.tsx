@@ -24,9 +24,8 @@ import { plainFormulas } from '@/chat/plain-formulas';
 import { useServerAddress } from '@/chat/use-server-address';
 import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 import { checkSteelBeam, type SteelBeamInput, type SteelBeamResult } from '@/core/beam/steelBeam';
-import { groupLabel } from '@/profile/groups';
-import { courseLabel, groupName } from '@/profile/profile';
-import { reportName } from '@/profile/identity';
+import { schoolName } from '@/profile/schools';
+import { reportAuthor } from '@/profile/identity';
 import { useIdentity } from '@/profile/identity-context';
 import { useProfile } from '@/profile/profile-context';
 import { REPORT_DISCLAIMER } from '@/report/html';
@@ -93,11 +92,11 @@ export default function SteelBeamResultScreen() {
   const verdictColor =
     result.verdict === 'ok' ? theme.success : result.verdict === 'fail' ? theme.danger : theme.accentText;
 
-  /** Данные расчёта для ИИ: без имени и ФИО — только роль и группа. */
+  /** Данные расчёта для ИИ: без имени и ФИО — только роль и школа. */
   function payload() {
     return buildExplainPayload(form, input, result, {
       role: profile?.role ?? 'student',
-      group: profile ? groupLabel(profile.groupId) : 'не указана',
+      group: profile ? schoolName(profile.schoolId) : 'не указана',
     });
   }
 
@@ -123,13 +122,8 @@ export default function SteelBeamResultScreen() {
 
   async function sharePdfReport() {
     const now = new Date();
-    const fullName = reportName(settings.fullName, identity);
-    const author =
-      fullName && profile
-        ? [fullName, groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null]
-            .filter(Boolean)
-            .join(' · ')
-        : undefined;
+    // В шапке PDF — только «Выполнил: Имя» (ФИО из профиля, если не заполнено — имя).
+    const author = reportAuthor(settings.fullName, identity);
     const html = buildSteelReportHtml({ form, input, result, fromPhoto: c.ok ? c.fromPhoto : [], date: now, author, explanation });
     setPdfBusy(true);
     const shared = await sharePdf(html, steelReportFileName(form.designation, now));

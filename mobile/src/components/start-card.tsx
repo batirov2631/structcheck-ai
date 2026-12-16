@@ -63,7 +63,7 @@ export function StartCard() {
         icon="person-circle"
         color={TileColors.gray}
         title="4. Настройте профиль"
-        subtitle="Аватарка справа вверху: группа, тема, ФИО для отчётов"
+        subtitle="Аватарка справа вверху: школа, тема, ФИО для отчётов"
         onPress={() => router.push('/profile')}
       />
     </ListSection>

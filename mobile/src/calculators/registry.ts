@@ -1,8 +1,8 @@
 /**
  * Список калькуляторов. Новый калькулятор — одна строка:
- *   { calc: имяИзФайла, groups: 'all' },          // всем группам → блок «Общие»
- *   { calc: имяИзФайла, groups: ['rpzs', 'tgv'] }, // только этим группам → «Для вашей группы»
- * Коды групп — из data/schools.ts. Порядок строк = порядок в каталоге внутри темы.
+ *   { calc: имяИзФайла, schools: 'all' },                    // всем школам → блок «Общие»
+ *   { calc: имяИзФайла, schools: ['construction'] },         // только этой школе → сверху
+ * Коды школ — из data/schools.ts. Порядок строк = порядок в каталоге внутри темы.
  *
  * Расчёты по нормам (коэффициенты, таблицы) сюда добавляются только после того,
  * как автор даст текст документа (см. CLAUDE.md, правило 2).
@@ -16,6 +16,7 @@ import { concreteColumns } from './concrete-columns';
 import { concreteSlab } from './concrete-slab';
 import { concreteStrip } from './concrete-strip';
 import { slope } from './slope';
+import type { SchoolId } from '../data/schools';
 import { TOPICS, type CalculatorDef, type TopicId } from './types';
 import { unitsForce } from './units-force';
 import { unitsLength } from './units-length';
@@ -25,23 +26,23 @@ import { unitsPressure } from './units-pressure';
 
 export interface RegistryEntry {
   calc: CalculatorDef;
-  groups: 'all' | string[];
+  schools: 'all' | SchoolId[];
 }
 
 export const CALCULATORS: RegistryEntry[] = [
-  { calc: beam, groups: 'all' },
-  { calc: unitsForce, groups: 'all' },
-  { calc: unitsPressure, groups: 'all' },
-  { calc: unitsLineLoad, groups: 'all' },
-  { calc: unitsMoment, groups: 'all' },
-  { calc: unitsLength, groups: 'all' },
-  { calc: areaRectangle, groups: 'all' },
-  { calc: areaCircle, groups: 'all' },
-  { calc: areaTrapezoid, groups: 'all' },
-  { calc: concreteSlab, groups: 'all' },
-  { calc: concreteStrip, groups: 'all' },
-  { calc: concreteColumns, groups: 'all' },
-  { calc: slope, groups: 'all' },
+  { calc: beam, schools: 'all' },
+  { calc: unitsForce, schools: 'all' },
+  { calc: unitsPressure, schools: 'all' },
+  { calc: unitsLineLoad, schools: 'all' },
+  { calc: unitsMoment, schools: 'all' },
+  { calc: unitsLength, schools: 'all' },
+  { calc: areaRectangle, schools: 'all' },
+  { calc: areaCircle, schools: 'all' },
+  { calc: areaTrapezoid, schools: 'all' },
+  { calc: concreteSlab, schools: 'all' },
+  { calc: concreteStrip, schools: 'all' },
+  { calc: concreteColumns, schools: 'all' },
+  { calc: slope, schools: 'all' },
 ];
 
 export function findCalculator(id: string): CalculatorDef | undefined {
@@ -60,22 +61,22 @@ function byTopic(calcs: CalculatorDef[]): TopicGroup[] {
 }
 
 /**
- * Каталог для группы: «Для вашей группы» (калькуляторы именно этой группы)
- * и «Общие» (groups: 'all'), оба по темам. Калькуляторы чужих групп не показываются.
+ * Каталог для школы: «Для вашей школы» (калькуляторы именно этой школы)
+ * и «Общие» (schools: 'all'), оба по темам. Калькуляторы чужих школ не показываются.
  */
-export function catalogFor(groupId: string): { forGroup: TopicGroup[]; general: TopicGroup[] } {
-  const forGroup = CALCULATORS.filter((e) => e.groups !== 'all' && e.groups.includes(groupId)).map(
+export function catalogFor(schoolId: string): { forSchool: TopicGroup[]; general: TopicGroup[] } {
+  const forSchool = CALCULATORS.filter((e) => e.schools !== 'all' && (e.schools as string[]).includes(schoolId)).map(
     (e) => e.calc,
   );
-  const general = CALCULATORS.filter((e) => e.groups === 'all').map((e) => e.calc);
-  return { forGroup: byTopic(forGroup), general: byTopic(general) };
+  const general = CALCULATORS.filter((e) => e.schools === 'all').map((e) => e.calc);
+  return { forSchool: byTopic(forSchool), general: byTopic(general) };
 }
 
-/** Темы каталога одной сеткой плиток: сначала калькуляторы группы, затем общие; одна тема — одна плитка. */
-export function topicTiles(groupId: string): TopicGroup[] {
-  const { forGroup, general } = catalogFor(groupId);
+/** Темы каталога одной сеткой плиток: сначала калькуляторы школы, затем общие; одна тема — одна плитка. */
+export function topicTiles(schoolId: string): TopicGroup[] {
+  const { forSchool, general } = catalogFor(schoolId);
   const tiles: TopicGroup[] = [];
-  for (const g of [...forGroup, ...general]) {
+  for (const g of [...forSchool, ...general]) {
     const same = tiles.find((t) => t.topic.id === g.topic.id);
     if (same) same.calcs.push(...g.calcs.filter((c) => !same.calcs.includes(c)));
     else tiles.push({ topic: g.topic, calcs: [...g.calcs] });
@@ -88,11 +89,11 @@ function norm(text: string): string {
   return text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 }
 
-/** Поиск по калькуляторам группы: каждое слово запроса — в названии, описании или теме. */
-export function searchCalculators(groupId: string, query: string): CalculatorDef[] {
+/** Поиск по калькуляторам школы: каждое слово запроса — в названии, описании или теме. */
+export function searchCalculators(schoolId: string, query: string): CalculatorDef[] {
   const words = norm(query).split(' ').filter(Boolean);
   if (words.length === 0) return [];
-  return topicTiles(groupId)
+  return topicTiles(schoolId)
     .flatMap((t) => t.calcs.map((c) => ({ c, hay: norm(`${c.title} ${c.description} ${t.topic.name}`) })))
     .filter(({ hay }) => words.every((w) => hay.includes(w)))
     .map(({ c }) => c);

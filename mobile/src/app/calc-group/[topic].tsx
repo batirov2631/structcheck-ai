@@ -14,14 +14,14 @@ import { useProfile } from '@/profile/profile-context';
 export default function CalcGroupScreen() {
   const { topic } = useLocalSearchParams<{ topic?: string }>();
   const { profile } = useProfile();
-  const group = profile ? topicTiles(profile.groupId).find((t) => t.topic.id === topic) : undefined;
+  const group = profile ? topicTiles(profile.schoolId).find((t) => t.topic.id === topic) : undefined;
   const style = group ? TOPIC_STYLE[group.topic.id] : undefined;
 
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: group?.topic.name ?? 'Расчёты' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        {!group && <ThemedText>Группа не найдена.</ThemedText>}
+        {!group && <ThemedText>Раздел не найден.</ThemedText>}
         {group && style && (
           <ListSection description={style.description} tint={style.color}>
             {group.calcs.map((c) => (

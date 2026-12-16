@@ -6,24 +6,24 @@ import { ChoiceRow } from '@/components/choice-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { groupLabel, isGroupId } from '@/profile/groups';
+import { isSchoolId, schoolName } from '@/profile/schools';
 import { COURSES, courseLabel, type Course } from '@/profile/profile';
 import { parseOnboardingMode, useFinishOnboarding } from '@/profile/use-finish-onboarding';
 
-/** Шаг 3: курс — только для студента, после выбора группы. */
+/** Шаг 3: курс — только для студента, после выбора школы. */
 export default function CourseScreen() {
-  const params = useLocalSearchParams<{ groupId?: string; mode?: string }>();
-  const groupId = params.groupId;
+  const params = useLocalSearchParams<{ schoolId?: string; mode?: string }>();
+  const schoolId = params.schoolId;
   const mode = parseOnboardingMode(params.mode);
   const finish = useFinishOnboarding();
   const [isSaving, setIsSaving] = useState(false);
 
-  if (!isGroupId(groupId)) return <Redirect href="/welcome" />;
+  if (!isSchoolId(schoolId)) return <Redirect href="/welcome" />;
 
   async function chooseCourse(course: Course) {
-    if (isSaving || !isGroupId(groupId)) return;
+    if (isSaving || !isSchoolId(schoolId)) return;
     setIsSaving(true);
-    await finish({ role: 'student', groupId, course }, mode);
+    await finish({ role: 'student', schoolId, course }, mode);
     setIsSaving(false);
   }
 
@@ -31,7 +31,7 @@ export default function CourseScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ThemedText themeColor="textSecondary">
-          Студент · {groupLabel(groupId)}. Выберите курс:
+          Студент · {schoolName(schoolId)}. Выберите курс:
         </ThemedText>
         {COURSES.map((course, i) => (
           <ChoiceRow

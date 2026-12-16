@@ -49,7 +49,7 @@ beforeEach(() => resetNavLock());
 
 describe('безопасные переходы', () => {
   it('первый запуск: имя → аватар → роль → школа → группа → курс → «/» → приветствие → главная, без POP_TO_TOP', () => {
-    const nav = queuedRouter(['name', 'avatar', 'welcome', 'school', 'group', 'course']);
+    const nav = queuedRouter(['name', 'avatar', 'welcome', 'school', 'course']);
     resetTo(nav.r, '/', 0);
     nav.flush();
     expect(nav.stack()).toEqual(['/']);
@@ -63,7 +63,7 @@ describe('безопасные переходы', () => {
 
   it('двойное нажатие на «Курс»: без блокировки — POP_TO_TOP в стек из одного экрана; с блокировкой — нет', () => {
     // Так было: два resetTo до выполнения очереди.
-    const before = queuedRouter(['welcome', 'school', 'group', 'course']);
+    const before = queuedRouter(['welcome', 'school', 'course']);
     for (let i = 0; i < 2; i++) {
       if (before.r.canDismiss()) before.r.dismissAll();
       before.r.replace('/');
@@ -72,7 +72,7 @@ describe('безопасные переходы', () => {
     expect(before.errors).toEqual(["The action 'POP_TO_TOP' was not handled by any navigator"]);
 
     // Так стало: второй resetTo в течение NAV_LOCK_MS игнорируется.
-    const after = queuedRouter(['welcome', 'school', 'group', 'course']);
+    const after = queuedRouter(['welcome', 'school', 'course']);
     expect(resetTo(after.r, '/', 1000)).toBe(true);
     expect(resetTo(after.r, '/', 1050)).toBe(false);
     after.flush();
@@ -81,7 +81,7 @@ describe('безопасные переходы', () => {
   });
 
   it('смена роли / группы из Профиля: вернуться к вкладкам (Профиль); двойное нажатие — без второго POP_TO', () => {
-    const nav = queuedRouter(['(tabs)', 'welcome', 'school', 'group', 'course']);
+    const nav = queuedRouter(['(tabs)', 'welcome', 'school', 'course']);
     backTo(nav.r, '/profile', 0);
     backTo(nav.r, '/profile', 10);
     nav.flush();

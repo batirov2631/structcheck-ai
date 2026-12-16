@@ -1,10 +1,10 @@
 /**
- * Выбор Роль → Школа → Группа → Курс проходит в четырёх режимах:
- *  - first:   первый запуск, после выбора открывается главная;
- *  - edit:    «Сменить роль» из профиля — всё заново, затем возврат в профиль;
- *  - group:   «Сменить группу» из профиля — только школа и группа, роль и курс прежние;
- *  - regroup: старый профиль с группой не из списка — один раз школа и группа
- *             (роль и курс сохранены), затем главная. Назад идти некуда.
+ * Выбор Роль → Школа → Курс проходит в четырёх режимах:
+ *  - first:    первый запуск, после выбора открывается главная;
+ *  - edit:     «Сменить роль» из профиля — всё заново, затем возврат в профиль;
+ *  - school:   «Школа» из профиля — только школа, роль и курс прежние;
+ *  - reschool: старый профиль, школу которого не определить, — один раз школа
+ *              (роль и курс сохранены), затем главная. Назад идти некуда.
  * Старый профиль заменяется только в самом конце, поэтому «Назад» на любом шаге
  * ничего не теряет.
  */
@@ -13,14 +13,15 @@ import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import type { Course, Profile, Role } from './profile';
+import type { SchoolId } from './schools';
 import { isRole } from './profile';
 import { useProfile } from './profile-context';
 import { backTo, NAV_LOCK_MS, resetTo } from '../navigation/safe-nav';
 
-export type OnboardingMode = 'first' | 'edit' | 'group' | 'regroup';
+export type OnboardingMode = 'first' | 'edit' | 'school' | 'reschool';
 
 export function parseOnboardingMode(value: unknown): OnboardingMode {
-  return value === 'edit' || value === 'group' || value === 'regroup' ? value : 'first';
+  return value === 'edit' || value === 'school' || value === 'reschool' ? value : 'first';
 }
 
 /** Первая вкладка после входа: «Главная» (у студента — «Сегодня | Неделя», у специалиста — быстрый доступ). */
@@ -28,19 +29,19 @@ export function homeRouteFor(_role: Role): '/home' {
   return '/home';
 }
 
-/** Роль и курс, известные к началу выбора группы (зависят от режима). */
+/** Роль и курс, известные к началу выбора школы (зависят от режима). */
 export function useOnboardingBase(
   mode: OnboardingMode,
   roleParam: unknown,
 ): { role: Role; course?: Course } | null {
-  const { profile, pendingRegroup } = useProfile();
-  if (mode === 'group') {
+  const { profile, pendingSchool } = useProfile();
+  if (mode === 'school') {
     if (!profile) return null;
     return profile.role === 'student'
       ? { role: 'student', course: profile.course }
       : { role: 'specialist' };
   }
-  if (mode === 'regroup') return pendingRegroup;
+  if (mode === 'reschool') return pendingSchool;
   return isRole(roleParam) ? { role: roleParam } : null;
 }
 
@@ -63,7 +64,7 @@ export function useFinishOnboarding() {
   async function finishOnce(profile: Profile, mode: OnboardingMode) {
     await setProfile(profile);
     // Переходы — через safe-nav: dismissAll/dismissTo без истории падают с ошибкой POP_TO_TOP.
-    if (mode === 'edit' || mode === 'group') {
+    if (mode === 'edit' || mode === 'school') {
       backTo(router, '/profile');
     } else {
       // Убираем экраны выбора из истории, чтобы «назад» с главной не вёл к ним.
@@ -75,28 +76,28 @@ export function useFinishOnboarding() {
 }
 
 /**
- * Группа выбрана: студенту без курса — экран курса, иначе профиль готов.
+ * Школа выбрана: студенту без курса — экран курса, иначе профиль готов.
  */
-export function useContinueAfterGroup() {
+export function useContinueAfterSchool() {
   const finish = useFinishOnboarding();
   const pushedAt = useRef(0);
 
-  return async function continueAfterGroup(
+  return async function continueAfterSchool(
     base: { role: Role; course?: Course },
-    groupId: string,
+    schoolId: SchoolId,
     mode: OnboardingMode,
   ) {
-    // Двойное нажатие на группу не должно открывать «Курс» дважды.
+    // Двойное нажатие на школу не должно открывать «Курс» дважды.
     if (Date.now() - pushedAt.current < NAV_LOCK_MS) return;
     pushedAt.current = Date.now();
     if (base.role === 'specialist') {
-      await finish({ role: 'specialist', groupId }, mode);
+      await finish({ role: 'specialist', schoolId }, mode);
       return;
     }
     if (base.course === undefined) {
-      router.push({ pathname: '/course', params: { groupId, mode } });
+      router.push({ pathname: '/course', params: { schoolId, mode } });
       return;
     }
-    await finish({ role: 'student', groupId, course: base.course }, mode);
+    await finish({ role: 'student', schoolId, course: base.course }, mode);
   };
 }

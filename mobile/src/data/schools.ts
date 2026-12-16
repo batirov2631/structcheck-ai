@@ -1,72 +1,58 @@
 /**
- * Школы и группы КазГАСА для выбора при входе.
+ * Школы КазГАСА для выбора при входе (решение автора 2026-12-16: только школы, без групп).
  *
  * Как править:
  *  - name — название, которое видно на экране. Его можно менять как угодно.
- *  - id — постоянный код латиницей. По нему выбор хранится на телефоне,
- *    поэтому у существующей группы id лучше не менять (иначе пользователя
- *    один раз попросят выбрать группу заново). Коды не должны повторяться.
- *  - Новая группа — одна строка вида  { id: 'kod', name: 'Название' },
- *  - normCodes — какие коды специальностей из norms-catalog.json показывать
- *    в «Нормах» (документы с кодом all видны всем). У школы — для всех её групп.
+ *  - id — постоянный код латиницей. По нему выбор хранится на телефоне — не менять.
+ *  - groups — названия групп школы, только подпись-пояснение на экране выбора.
+ *  - normCodes — какие коды специальностей из norms-catalog.json у школы «свои» в «Нормах»
+ *    (документы с кодом all видны всем).
+ *  - legacyGroupIds — коды групп из прежней версии (до 2026-12-16): по ним профиль
+ *    уже зарегистрированных сам переходит на школу. Не удалять.
  *
- * Проверяет тест src/profile/groups.test.ts.
+ * Проверяет тест src/profile/schools.test.ts.
  */
 
-export interface GroupData {
-  id: string;
-  name: string;
-  normCodes?: string[];
-}
+export type SchoolId = 'construction' | 'engineering' | 'arch-design' | 'other';
 
 export interface SchoolData {
-  id: string;
+  id: SchoolId;
   name: string;
-  normCodes?: string[];
-  groups: GroupData[];
+  groups: string[];
+  normCodes: string[];
+  legacyGroupIds: string[];
 }
 
 export const SCHOOLS: SchoolData[] = [
   {
     id: 'construction',
     name: 'Школа строительства',
-    groups: [
-      { id: 'rpzs', name: 'РПЗС', normCodes: ['rpzs'] },
-      { id: 'tpgs', name: 'ТПГС', normCodes: ['tpgs'] },
-      { id: 'tgv', name: 'ТГВ', normCodes: ['tgv'] },
-      { id: 'sadia', name: 'САДиА' },
-      { id: 'vipu', name: 'ВИПУ' },
-      { id: 'its', name: 'ИТС' },
-    ],
+    groups: ['РПЗС', 'ТПГС', 'ТГВ', 'САДиА', 'ВИПУ', 'ИТС'],
+    normCodes: ['rpzs', 'tpgs', 'tgv'],
+    legacyGroupIds: ['rpzs', 'tpgs', 'tgv', 'sadia', 'vipu', 'its'],
   },
   {
     id: 'engineering',
     name: 'Школа инженерии',
-    groups: [
-      { id: 'kad', name: 'Кад' },
-      { id: 'gik', name: 'Гик' },
-      { id: 'idmp', name: 'ИДМП' },
-      { id: 'reit', name: 'РЭиТ' },
-      { id: 'ismuk', name: 'ИСМук' },
-      { id: 'ems', name: 'ЭМС' },
-      { id: 'psmik', name: 'ПСМИК' },
-    ],
+    groups: ['Кад', 'ГиК', 'ИДМП', 'РЭиТ', 'ИСМук', 'ЭМС', 'ПСМИК'],
+    // Геодезия — Школе инженерии (решение автора 2026-12-16).
+    normCodes: ['geo'],
+    legacyGroupIds: ['kad', 'gik', 'idmp', 'reit', 'ismuk', 'ems', 'psmik'],
   },
   {
     id: 'arch-design',
     name: 'Школа архитектуры и дизайна',
+    groups: ['АЖиОЗ', 'ГД', 'АД', 'ДМ'],
     normCodes: ['arch', 'design'],
-    groups: [
-      { id: 'azhioz', name: 'АЖиОЗ' },
-      { id: 'gd', name: 'ГД' },
-      { id: 'ad', name: 'АД' },
-      { id: 'dm', name: 'ДМ' },
-    ],
+    legacyGroupIds: ['azhioz', 'gd', 'ad', 'dm'],
   },
 ];
 
-/** Пункт «Другое» — без школы. */
-export const OTHER_GROUP: GroupData = { id: 'other', name: 'Другое' };
-
-// Код geo (Геодезия) из norms-catalog.json пока не привязан ни к одной группе —
-// ждём ответа автора (см. CLAUDE.md, открытые вопросы).
+/** Пункт «Другое» — без школы: свои — все инструменты. */
+export const OTHER_SCHOOL: SchoolData = {
+  id: 'other',
+  name: 'Другое',
+  groups: [],
+  normCodes: [],
+  legacyGroupIds: ['other'],
+};

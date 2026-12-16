@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isGroupId } from '../profile/groups';
+import { isSchoolId } from '../profile/schools';
 import { areaCircle } from './area-circle';
 import { beam } from './beam';
 import { concreteColumns } from './concrete-columns';
@@ -123,11 +123,11 @@ describe('список калькуляторов', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
   });
 
-  it('темы существуют, группы существуют в schools.ts', () => {
+  it('темы существуют, школы существуют в schools.ts', () => {
     const topics = TOPICS.map((t) => t.id);
     for (const e of CALCULATORS) {
       expect(topics).toContain(e.calc.topic);
-      if (e.groups !== 'all') for (const g of e.groups) expect(isGroupId(g)).toBe(true);
+      if (e.schools !== 'all') for (const s of e.schools) expect(isSchoolId(s)).toBe(true);
     }
   });
 
@@ -140,16 +140,16 @@ describe('список калькуляторов', () => {
     }
   });
 
-  it('каталог: сейчас все калькуляторы общие, блок «Для вашей группы» пуст; балку видят все', () => {
-    for (const group of ['rpzs', 'kad', 'gd', 'other']) {
-      const c = catalogFor(group);
-      expect(c.forGroup).toEqual([]);
+  it('каталог: сейчас все калькуляторы общие, блок «Для вашей школы» пуст; балку видят все', () => {
+    for (const school of ['construction', 'engineering', 'arch-design', 'other']) {
+      const c = catalogFor(school);
+      expect(c.forSchool).toEqual([]);
       expect(c.general.flatMap((g) => g.calcs.map((x) => x.id))).toContain('beam-udl');
     }
   });
 
   it('каталог: темы в порядке Сопромат → Единицы → Площади и объёмы → Уклоны', () => {
-    expect(catalogFor('rpzs').general.map((g) => g.topic.name)).toEqual([
+    expect(catalogFor('construction').general.map((g) => g.topic.name)).toEqual([
       'Сопромат',
       'Единицы измерения',
       'Площади и объёмы',
@@ -165,18 +165,18 @@ describe('список калькуляторов', () => {
 
 describe('каталог плитками и поиск', () => {
   it('одна плитка на тему, в порядке тем; все калькуляторы на месте', () => {
-    const tiles = topicTiles('rpzs');
+    const tiles = topicTiles('construction');
     expect(tiles.map((t) => t.topic.id)).toEqual(['mechanics', 'units', 'geometry', 'slopes']);
     expect(tiles.reduce((n, t) => n + t.calcs.length, 0)).toBe(CALCULATORS.length);
   });
 
   it('поиск по названию, описанию и теме; ё = е; пустой запрос — пусто', () => {
-    expect(searchCalculators('rpzs', 'балка').map((c) => c.id)).toContain(beam.id);
-    expect(searchCalculators('rpzs', 'ПРОГИБ').map((c) => c.id)).toContain(beam.id);
-    expect(searchCalculators('rpzs', 'бетон').length).toBeGreaterThanOrEqual(3);
-    expect(searchCalculators('rpzs', 'уклон').map((c) => c.id)).toEqual([slope.id]);
-    expect(searchCalculators('rpzs', '  ')).toEqual([]);
-    expect(searchCalculators('rpzs', 'небывальщина')).toEqual([]);
+    expect(searchCalculators('construction', 'балка').map((c) => c.id)).toContain(beam.id);
+    expect(searchCalculators('construction', 'ПРОГИБ').map((c) => c.id)).toContain(beam.id);
+    expect(searchCalculators('construction', 'бетон').length).toBeGreaterThanOrEqual(3);
+    expect(searchCalculators('construction', 'уклон').map((c) => c.id)).toEqual([slope.id]);
+    expect(searchCalculators('construction', '  ')).toEqual([]);
+    expect(searchCalculators('construction', 'небывальщина')).toEqual([]);
   });
 
   it('склонение: расчёт, расчёта, расчётов', () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { OTHER_GROUP, SCHOOLS } from '../data/schools';
+import { ALL_SCHOOLS } from '../profile/schools';
 import { GENERAL_MODE_SUGGESTIONS, labelWords, suggestionsFor } from './suggestions';
 
-const allGroups = [...SCHOOLS.flatMap((s) => s.groups.map((g) => g.id)), OTHER_GROUP.id];
+const allSchools = ALL_SCHOOLS.map((s) => s.id);
 
 describe('подсказки пустого ИИ-чата', () => {
-  it.each(allGroups)('группа %s: 3 кнопки по 3–5 слов, без повторов, у каждой — полный вопрос', (id) => {
+  it.each(allSchools)('школа %s: 3 кнопки по 2–5 слов, без повторов, у каждой — полный вопрос', (id) => {
     const list = suggestionsFor(id);
     expect(list).toHaveLength(3);
     expect(new Set(list.map((x) => x.label)).size).toBe(3);
@@ -17,7 +17,7 @@ describe('подсказки пустого ИИ-чата', () => {
   });
 
   it('в подсказках «По нормам» нет номеров документов и пунктов', () => {
-    for (const id of allGroups) {
+    for (const id of allSchools) {
       for (const x of suggestionsFor(id)) {
         expect(x.label).not.toMatch(/\d/);
         expect(x.question).not.toMatch(/\d/);
@@ -25,18 +25,15 @@ describe('подсказки пустого ИИ-чата', () => {
     }
   });
 
-  it('у РПЗС — подсказки автора; свои у ТГВ, ТПГС и архитекторов, у остальных — общие', () => {
-    expect(suggestionsFor('rpzs').map((x) => x.label)).toEqual([
+  it('Школа строительства — подсказки автора; свои у архитектуры и дизайна; у инженерии и «Другое» — общие', () => {
+    expect(suggestionsFor('construction').map((x) => x.label)).toEqual([
       'Предельный прогиб балки',
       'Постоянные и временные нагрузки',
       'Что такое Национальное приложение',
     ]);
-    const general = suggestionsFor('kad');
-    expect(suggestionsFor('tgv')).not.toEqual(general);
-    expect(suggestionsFor('tpgs')).not.toEqual(general);
-    expect(suggestionsFor('gd')).not.toEqual(general);
-    expect(suggestionsFor('gd')).toEqual(suggestionsFor('dm'));
-    expect(suggestionsFor('other')).toEqual(general);
+    const general = suggestionsFor('other');
+    expect(suggestionsFor('arch-design')).not.toEqual(general);
+    expect(suggestionsFor('engineering')).toEqual(general);
     expect(general.map((x) => x.question)).toContain('Чем СП отличается от СН?');
   });
 });

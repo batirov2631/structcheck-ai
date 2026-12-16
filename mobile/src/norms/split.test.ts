@@ -1,53 +1,59 @@
-// «Нормы» без скрытия: свои сверху, остальные — в «Дополнительно» по специальностям.
+// «Нормы» без скрытия: свои (школы) сверху, остальные — в «Дополнительно» по школам.
 import { describe, expect, it } from 'vitest';
-import { normCodesForGroup } from '../profile/groups';
-import { CATALOG, filterAndGroup, splitBySpecialty, type NormsKind } from './catalog';
+import { normCodesForSchool } from '../profile/schools';
+import { CATALOG, filterAndGroup, splitBySchool, type NormsKind } from './catalog';
 
 const ids = (groups: { documents: { id: string }[] }[]) => groups.flatMap((g) => g.documents.map((d) => d.id));
 
-function split(groupId: string, kind: NormsKind = 'norms', query = '') {
-  return splitBySpecialty(CATALOG, { kind, myCodes: normCodesForGroup(groupId), query });
+function split(schoolId: string, kind: NormsKind = 'norms', query = '') {
+  return splitBySchool(CATALOG, { kind, schoolId, query });
 }
 
-describe('splitBySpecialty', () => {
-  it('сверху — ровно то, что раньше показывал режим «Моя группа + общие»', () => {
-    const { mine } = split('rpzs');
-    const before = filterAndGroup(CATALOG, { kind: 'norms', codes: normCodesForGroup('rpzs'), query: '' });
-    expect(mine).toEqual(before);
+describe('splitBySchool', () => {
+  it('сверху — документы своей школы и общие', () => {
+    const { mine } = split('construction');
+    expect(mine).toEqual(filterAndGroup(CATALOG, { kind: 'norms', codes: normCodesForSchool('construction'), query: '' }));
+    const docs = mine.flatMap((g) => g.documents);
+    expect(docs.some((d) => d.number.startsWith('СП РК EN 1993-1-1'))).toBe(true); // rpzs
+    expect(docs.some((d) => d.subgroup?.startsWith('4.'))).toBe(true); // ТГВ — та же школа
   });
 
-  it.each(['rpzs', 'tgv', 'tpgs', 'ad', 'kad', 'other'])('группа %s: ни один документ не пропадает', (groupId) => {
+  it('Школа инженерии: геодезия (geo) — своя', () => {
+    const docs = split('engineering').mine.flatMap((g) => g.documents);
+    expect(docs.some((d) => d.specialties.includes('geo'))).toBe(true);
+  });
+
+  it.each(['construction', 'engineering', 'arch-design', 'other'])('школа %s: ни один документ не пропадает', (schoolId) => {
     for (const kind of ['norms', 'gost'] as const) {
-      const { mine, extra } = split(groupId, kind);
+      const { mine, extra } = split(schoolId, kind);
       const seen = new Set([...ids(mine), ...extra.flatMap((b) => ids(b.groups))]);
       const all = new Set(ids(filterAndGroup(CATALOG, { kind, codes: null, query: '' })));
       expect(seen).toEqual(all);
     }
   });
 
-  it('в «Дополнительно» нет своих специальностей и документов, уже показанных сверху', () => {
-    const { mine, extra } = split('rpzs');
-    expect(extra.map((b) => b.code)).not.toContain('rpzs');
-    expect(extra.map((b) => b.code)).not.toContain('all');
+  it('в «Дополнительно» — другие школы по названию, без своей и без показанного сверху', () => {
+    const { mine, extra } = split('construction');
+    expect(extra.map((b) => b.name)).toEqual(['Школа инженерии', 'Школа архитектуры и дизайна']);
     const top = new Set(ids(mine));
     for (const b of extra) expect(ids(b.groups).some((id) => top.has(id))).toBe(false);
   });
 
-  it('для РПЗС в «Дополнительно» — ТГВ, архитектура, дизайн, геодезия с названиями из каталога', () => {
-    const names = split('rpzs').extra.map((b) => b.name);
-    expect(names).toEqual(expect.arrayContaining(['ТГВ', 'Архитектура', 'Дизайн', 'Геодезия']));
+  it('«Другое»: сверху только общие, в «Дополнительно» — все три школы', () => {
+    const { mine, extra } = split('other');
+    expect(mine.flatMap((g) => g.documents).every((d) => d.specialties.includes('all'))).toBe(true);
+    expect(extra.map((b) => b.code)).toEqual(['construction', 'engineering', 'arch-design']);
   });
 
-  it('у ТГВ стальные нормы (РПЗС) не скрыты, а лежат в «Дополнительно»', () => {
-    const rpzs = split('tgv').extra.find((b) => b.code === 'rpzs');
-    expect(rpzs).toBeDefined();
-    expect(ids(rpzs!.groups).length).toBe(rpzs!.count);
-    expect(rpzs!.count).toBeGreaterThan(0);
+  it('у Школы архитектуры и дизайна стальные нормы не скрыты, а лежат в «Дополнительно → Школа строительства»', () => {
+    const b = split('arch-design').extra.find((x) => x.code === 'construction');
+    expect(b!.groups.flatMap((g) => g.documents).some((d) => d.number.startsWith('СП РК EN 1993-1-1'))).toBe(true);
+    expect(ids(b!.groups).length).toBe(b!.count);
   });
 
-  it('пустые специальности не показываются; поиск работает и в «Дополнительно»', () => {
+  it('пустые блоки не показываются; поиск работает и в «Дополнительно»', () => {
     for (const b of split('other').extra) expect(b.count).toBeGreaterThan(0);
-    const found = split('tgv', 'norms', '1993').extra.flatMap((b) => b.groups.flatMap((g) => g.documents));
+    const found = split('engineering', 'norms', '1993').extra.flatMap((b) => b.groups.flatMap((g) => g.documents));
     expect(found.length).toBeGreaterThan(0);
     expect(found.every((d) => d.number.includes('1993') || d.title.includes('1993'))).toBe(true);
   });

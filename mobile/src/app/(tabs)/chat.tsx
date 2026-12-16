@@ -36,7 +36,7 @@ import {
   type ChatSource,
 } from '@/chat/client';
 import { SourceChips, SourceSheet } from '@/components/source-sheet';
-import { groupLabel } from '@/profile/groups';
+import { schoolName } from '@/profile/schools';
 import { useProfile } from '@/profile/profile-context';
 import { GENERAL_MODE_SUGGESTIONS, suggestionsFor } from '@/chat/suggestions';
 import { detachCalc, useAttachedCalc } from '@/chat/attached-calc';
@@ -167,7 +167,7 @@ export default function ChatScreen() {
     const result = await sendChat(address.url, {
       question,
       role: profile.role,
-      group: groupLabel(profile.groupId),
+      group: schoolName(profile.schoolId),
       history,
       mode: askMode,
       // Прикреплённый расчёт — только «По нормам».
@@ -273,7 +273,7 @@ export default function ChatScreen() {
           {/* Пустой чат: 3 короткие подсказки по центру; нажатие сразу отправляет вопрос. С первым сообщением исчезают. */}
           {hasServer && messages.length === 0 && (
             <View style={styles.chips}>
-              {(mode === 'norms' ? suggestionsFor(profile.groupId) : GENERAL_MODE_SUGGESTIONS).map((s) => (
+              {(mode === 'norms' ? suggestionsFor(profile.schoolId) : GENERAL_MODE_SUGGESTIONS).map((s) => (
                 <PressableScale
                   key={s.label}
                   accessibilityRole="button"

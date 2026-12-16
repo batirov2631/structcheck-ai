@@ -12,11 +12,11 @@ import { useSettings } from '@/settings/settings-context';
  *  - профиль есть, но нет имени или аватара (старая версия) — один раз имя и аватар, затем приветствие;
  *  - профиль есть — главная вкладка роли;
  *  - веб-версия с сервером в интернете — один раз «Код доступа к ИИ» (ввести или пропустить);
- *  - старый профиль с группой не из списка — один раз выбрать школу и группу;
+ *  - старый профиль, школу которого не определить, — один раз выбрать школу;
  *  - профиля нет — «Как вас зовут?» → «Выберите аватар» → «Кто вы?» (с того шага, где остановились).
  */
 export default function Index() {
-  const { profile, pendingRegroup } = useProfile();
+  const { profile, pendingSchool } = useProfile();
   const { identity } = useIdentity();
   const { settings } = useSettings();
   const step = nextIdentityStep(identity);
@@ -29,8 +29,8 @@ export default function Index() {
     if (step === 'greeting') return <Redirect href="/greeting" />;
     return <Redirect href={homeRouteFor(profile.role)} />;
   }
-  if (pendingRegroup !== null) {
-    return <Redirect href={{ pathname: '/school', params: { mode: 'regroup' } }} />;
+  if (pendingSchool !== null) {
+    return <Redirect href={{ pathname: '/school', params: { mode: 'reschool' } }} />;
   }
   if (step === 'name') return <Redirect href="/name" />;
   if (step === 'avatar') return <Redirect href="/avatar" />;

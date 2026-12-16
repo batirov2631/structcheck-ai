@@ -23,7 +23,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
-import { findGroup } from '@/profile/groups';
+import { schoolName } from '@/profile/schools';
 import { useIdentity } from '@/profile/identity-context';
 import { courseLabel, profileSummary, ROLE_LABELS } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
@@ -48,7 +48,6 @@ export default function ProfileScreen() {
   const tipShown = useProfileTipShown();
 
   if (profile === null) return null;
-  const group = findGroup(profile.groupId);
 
   function togglePin(next: boolean) {
     if (next) {
@@ -63,7 +62,7 @@ export default function ProfileScreen() {
 
   return (
     <LargeTitleScreen title="Профиль" withBack withProfile={false} contentContainerStyle={styles.content}>
-        {/* Карточка: аватар, имя, «ИДМП · 2 курс», школа и роль. */}
+        {/* Карточка: аватар, имя, «Школа строительства · 2 курс» и роль. */}
         <ThemedView
           type="backgroundElement"
           style={styles.headerCard}
@@ -75,11 +74,11 @@ export default function ProfileScreen() {
               {identity?.name ?? 'Профиль'}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {group?.name ?? profile.groupId}
+              {schoolName(profile.schoolId)}
               {profile.role === 'student' ? ` · ${courseLabel(profile.course)}` : ''}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {[group?.school?.name, ROLE_LABELS[profile.role]].filter(Boolean).join(' · ')}
+              {ROLE_LABELS[profile.role]}
             </ThemedText>
           </View>
         </ThemedView>
@@ -89,14 +88,14 @@ export default function ProfileScreen() {
           <ListRow key="avatar" icon="happy" color={TileColors.orange} title="Сменить аватар" onPress={() => router.push({ pathname: '/avatar', params: { mode: 'edit' } })} />
         </ListSection>
 
-        <ListSection header="Учёба и работа" description="От группы зависит порядок расчётов и норм" footer="«Сменить роль» — заново: роль, школа, группа и курс.">
+        <ListSection header="Учёба и работа" description="От школы зависит порядок расчётов и норм" footer="«Сменить роль» — заново: роль, школа и курс.">
           <ListRow
-            key="group"
-            icon="people"
+            key="school"
+            icon="school"
             color={TileColors.indigo}
-            title="Группа"
-            value={group?.name ?? profile.groupId}
-            onPress={() => router.push({ pathname: '/school', params: { mode: 'group' } })}
+            title="Школа"
+            value={schoolName(profile.schoolId)}
+            onPress={() => router.push({ pathname: '/school', params: { mode: 'school' } })}
           />
           <ListRow
             key="role"
@@ -213,7 +212,7 @@ function FullNameCard() {
     <ListSection
       header="ФИО для отчётов"
       description="Для титула PDF-отчёта"
-      footer="Необязательно. Выводится в PDF-отчёте вместе с группой и курсом; если поле пустое — в отчёт попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.">
+      footer="Необязательно. Выводится в шапке PDF-отчёта: «Выполнил: …»; если поле пустое — в отчёт попадает имя. Хранится только на телефоне, на сервер и в ИИ не отправляется.">
       <TextInput
         key="fio"
         style={[styles.cellInput, { color: theme.text }]}

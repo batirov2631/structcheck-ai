@@ -9,6 +9,7 @@ import {
   nextIdentityStep,
   normalizeName,
   readIdentity,
+  reportAuthor,
   reportName,
   serializeIdentity,
   validateName,
@@ -77,9 +78,9 @@ describe('шаги после запуска', () => {
   });
 
   it('старый пользователь: профиль читается как раньше, имени нет → спрашиваем имя', () => {
-    const oldProfile = serializeProfile({ role: 'student', groupId: 'rpzs', course: 2 });
+    const oldProfile = '{"version":3,"role":"student","groupId":"rpzs","course":2}';
     const loaded = readProfile(oldProfile);
-    expect(loaded).toEqual({ kind: 'ok', profile: { role: 'student', groupId: 'rpzs', course: 2 }, migrated: false });
+    expect(loaded).toEqual({ kind: 'ok', profile: { role: 'student', schoolId: 'construction', course: 2 }, migrated: true });
     expect(nextIdentityStep(readIdentity(null))).toBe('name');
   });
 });
@@ -102,5 +103,12 @@ describe('аватар-буква и имя в PDF', () => {
     expect(reportName('  ', me)).toBe('Айгерим');
     expect(reportName('Сапарова А. К.', me)).toBe('Сапарова А. К.');
     expect(reportName('', null)).toBe('');
+  });
+
+  it('шапка PDF: «Выполнил» — только ФИО или имя, без школы и курса; без имени — строки нет', () => {
+    const me: Identity = { name: 'Айгерим', avatar: null, welcomed: true };
+    expect(reportAuthor('Сапарова А. К.', me)).toBe('Сапарова А. К.');
+    expect(reportAuthor('', me)).toBe('Айгерим');
+    expect(reportAuthor('', null)).toBeUndefined();
   });
 });

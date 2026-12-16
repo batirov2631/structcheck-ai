@@ -23,7 +23,7 @@ import {
   isFileBroken,
   isGost,
   NORMS_KIND_LABELS,
-  splitBySpecialty,
+  splitBySchool,
   type DocGroup,
   type NormDocument,
   type NormsKind,
@@ -31,8 +31,7 @@ import {
 import { onlyFavorites } from '@/norms/favorites';
 import { useFavorites } from '@/norms/favorites-context';
 import { haptic } from '@/hooks/haptics';
-import { normCodesForGroup } from '@/profile/groups';
-import { groupName } from '@/profile/profile';
+import { normCodesForSchool, schoolName } from '@/profile/schools';
 import { useProfile } from '@/profile/profile-context';
 import { formatDate } from '@/schedule/dates';
 
@@ -42,15 +41,15 @@ function countIn(groups: DocGroup[]): number {
 
 /** Если групп немного, они раскрыты сразу; если много — свёрнуты до нажатия. */
 const OPEN_BY_DEFAULT_MAX_GROUPS = 3;
-/** В «Дополнительно» специальность раскрыта сразу, только если документов не больше этого. */
+/** В «Дополнительно» школа раскрыта сразу, только если документов не больше этого. */
 const EXTRA_OPEN_MAX_DOCS = 10;
 
 export default function NormsScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const [kind, setKind] = useState<NormsKind>('norms');
-  // «Все» — свои и общие сверху, остальные специальности в «Дополнительно»; «Избранное» — только отмеченные.
-  // Выбор группы ничего не скрывает, только меняет порядок (решение автора 2026-12-15).
+  // «Все» — свои и общие сверху, нормы других школ в «Дополнительно»; «Избранное» — только отмеченные.
+  // Выбор школы ничего не скрывает, только меняет порядок (решения автора 2026-12-15, 2026-12-16).
   const [filter, setFilter] = useState<'all' | 'fav'>('all');
   const { favorites, isFavorite } = useFavorites();
   const [query, setQuery] = useState('');
@@ -61,10 +60,10 @@ export default function NormsScreen() {
 
   if (profile === null) return null;
 
-  const myGroupName = groupName(profile);
-  const myCodes = normCodesForGroup(profile.groupId);
+  const mySchoolName = schoolName(profile.schoolId);
+  const myCodes = normCodesForSchool(profile.schoolId);
   const isFav = filter === 'fav';
-  const split = isFav ? null : splitBySpecialty(CATALOG, { kind, myCodes, query });
+  const split = isFav ? null : splitBySchool(CATALOG, { kind, schoolId: profile.schoolId, query });
   const groups = split ? split.mine : onlyFavorites(filterAndGroup(CATALOG, { kind, codes: null, query }), favorites);
   const extra = split ? split.extra : [];
   const counts = isFav
@@ -73,7 +72,7 @@ export default function NormsScreen() {
         gost: countIn(onlyFavorites(filterAndGroup(CATALOG, { kind: 'gost', codes: null, query }), favorites)),
       }
     : countByKind(CATALOG, { codes: null, query });
-  // Своих документов у группы пока нет (ТПГС, Кад, «Другое»…) — сверху только общие (all).
+  // Своих документов у школы нет («Другое») — сверху только общие (all).
   const noOwnNorms = !hasOwnDocuments(CATALOG, myCodes);
   const isSearching = query.trim() !== '';
   const extraCount = extra.reduce((n, b) => n + b.count, 0);
@@ -108,11 +107,11 @@ export default function NormsScreen() {
     });
   }
 
-  // Документ с двумя специальностями (архитектура и дизайн) лежит в «Дополнительно» дважды — считаем один раз.
+  // Документ с кодами двух школ лежит в «Дополнительно» дважды — считаем один раз.
   const count = new Set([...groups, ...extra.flatMap((b) => b.groups)].flatMap((g) => g.documents.map((d) => d.id))).size;
 
   return (
-    <LargeTitleScreen tab="norms" title="Нормы" subtitle={`${myGroupName} · найдено ${count}`} keyboardShouldPersistTaps="handled">
+    <LargeTitleScreen tab="norms" title="Нормы" subtitle={`${mySchoolName} · найдено ${count}`} keyboardShouldPersistTaps="handled">
       <SearchField value={query} onChangeText={setQuery} placeholder="Поиск по номеру или названию" accessibilityLabel="Поиск по нормам" />
 
       <ChoiceChips options={kindOptions} value={kind} onChange={setKind} stretch />
@@ -135,8 +134,7 @@ export default function NormsScreen() {
 
       {!isFav && noOwnNorms && !isSearching && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-          Нормы для {myGroupName} скоро появятся. Сверху — общие документы для всех специальностей,
-          нормы других специальностей — в блоке «Дополнительно» ниже.
+          Сверху — общие документы для всех. Нормы школ — в блоке «Дополнительно» ниже.
         </ThemedText>
       )}
 
@@ -169,8 +167,8 @@ export default function NormsScreen() {
                 {isFav
                   ? 'Документы, отмеченные звёздочкой'
                   : noOwnNorms
-                    ? 'Общие для всех специальностей; нажмите на раздел, чтобы свернуть'
-                    : `Для ${myGroupName} и общие; нажмите на раздел, чтобы свернуть`}
+                    ? 'Общие для всех; нажмите на раздел, чтобы свернуть'
+                    : `${mySchoolName} и общие; нажмите на раздел, чтобы свернуть`}
               </ThemedText>
             </View>
             {groups.length > 1 && !isSearching && (
@@ -199,7 +197,7 @@ export default function NormsScreen() {
               </ExtraHeading>
               {b.groups.map((g) => {
                 const key = `${kind}:${b.code}:${g.id}`;
-                // Внутри «Дополнительно» разделы свёрнуты; сразу раскрыты только совсем маленькие специальности.
+                // Внутри «Дополнительно» разделы свёрнуты; сразу раскрыты только совсем маленькие блоки.
                 const open = isSearching || (openState[key] ?? b.count <= EXTRA_OPEN_MAX_DOCS);
                 return (
                   <DocGroupView

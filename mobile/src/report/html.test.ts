@@ -18,7 +18,7 @@ function beamReport(over: Partial<ReportData> = {}): string {
     values: r.values!,
     steps: r.steps!,
     date: DATE,
-    author: 'Иванов И. И. · РПЗС · 2 курс',
+    author: 'Иванов И. И.',
     ...over,
   });
 }
@@ -32,7 +32,7 @@ describe('PDF-отчёт', () => {
     expect(html).toContain('<span>StructCheck</span>');
     expect(html).toContain('23.11.2026, 14:05');
     expect(html).toContain('Балка: момент, поперечная сила, прогиб');
-    expect(html).toContain('Выполнил: Иванов И. И. · РПЗС · 2 курс');
+    expect(html).toContain('<div>Выполнил: Иванов И. И.</div>');
   });
 
   it('исходные данные таблицей, поля с фото помечены', () => {

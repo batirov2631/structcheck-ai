@@ -10,6 +10,7 @@
 // Относительный путь, а не '@/': так файл понимают и приложение, и тесты (Vitest).
 import egfntdJson from '../data/norms/egfntd-catalog.json';
 import catalogJson from '../data/norms/norms-catalog.json';
+import { SCHOOLS } from '../data/schools';
 
 export interface NormSection {
   id: string;
@@ -223,7 +224,7 @@ export function findByNumber(catalog: NormsCatalog, number: string): NormDocumen
 }
 
 /**
- * Документ нужен группе: у него код 'all' или один из кодов группы.
+ * Документ нужен школе: у него код 'all' или один из кодов школы.
  * codes = null — фильтр выключен («Все специальности»).
  */
 export function matchesCodes(doc: Pick<NormDocument, 'specialties'>, codes: readonly string[] | null): boolean {
@@ -251,7 +252,7 @@ export function matchesQuery(doc: Pick<NormDocument, 'number' | 'title'>, query:
 
 export interface NormsFilter {
   kind: NormsKind;
-  /** Коды специальностей группы (см. normCodesForGroup) или null — все специальности. */
+  /** Коды специальностей школы (см. normCodesForSchool) или null — все специальности. */
   codes: readonly string[] | null;
   query: string;
 }
@@ -322,33 +323,34 @@ export function filterAndGroup(catalog: NormsCatalog, filter: NormsFilter): DocG
   return groups.filter((g) => g.documents.length > 0);
 }
 
-/** Нормы одной специальности в блоке «Дополнительно: другие специальности». */
-export interface SpecialtyBlock {
-  /** Код из meta.specialtyCodes (rpzs, tgv, arch…). */
+/** Нормы одной школы в блоке «Дополнительно». */
+export interface SchoolBlock {
+  /** Код школы (construction, engineering…). */
   code: string;
-  /** «РПЗС», «Архитектура»… */
+  /** «Школа строительства»… */
   name: string;
   groups: DocGroup[];
   count: number;
 }
 
 /**
- * Раздел «Нормы» без скрытия: сверху — документы своей группы и общие (all), ниже —
- * остальные по специальностям. Выбор группы меняет только порядок, документ не пропадает.
- * Документ с несколькими кодами попадает в каждую свою специальность (кроме уже показанных сверху).
+ * Раздел «Нормы» без скрытия: сверху — документы своей школы и общие (all), ниже —
+ * остальные по школам (коды специальностей привязаны к школам в data/schools.ts).
+ * Выбор школы меняет только порядок, документ не пропадает.
+ * Документ с кодами нескольких школ попадает в каждую из них (кроме уже показанных сверху).
  */
-export function splitBySpecialty(
+export function splitBySchool(
   catalog: NormsCatalog,
-  filter: { kind: NormsKind; myCodes: readonly string[]; query: string },
-): { mine: DocGroup[]; extra: SpecialtyBlock[] } {
-  const mine = filterAndGroup(catalog, { kind: filter.kind, codes: filter.myCodes, query: filter.query });
+  filter: { kind: NormsKind; schoolId: string; query: string },
+): { mine: DocGroup[]; extra: SchoolBlock[] } {
+  const myCodes = SCHOOLS.find((s) => s.id === filter.schoolId)?.normCodes ?? [];
+  const mine = filterAndGroup(catalog, { kind: filter.kind, codes: myCodes, query: filter.query });
   const shown = new Set(mine.flatMap((g) => g.documents.map((d) => d.id)));
   const rest: NormsCatalog = { ...catalog, documents: catalog.documents.filter((d) => !shown.has(d.id)) };
-  const extra = Object.entries(catalog.meta.specialtyCodes)
-    .filter(([code]) => code !== 'all' && !filter.myCodes.includes(code))
-    .map(([code, name]) => {
-      const groups = filterAndGroup(rest, { kind: filter.kind, codes: [code], query: filter.query });
-      return { code, name, groups, count: groups.reduce((n, g) => n + g.documents.length, 0) };
+  const extra = SCHOOLS.filter((s) => s.id !== filter.schoolId)
+    .map((s) => {
+      const groups = filterAndGroup(rest, { kind: filter.kind, codes: s.normCodes, query: filter.query });
+      return { code: s.id, name: s.name, groups, count: groups.reduce((n, g) => n + g.documents.length, 0) };
     })
     .filter((b) => b.count > 0);
   return { mine, extra };

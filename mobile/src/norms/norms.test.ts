@@ -1,6 +1,6 @@
 // Функции каталога на данных СТАРОГО каталога (norms-catalog.json, 40 документов); новый — в egfntd.test.ts.
 import { describe, expect, it } from 'vitest';
-import { normCodesForGroup } from '../profile/groups';
+import { normCodesForSchool } from '../profile/schools';
 import {
   browserUrl,
   LEGACY_CATALOG as CATALOG,
@@ -76,7 +76,9 @@ describe('фильтр по реальному каталогу', () => {
     expect(CATALOG.documents.filter(isGost)).toHaveLength(10);
   });
 
-  const codes = (groupId: string) => normCodesForGroup(groupId);
+  // Коды специальностей каталога (фильтр каталога сам по себе); привязка к школам — в schools.test.ts и split.test.ts.
+  const CODES: Record<string, string[]> = { rpzs: ['rpzs'], tgv: ['tgv'], tpgs: ['tpgs'], gd: ['arch', 'design'], ad: ['arch', 'design'], kad: [], other: [] };
+  const codes = (code: string) => CODES[code];
 
   it('РПЗС, нормы: есть СП РК EN 1993-1-1 и общие документы, нет документов только для ТГВ', () => {
     const groups = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('rpzs'), query: '' });
@@ -109,7 +111,7 @@ describe('фильтр по реальному каталогу', () => {
     expect(countByKind(CATALOG, { codes: null, query: 'сейсм' }).gost).toBe(0);
   });
 
-  it('Школа архитектуры и дизайна видит документы arch и design', () => {
+  it('коды arch и design (Школа архитектуры и дизайна)', () => {
     const ids = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('gd'), query: '' }).flatMap((g) =>
       g.documents.map((d) => d.id),
     );
@@ -118,7 +120,7 @@ describe('фильтр по реальному каталогу', () => {
     expect(ids).not.toContain('sp-en-1993-1-1'); // только rpzs
   });
 
-  it('группа без своих кодов (например, Кад) видит только документы all', () => {
+  it('без своих кодов («Другое») — только документы all', () => {
     const docs = filterAndGroup(CATALOG, { kind: 'norms', codes: codes('kad'), query: '' }).flatMap(
       (g) => g.documents,
     );
@@ -126,7 +128,10 @@ describe('фильтр по реальному каталогу', () => {
     expect(docs.every((d) => d.specialties.includes('all'))).toBe(true);
   });
 
-  it('«своих норм пока нет» — у ТПГС, групп без кодов и «Другое»; у РПЗС, ТГВ, архитекторов — есть', () => {
+  it('«своих норм пока нет» — у кода tpgs и «Другое»; у школ — есть', () => {
+    expect(hasOwnDocuments(CATALOG, normCodesForSchool('construction'))).toBe(true);
+    expect(hasOwnDocuments(CATALOG, normCodesForSchool('engineering'))).toBe(true); // geo
+    expect(hasOwnDocuments(CATALOG, normCodesForSchool('arch-design'))).toBe(true);
     expect(hasOwnDocuments(CATALOG, codes('rpzs'))).toBe(true);
     expect(hasOwnDocuments(CATALOG, codes('tgv'))).toBe(true);
     expect(hasOwnDocuments(CATALOG, codes('ad'))).toBe(true);
@@ -233,10 +238,9 @@ describe('проверка данных norms-catalog.json (файл не мен
     expect(d.source).toMatch(/^https?:\/\//);
   });
 
-  it('каждый код каталога (кроме all и пока не привязанного geo) видит хотя бы одна группа', () => {
-    const groupIds = ['rpzs', 'tpgs', 'tgv', 'azhioz', 'gd', 'ad', 'dm'];
-    const reached = new Set(groupIds.flatMap((id) => normCodesForGroup(id)));
-    const expected = [...codes].filter((c) => c !== 'all' && c !== 'geo');
+  it('каждый код каталога (кроме all) — «свой» хотя бы у одной школы (geo — у Школы инженерии)', () => {
+    const reached = new Set(['construction', 'engineering', 'arch-design'].flatMap((id) => normCodesForSchool(id)));
+    const expected = [...codes].filter((c) => c !== 'all');
     for (const c of expected) expect(reached.has(c)).toBe(true);
   });
 });

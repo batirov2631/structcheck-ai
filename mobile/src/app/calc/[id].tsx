@@ -18,8 +18,7 @@ import { useServerAddress } from '@/chat/use-server-address';
 import { applyExtraction, photoRequestFields, supportsPhoto, type PhotoStatus } from '@/photo/apply';
 import { extractFromPhoto } from '@/photo/client';
 import { pickPhoto } from '@/photo/pick';
-import { courseLabel, groupName } from '@/profile/profile';
-import { reportName } from '@/profile/identity';
+import { reportAuthor } from '@/profile/identity';
 import { useIdentity } from '@/profile/identity-context';
 import { useProfile } from '@/profile/profile-context';
 import { buildReportHtml, reportFileName } from '@/report/html';
@@ -89,14 +88,8 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
   async function sharePdfReport() {
     if (!result?.values || !result.steps) return;
     const now = new Date();
-    // ФИО из профиля; если его не заполнили — имя.
-    const fullName = reportName(settings.fullName, identity);
-    const author =
-      fullName && profile
-        ? [fullName, groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null]
-            .filter(Boolean)
-            .join(' · ')
-        : undefined;
+    // В шапке PDF — только «Выполнил: Имя» (ФИО из профиля, если не заполнено — имя).
+    const author = reportAuthor(settings.fullName, identity);
     const html = buildReportHtml({
       calc,
       inputs: calculatedInputs,

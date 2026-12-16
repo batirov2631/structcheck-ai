@@ -129,6 +129,14 @@ export function reportName(fullName: string, identity: Identity | null): string 
   return fullName.trim() || identity?.name || '';
 }
 
+/**
+ * Строка «Выполнил: …» в шапке PDF — только ФИО или имя, без школы, группы и курса
+ * (решение автора 2026-12-16). Пусто — строки «Выполнил» нет.
+ */
+export function reportAuthor(fullName: string, identity: Identity | null): string | undefined {
+  return reportName(fullName, identity) || undefined;
+}
+
 /** Имя файла для нового своего фото (уникальное, чтобы картинка не взялась из кэша). */
 export function newAvatarFileName(now: number = Date.now()): string {
   return `avatar-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}.jpg`;

@@ -1,5 +1,5 @@
 /**
- * Раскрывающийся блок «Дополнительно: другие специальности» для «Расчётов» и «Норм» (в стиле iOS:
+ * Раскрывающийся блок «Дополнительно: другие школы» для «Расчётов» и «Норм» (в стиле iOS:
  * ячейка со стрелкой, раскрытое содержимое — ниже). По умолчанию свёрнут; состояние не запоминается
  * (решение автора 2026-12-15).
  */
@@ -32,7 +32,7 @@ export function ExtraBlock({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Дополнительно: другие специальности. ${subtitle}`}
+        accessibilityLabel={`Дополнительно: другие школы. ${subtitle}`}
         onPress={() => {
           haptic.tick();
           onToggle();
@@ -43,7 +43,7 @@ export function ExtraBlock({
         ]}>
         <IconTile icon="layers" color={TileColors.gray} />
         <View style={styles.flex}>
-          <ThemedText style={styles.title}>Дополнительно: другие специальности</ThemedText>
+          <ThemedText style={styles.title}>Дополнительно: другие школы</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
             {subtitle}
           </ThemedText>
@@ -55,7 +55,7 @@ export function ExtraBlock({
   );
 }
 
-/** Заголовок специальности внутри блока: «РПЗС» (серый, как заголовок группы ячеек). */
+/** Заголовок школы внутри блока: «Школа строительства» (серый, как заголовок группы ячеек). */
 export function ExtraHeading({ children }: { children: ReactNode }) {
   return (
     <ThemedText themeColor="textSecondary" style={styles.heading}>

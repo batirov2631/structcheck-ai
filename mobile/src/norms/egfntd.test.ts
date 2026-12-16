@@ -1,7 +1,6 @@
 // Новый каталог (ЕГФНТД + ГОСТы из старого) и перенос избранного.
 import { describe, expect, it } from 'vitest';
 
-import { normCodesForGroup } from '../profile/groups';
 import {
   baseNumber,
   CATALOG,
@@ -55,7 +54,7 @@ describe('новый каталог', () => {
   });
 
   it('РПЗС видит СП РК EN 1993-1-1, группу 5 и общие; не видит группу 4 (ТГВ)', () => {
-    const mine = filterAndGroup(CATALOG, { kind: 'norms', codes: normCodesForGroup('rpzs'), query: '' }).flatMap((g) => g.documents);
+    const mine = filterAndGroup(CATALOG, { kind: 'norms', codes: ['rpzs'], query: '' }).flatMap((g) => g.documents);
     expect(mine.some((d) => d.number.startsWith('СП РК EN 1993-1-1'))).toBe(true);
     expect(mine.some((d) => d.subgroup?.startsWith('5.'))).toBe(true);
     expect(mine.some((d) => d.subgroup?.startsWith('4.'))).toBe(false);
