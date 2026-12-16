@@ -17,7 +17,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { appAlert } from '@/components/app-alert';
-import { MATH_PHOTO_PRIVACY } from '@/components/math-photo-sheet';
 import { PressableScale } from '@/components/motion';
 import { Reveal, TypingDots } from '@/components/reveal';
 import { ThemedText } from '@/components/themed-text';
@@ -32,6 +31,9 @@ import { useCalcHistory } from '@/calculators/use-calc-history';
 import { answerText, verifySolution, VERIFY_TEXT, type MathSolution, type Verification } from '@/calculators/verify-solution';
 import { plainFormulas } from '@/chat/plain-formulas';
 import { useServerAddress } from '@/chat/use-server-address';
+
+/** Предупреждение под решением: фото и пример уходят в Gemini. */
+const MATH_PHOTO_PRIVACY = 'Фото уходит в Google Gemini. Не отправляйте личные данные';
 
 type Solving =
   | { state: 'idle' }
