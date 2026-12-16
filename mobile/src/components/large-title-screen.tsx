@@ -51,11 +51,12 @@ export function useTabAccent(tab: TabKey): { fill: string; text: string; soft: s
 }
 
 /** Крупный заголовок вкладки: цветной квадратик со значком вкладки и название цветом вкладки. */
-export function TabTitle({ tab, title }: { tab: TabKey; title: string }) {
+/** Заголовок вкладки в её цвете; withIcon={false} — без цветного значка слева (вкладка «ИИ»). */
+export function TabTitle({ tab, title, withIcon = true }: { tab: TabKey; title: string; withIcon?: boolean }) {
   const accent = useTabAccent(tab);
   return (
     <View style={styles.tabTitle}>
-      <IconTile icon={TAB_ICONS[tab].filled} color={accent.fill} size={34} />
+      {withIcon && <IconTile icon={TAB_ICONS[tab].filled} color={accent.fill} size={34} />}
       <ThemedText type="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.flexShrink, { color: accent.text }]}>
         {title}
       </ThemedText>

@@ -14,13 +14,13 @@ import {
 import { GlassSurface } from '@/components/glass-surface';
 import { PressableScale } from '@/components/motion';
 import { Reveal, TypingDots } from '@/components/reveal';
-import { ListRow, ListSection } from '@/components/ios-list';
+import { appAlert } from '@/components/app-alert';
 import { TabTitle } from '@/components/large-title-screen';
 import { ProfileButton } from '@/components/profile-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { HeroColors, Radius, Spacing, SYSTEM_FONT, TileColors } from '@/constants/theme';
+import { HeroColors, Radius, Spacing, SYSTEM_FONT } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardShown } from '@/hooks/use-keyboard-shown';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
@@ -45,6 +45,22 @@ import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 import { plainFormulas } from '@/chat/plain-formulas';
 
 const MAX_QUESTION = 1000;
+
+/** Пояснение по значку ⓘ рядом с переключателем режимов. */
+const MODES_INFO =
+  'По нормам — ИИ отвечает только по найденным пунктам норм РК и называет их.\n\n' +
+  'Любой вопрос — общий ответ ИИ на любую тему, без ссылок на нормы; может содержать ошибки.\n\n' +
+  'Не пишите в чат личные данные.';
+
+/** Меню кнопки «+» слева от поля ввода. */
+function openMoreMenu() {
+  appAlert('Ещё с ИИ', undefined, [
+    { text: 'Данные балки с фото', onPress: () => router.push('/steel-beam') },
+    { text: 'Решить пример по фото', onPress: () => router.push('/calculator') },
+    { text: 'Каталог норм', onPress: () => router.navigate('/norms') },
+    { text: 'Отмена', style: 'cancel' },
+  ]);
+}
 
 const MODES = [
   { value: 'norms', label: 'По нормам' },
@@ -189,7 +205,7 @@ export default function ChatScreen() {
         {/* Шапка в стиле iOS: крупный заголовок, очистка переписки и аватарка профиля. */}
         <View style={[styles.header, { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.separator }]}>
           <View style={styles.flex}>
-            <TabTitle tab="chat" title="ИИ" />
+            <TabTitle tab="chat" title="ИИ" withIcon={false} />
           </View>
           {(messages.length > 0 || attached) && (
             <Pressable
@@ -205,18 +221,24 @@ export default function ChatScreen() {
           )}
           <ProfileButton />
         </View>
-        {/* Режим ответа: «По нормам» (по умолчанию) | «Любой вопрос». Выбор не запоминается. */}
+        {/* Режим ответа: «По нормам» (по умолчанию) | «Любой вопрос». Выбор не запоминается. ⓘ — пояснение режимов. */}
         <View style={[styles.modeBar, { borderBottomColor: theme.separator }]}>
-          <SegmentedControl options={MODES} value={mode} onChange={setMode} accessibilityLabel="Режим ИИ" />
-          <ThemedText type="small" themeColor="textSecondary" style={styles.modeCaption}>
-            По нормам — со ссылками на пункты. Любой вопрос — общий ответ ИИ
-          </ThemedText>
+          <View style={styles.flex}>
+            <SegmentedControl options={MODES} value={mode} onChange={setMode} accessibilityLabel="Режим ИИ" />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Что значат режимы"
+            hitSlop={10}
+            onPress={() => appAlert('Режимы ИИ', MODES_INFO)}>
+            <Ionicons name="information-circle-outline" size={24} color={theme.textSecondary} />
+          </Pressable>
         </View>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[styles.list, { paddingTop: Spacing.three }]}
+          contentContainerStyle={[styles.list, { paddingTop: Spacing.three }, messages.length === 0 && styles.listEmpty]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           onLayout={(e) => {
@@ -226,16 +248,6 @@ export default function ChatScreen() {
             contentHeight.current = h;
             scrollToTarget();
           }}>
-          {/* Компактное предупреждение в 1–2 строки. */}
-          <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="information-circle" size={16} color={theme.chat} />
-            <ThemedText type="small" themeColor="textSecondary" style={styles.bannerText} numberOfLines={2}>
-              {mode === 'norms'
-                ? 'ИИ отвечает только по найденным пунктам норм и называет их. Не пишите личные данные.'
-                : 'Общий ответ ИИ на любую тему, без ссылок на нормы. Не пишите личные данные.'}
-            </ThemedText>
-          </View>
-
           {!address.ok && (
             <ThemedView type="backgroundElement" style={styles.setup}>
               <ThemedText type="smallBold">
@@ -258,18 +270,22 @@ export default function ChatScreen() {
             </ThemedView>
           )}
 
-          {/* Примеры вопросов под группу: нажатие сразу отправляет вопрос. */}
+          {/* Пустой чат: 3 короткие подсказки по центру; нажатие сразу отправляет вопрос. С первым сообщением исчезают. */}
           {hasServer && messages.length === 0 && (
-            <View style={styles.suggestions}>
-              <ListSection header="Спросите, например" description="Нажмите — вопрос сразу уйдёт ИИ" tint={TileColors.purple}>
-                {(mode === 'norms' ? suggestionsFor(profile.groupId) : GENERAL_MODE_SUGGESTIONS).map((q) => (
-                  <ListRow key={q} icon="chatbubble-ellipses" title={q} onPress={isThinking ? undefined : () => send(q)} chevron={false} />
-                ))}
-              </ListSection>
-              <ListSection header="Ещё с ИИ" description="ИИ читает фото и ищет нормы, считает — код" footer="Сфотографируйте эскиз или условие задачи в форме балки — ИИ заполнит поля, расчёт делает код.">
-                <ListRow key="photo" icon="camera" color={TileColors.orange} title="Данные балки с фото" onPress={() => router.push('/steel-beam')} />
-                <ListRow key="norms" icon="book" color={TileColors.green} title="Каталог норм и ГОСТов" onPress={() => router.navigate('/norms')} />
-              </ListSection>
+            <View style={styles.chips}>
+              {(mode === 'norms' ? suggestionsFor(profile.groupId) : GENERAL_MODE_SUGGESTIONS).map((s) => (
+                <PressableScale
+                  key={s.label}
+                  accessibilityRole="button"
+                  accessibilityHint="Вопрос сразу уйдёт ИИ"
+                  disabled={isThinking}
+                  onPress={() => send(s.question)}
+                  style={[styles.chip, { backgroundColor: theme.chatSoft }]}>
+                  <ThemedText type="smallBold" style={[styles.chipText, { color: theme.chatText }]}>
+                    {s.label}
+                  </ThemedText>
+                </PressableScale>
+              ))}
             </View>
           )}
 
@@ -317,28 +333,43 @@ export default function ChatScreen() {
             styles.inputBar,
             { borderTopColor: theme.border, paddingBottom: (keyboardShown ? 0 : tabBarHeight) + Spacing.two },
           ]}>
-          <TextInput
-            style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-            value={text}
-            onChangeText={setText}
-            placeholder={!hasServer ? 'Сначала укажите сервер в Профиле' : mode === 'norms' ? 'Вопрос о нормах…' : 'Любой вопрос…'}
-            placeholderTextColor={theme.textSecondary}
-            editable={hasServer}
-            multiline
-            maxLength={MAX_QUESTION}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Отправить"
-            disabled={!canSend}
-            onPress={() => send()}
-            hitSlop={6}>
-            <Ionicons
-              name="arrow-up-circle"
-              size={38}
-              color={canSend ? HeroColors.purple : theme.backgroundSelected}
+          <View style={styles.inputRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ещё с ИИ: фото, каталог норм"
+              onPress={openMoreMenu}
+              hitSlop={6}
+              style={[styles.plus, { backgroundColor: theme.backgroundElement }]}>
+              <Ionicons name="add" size={24} color={theme.chatText} />
+            </Pressable>
+            <TextInput
+              style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+              value={text}
+              onChangeText={setText}
+              placeholder={!hasServer ? 'Сначала укажите сервер в Профиле' : mode === 'norms' ? 'Вопрос о нормах…' : 'Любой вопрос…'}
+              placeholderTextColor={theme.textSecondary}
+              editable={hasServer}
+              multiline
+              maxLength={MAX_QUESTION}
             />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Отправить"
+              disabled={!canSend}
+              onPress={() => send()}
+              hitSlop={6}>
+              <Ionicons
+                name="arrow-up-circle"
+                size={38}
+                color={canSend ? HeroColors.purple : theme.backgroundSelected}
+              />
+            </Pressable>
+          </View>
+          {!keyboardShown && (
+            <ThemedText themeColor="textSecondary" style={styles.privacy}>
+              Не пишите личные данные
+            </ThemedText>
+          )}
         </GlassSurface>
       </KeyboardAvoidingView>
       <SourceSheet source={openSource} onClose={() => setOpenSource(null)} />
@@ -430,26 +461,10 @@ const styles = StyleSheet.create({
   aiLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 },
   aiLabelText: { fontSize: 12, lineHeight: 16 },
   list: { padding: Spacing.three, gap: Spacing.two },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one + 2,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 999,
-    alignSelf: 'center',
-  },
-  bannerText: { flexShrink: 1, fontSize: 13, lineHeight: 17 },
-  suggestions: { gap: Spacing.four, marginTop: Spacing.two },
-  suggestion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three - 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
+  listEmpty: { flexGrow: 1 },
+  chips: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: Spacing.two + 2 },
+  chip: { paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three + 2, borderRadius: 999 },
+  chipText: { fontSize: 15, lineHeight: 20, textAlign: 'center' },
   setup: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
   setupButton: {
     alignSelf: 'flex-start',
@@ -485,13 +500,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   modeBar: {
-    gap: Spacing.one + 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
     paddingHorizontal: 20,
     paddingTop: Spacing.one,
     paddingBottom: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  modeCaption: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   thinkingText: { flexShrink: 1 },
   hint: { textAlign: 'center', paddingHorizontal: Spacing.three },
@@ -506,12 +522,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
   },
   inputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.two,
+    gap: Spacing.one,
     padding: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
+  plus: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  privacy: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
   input: {
     flex: 1,
     fontSize: 16,
