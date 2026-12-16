@@ -7,6 +7,7 @@
 
 import { aiTimeoutMs, apiFetch } from '../api/fetch';
 import { sendChat, UNREACHABLE_MESSAGE, type ChatOutcome } from '../chat/client';
+import { parseSolveBody, type MathSolution } from './verify-solution';
 
 export type MathKind = 'expression' | 'equation' | 'other';
 
@@ -74,4 +75,44 @@ export function solveWithAi(
   fetchFn: typeof fetch = apiFetch,
 ): Promise<ChatOutcome> {
   return sendChat(serverUrl, { question: solveQuestion(expression), role: who.role, group: who.group, history: [], mode: 'general' }, fetchFn);
+}
+
+/**
+ * «Решение по фото»: пример текстом → шаги и итог строго JSON (/api/math-solve).
+ * Итог проверяет код (verify-solution.ts).
+ */
+export async function solveMath(
+  serverUrl: string,
+  payload: { problem: string; type: MathKind },
+  fetchFn: typeof fetch = apiFetch,
+  timeoutMs = aiTimeoutMs(serverUrl),
+): Promise<{ ok: true; solution: MathSolution } | { ok: false; message: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetchFn(`${serverUrl}/api/math-solve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    return { ok: false, message: (e as Error)?.name === 'AbortError' ? 'ИИ решает слишком долго. Попробуйте ещё раз.' : UNREACHABLE_MESSAGE };
+  } finally {
+    clearTimeout(timer);
+  }
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    // не JSON — ниже общая ошибка
+  }
+  if (res.ok) {
+    const solution = parseSolveBody(data);
+    return solution ? { ok: true, solution } : { ok: false, message: 'ИИ ответил не по форме. Попробуйте ещё раз.' };
+  }
+  if (res.status === 404) return { ok: false, message: 'Сервер ИИ старой версии: перезапустите его (npm run dev или npm run demo).' };
+  const err = (data as { error?: { message?: unknown } } | null)?.error;
+  return { ok: false, message: typeof err?.message === 'string' ? err.message : `Сервер ответил ошибкой ${res.status}.` };
 }

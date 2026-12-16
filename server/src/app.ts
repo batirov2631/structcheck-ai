@@ -9,6 +9,7 @@
  *   POST /api/schedule — фото/скриншот или текст расписания → пары (JSON, проверенный кодом; schedule.ts).
  *   POST /api/ocr     — фото страницы → текст («Распознать текст» в «Фото в PDF»).
  *   POST /api/math-photo — фото выражения → текст выражения для калькулятора (ИИ не решает; math-photo.ts).
+ *   POST /api/math-solve — распознанный пример → шаги и итог строго JSON (итог проверяет приложение; math-solve.ts).
  * Ответ при ошибке: { error: { code, message } }, message — по-русски для пользователя.
  * В лог пишем только метод, адрес, код ответа и время — без ключа, текстов вопросов и фото.
  * Фото нигде не сохраняется и не кэшируется.
@@ -45,6 +46,13 @@ import {
   parseMathPhotoRequest,
   parseMathPhotoResponse,
 } from './math-photo.ts';
+import {
+  buildMathSolveContents,
+  MATH_SOLVE_GENERATION_CONFIG,
+  MATH_SOLVE_SYSTEM_PROMPT,
+  parseMathSolveRequest,
+  parseMathSolveResponse,
+} from './math-solve.ts';
 import { buildOcrContents, cleanOcrText, OCR_GENERATION_CONFIG, OCR_SYSTEM_PROMPT, parseOcrRequest } from './ocr.ts';
 import { classifyHttpError, type GeminiErrorCode, type GeminiRequest, type GeminiResult } from './gemini.ts';
 import { documentTitle, searchNorms, type NormFragment, type NormsIndex } from './norms-index.ts';
@@ -655,6 +663,40 @@ export function createHandler(deps: AppDeps) {
     return 200;
   }
 
+  /** «Решение по фото»: пример текстом → {steps, answer}. Итог проверяет приложение (код). */
+  async function handleMathSolve(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
+    const b = await body(req, res, MAX_CHAT_BODY_BYTES);
+    if (b === null) return res.statusCode;
+    const parsed = parseMathSolveRequest(b);
+    if (!parsed.ok) {
+      sendError(res, 400, 'BAD_REQUEST', parsed.message);
+      return 400;
+    }
+    const blocked = guard(res, [{ limiter: deps.limiter, what: 'вопросов' }]);
+    if (blocked) return blocked;
+    t.stage(`решение: ${parsed.value.type}`);
+
+    const { result, usedModel } = await callWithFallback({
+      apiKey: deps.config.apiKey,
+      systemPrompt: MATH_SOLVE_SYSTEM_PROMPT,
+      contents: buildMathSolveContents(parsed.value),
+      generationConfig: MATH_SOLVE_GENERATION_CONFIG,
+    }, t);
+    if (!result.ok) {
+      const e = GEMINI_ERRORS[result.code];
+      sendError(res, e.status, result.code, e.message);
+      return e.status;
+    }
+    const solution = parseMathSolveResponse(result.text);
+    if (!solution) {
+      sendError(res, 502, 'BAD_ANSWER', 'ИИ ответил не по форме. Попробуйте ещё раз.');
+      return 502;
+    }
+    t.stage(`решение: шагов ${solution.steps.length}, итог ${solution.answer.kind}`);
+    send(res, 200, { ...solution, model: usedModel });
+    return 200;
+  }
+
   async function handleOcr(req: IncomingMessage, res: ServerResponse, t: Trace): Promise<number> {
     const b = await body(req, res, MAX_EXTRACT_BODY_BYTES);
     if (b === null) return res.statusCode;
@@ -865,9 +907,10 @@ export function createHandler(deps: AppDeps) {
       path !== '/api/ocr' &&
       path !== '/api/explain' &&
       path !== '/api/schedule' &&
-      path !== '/api/math-photo'
+      path !== '/api/math-photo' &&
+      path !== '/api/math-solve'
     ) {
-      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract, /api/ocr, /api/schedule и /api/math-photo.');
+      sendError(res, 404, 'NOT_FOUND', 'Нет такого адреса. Есть /api/health, /api/chat, /api/explain, /api/extract, /api/ocr, /api/schedule, /api/math-photo и /api/math-solve.');
       return 404;
     }
     if (req.method !== 'POST') {
@@ -880,6 +923,7 @@ export function createHandler(deps: AppDeps) {
     if (path === '/api/explain') return handleExplain(req, res, t);
     if (path === '/api/schedule') return handleSchedule(req, res, t);
     if (path === '/api/math-photo') return handleMathPhoto(req, res, t);
+    if (path === '/api/math-solve') return handleMathSolve(req, res, t);
     return path === '/api/ocr' ? handleOcr(req, res, t) : handleExtract(req, res, t);
   }
 

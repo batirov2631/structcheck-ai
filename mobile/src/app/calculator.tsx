@@ -3,7 +3,7 @@
  * Сверху переключатель «Обычный | Инженерный» (запоминается):
  *   «Обычный» — ровно как калькулятор iPhone, 4 × 5 крупных кнопок;
  *   «Инженерный» — над цифрами выезжает блок функций 7 × 2 (кнопки меньше), цифры чуть ниже.
- * Отклик как на iPhone: кнопка светлеет/темнеет, чуть уменьшается, лёгкая вибрация;
+ * Отклик как на iPhone: кнопка светлеет/темнеет и чуть уменьшается; вибрация — только «⌫» и «AC»;
  * выбранная операция (÷ × − +) — белая с оранжевым знаком, пока не введено следующее число.
  * Под результатом — «История» (часы) и крупная «Решить по фото»: ИИ переписывает пример с фото,
  * дальше экран «Решение по фото» (app/calc-solution.tsx).
@@ -25,7 +25,7 @@ import { SYSTEM_FONT, TileColors } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
 import { EMPTY_INPUT, pressKey, type InputState } from '@/calculators/calc-input';
-import { activeOperator, BASIC_ROWS, CALC_MODE_LABELS, FUNCTION_ROWS, type CalcMode, type KeyDef, type KeyKind, type PadKey } from '@/calculators/calc-layout';
+import { activeOperator, BASIC_ROWS, CALC_MODE_LABELS, FUNCTION_ROWS, HAPTIC_KEYS, type CalcMode, type KeyDef, type KeyKind, type PadKey } from '@/calculators/calc-layout';
 import { useCalcHistory } from '@/calculators/use-calc-history';
 import { useCalcMode } from '@/calculators/use-calc-mode';
 import { calculate, formatNumber, numberForInput, preview, toDisplayExpression, type AngleMode } from '@/calculators/expression';
@@ -99,7 +99,6 @@ export default function CalculatorScreen() {
     if (expr.trim() === '') return;
     const r = calculate(expr, angle);
     if (!r.ok) {
-      haptic.error();
       setError(r.error);
       return;
     }
@@ -142,22 +141,18 @@ export default function CalculatorScreen() {
     if (id !== run.current) return; // «Отмена»
     setScanUri(null);
     if (!r.ok) {
-      haptic.error();
       appAlert('Не получилось', r.message);
       return;
     }
     if (!r.readable) {
-      haptic.error();
       appAlert('Не читается', UNREADABLE_PHOTO_MESSAGE);
       return;
     }
-    haptic.success();
     setPhotoSolution({ uri, type: r.type, text: r.type === 'expression' ? toDisplayExpression(r.expression) : r.expression });
     router.push('/calc-solution');
   }
 
   function onPhotoPress() {
-    haptic.light();
     if (Platform.OS === 'web') {
       fromPhoto('library');
       return;
@@ -268,10 +263,7 @@ export default function CalculatorScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="История вычислений"
                 hitSlop={6}
-                onPress={() => {
-                  haptic.light();
-                  setHistoryOpen(true);
-                }}
+                onPress={() => setHistoryOpen(true)}
                 style={({ pressed }) => [styles.historyButton, { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement }]}>
                 <Ionicons name="time-outline" size={24} color={theme.text} />
               </Pressable>
@@ -398,7 +390,7 @@ function CalcButton({
         accessibilityLabel={a11y ?? def.a11y ?? def.label}
         accessibilityState={selected ? { selected: true } : undefined}
         onPressIn={() => {
-          haptic.light();
+          if (HAPTIC_KEYS.has(def.key)) haptic.light();
           if (!reduced) scale.set(withTiming(0.93, { duration: 70 }));
         }}
         onPressOut={() => {
@@ -473,7 +465,7 @@ function HistorySheet({
                       {h.expression}
                     </Text>
                     <Text style={[styles.historyResult, { color: theme.text }]} numberOfLines={1}>
-                      = {h.result}
+                      {h.result.includes("=") ? h.result : `= ${h.result}`}
                     </Text>
                   </Pressable>
                 );

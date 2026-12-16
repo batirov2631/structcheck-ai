@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeOperator, BASIC_ROWS, CALC_MODE_KEY, FUNCTION_ROWS, loadCalcMode, parseCalcMode, saveCalcMode } from './calc-layout';
+import { activeOperator, BASIC_ROWS, CALC_MODE_KEY, HAPTIC_KEYS, FUNCTION_ROWS, loadCalcMode, parseCalcMode, saveCalcMode } from './calc-layout';
 import { EMPTY_INPUT, pressKey, type CalcKey } from './calc-input';
 import { AI_WRONG_STEPS, compareWithCalculator, parseSolution, solutionQuestion } from './ai-solution';
 import { calculate } from './expression';
@@ -8,9 +8,9 @@ import { calculate } from './expression';
 const labels = (rows: readonly (readonly { label: string }[])[]) => rows.map((r) => r.map((x) => x.label));
 
 describe('раскладки калькулятора', () => {
-  it('«Обычный» — ровно как iPhone, 4 × 5', () => {
+  it('«Обычный» — 4 × 5, «⌫» первой слева, потом AC', () => {
     expect(labels(BASIC_ROWS)).toEqual([
-      ['AC', '⌫', '%', '÷'],
+      ['⌫', 'AC', '%', '÷'],
       ['7', '8', '9', '×'],
       ['4', '5', '6', '−'],
       ['1', '2', '3', '+'],
@@ -31,6 +31,11 @@ describe('раскладки калькулятора', () => {
       if (key === '=' || key === 'mode' || key === 'C' || key === '⌫' || key === ')' || key === '%' || key === '²') continue;
       expect(pressKey({ expr: '2', justEvaluated: false }, key as CalcKey).expr).not.toBe('2');
     }
+  });
+
+  it('вибрация только на «⌫» и «AC»', () => {
+    const withHaptic = [...BASIC_ROWS.flat(), ...FUNCTION_ROWS.flat()].filter((x) => HAPTIC_KEYS.has(x.key)).map((x) => x.label);
+    expect(withHaptic).toEqual(['⌫', 'AC']);
   });
 
   it('режим запоминается; по умолчанию — «Обычный»', () => {

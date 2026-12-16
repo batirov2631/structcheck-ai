@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseMathPhotoBody, recognizeMathPhoto, solveWithAi } from './math-photo-client';
+import { parseMathPhotoBody, recognizeMathPhoto, solveMath, solveWithAi } from './math-photo-client';
 
 const fake = (status: number, body: unknown, seen: { url?: string; body?: string }[] = []): typeof fetch =>
   (async (url: string, init?: RequestInit) => {
@@ -50,5 +50,30 @@ describe('калькулятор с фото: ответ сервера', () => 
     expect(body.mode).toBe('general');
     expect(body.history).toEqual([]);
     expect(body.question).toContain('2x+3=7');
+  });
+});
+
+describe('решение по фото: /api/math-solve', () => {
+  it('ответ сервера → шаги и итог; запрос — пример и тип', async () => {
+    const seen: { url?: string; body?: string }[] = [];
+    const r = await solveMath(
+      'http://s',
+      { problem: '2x+3=11', type: 'equation' },
+      fake(200, { steps: ['2x = 8', 'x = 4'], answer: { kind: 'roots', variable: 'x', values: [4] }, model: 'm' }, seen),
+    );
+    expect(r).toEqual({ ok: true, solution: { steps: ['2x = 8', 'x = 4'], answer: { kind: 'roots', variable: 'x', values: [4] } } });
+    expect(seen[0].url).toBe('http://s/api/math-solve');
+    expect(JSON.parse(seen[0].body!)).toEqual({ problem: '2x+3=11', type: 'equation' });
+  });
+
+  it('ответ не по форме, старый сервер, ошибка — понятные сообщения', async () => {
+    expect(await solveMath('http://s', { problem: '1+1', type: 'expression' }, fake(200, { steps: [] }))).toEqual({
+      ok: false,
+      message: 'ИИ ответил не по форме. Попробуйте ещё раз.',
+    });
+    const old = await solveMath('http://s', { problem: '1+1', type: 'expression' }, fake(404, {}));
+    expect(old.ok === false && old.message).toMatch(/старой версии/);
+    const busy = await solveMath('http://s', { problem: '1+1', type: 'expression' }, fake(503, { error: { code: 'OVERLOADED', message: 'Gemini перегружен' } }));
+    expect(busy).toEqual({ ok: false, message: 'Gemini перегружен' });
   });
 });

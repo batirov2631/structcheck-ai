@@ -2,6 +2,7 @@
  * Раскладки калькулятора (2026-12-16):
  *   «Обычный» — ровно как калькулятор iPhone, 4 × 5;
  *   «Инженерный» — над цифрами блок функций 7 × 2 (кнопки меньше), цифры те же.
+ * Вибрация — только на «⌫» и «AC» (HAPTIC_KEYS); визуальный отклик — на всех кнопках.
  * Выбор режима запоминается на телефоне (structcheck.calcMode), по умолчанию «Обычный».
  * Чистые данные и функции — их проверяют тесты.
  */
@@ -22,9 +23,9 @@ export interface KeyDef {
 
 const k = (key: PadKey, label: string, kind: KeyKind, a11y?: string): KeyDef => ({ key, label, kind, a11y });
 
-/** «Обычный»: AC ⌫ % ÷ / 7 8 9 × / 4 5 6 − / 1 2 3 + / ± 0 , = */
+/** «Обычный»: ⌫ AC % ÷ / 7 8 9 × / 4 5 6 − / 1 2 3 + / ± 0 , = («⌫» первой — решение автора 2026-12-16). */
 export const BASIC_ROWS: readonly (readonly KeyDef[])[] = [
-  [k('C', 'AC', 'fn', 'Очистить всё'), k('⌫', '⌫', 'fn', 'Стереть'), k('%', '%', 'fn', 'Процент'), k('÷', '÷', 'op', 'Разделить')],
+  [k('⌫', '⌫', 'fn', 'Стереть'), k('C', 'AC', 'fn', 'Очистить всё'), k('%', '%', 'fn', 'Процент'), k('÷', '÷', 'op', 'Разделить')],
   [k('7', '7', 'digit'), k('8', '8', 'digit'), k('9', '9', 'digit'), k('×', '×', 'op', 'Умножить')],
   [k('4', '4', 'digit'), k('5', '5', 'digit'), k('6', '6', 'digit'), k('−', '−', 'op', 'Минус')],
   [k('1', '1', 'digit'), k('2', '2', 'digit'), k('3', '3', 'digit'), k('+', '+', 'op', 'Плюс')],
@@ -52,6 +53,9 @@ export const FUNCTION_ROWS: readonly (readonly KeyDef[])[] = [
     k('e', 'e', 'fn', 'Число e'),
   ],
 ];
+
+/** Кнопки с лёгкой вибрацией (решение автора 2026-12-16): только «⌫» и «AC». */
+export const HAPTIC_KEYS: ReadonlySet<PadKey> = new Set<PadKey>(['⌫', 'C']);
 
 export const CALC_MODE_KEY = 'structcheck.calcMode';
 export const CALC_MODE_LABELS: Record<CalcMode, string> = { basic: 'Обычный', scientific: 'Инженерный' };

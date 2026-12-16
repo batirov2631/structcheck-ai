@@ -1,9 +1,11 @@
 /**
- * Калькулятор → «Решить по фото» → этот экран (2026-12-16):
- *   превью фото; «Распознано: …» (можно исправить);
- *   выражение — крупно ответ КАЛЬКУЛЯТОРА (код), «Показать решение» → шаги ИИ (режим «Любой вопрос»);
- *     итог ИИ сверяется с калькулятором; не совпал — «ИИ ошибся в шагах, верный ответ — от калькулятора»;
- *   уравнение или задача — сразу шаги ИИ с жёлтой плашкой «Решение ИИ — проверьте»;
+ * Калькулятор → «Решить по фото» → этот экран (2026-12-16, решение автора: ИИ решает ВСЕ примеры):
+ *   превью фото; «Распознано: …» (можно исправить и перерешать);
+ *   сразу пошаговое решение ИИ (/api/math-solve, строгий JSON) для любого типа;
+ *   крупный ответ и значок проверки КОДОМ (verify-solution.ts):
+ *     числовое выражение — пересчёт калькулятором («✓ Проверено калькулятором» / «ИИ ошибся, верный ответ: …»);
+ *     уравнение с одной переменной — подстановка корней («✓ Проверено подстановкой» / «Ответ не проходит проверку»);
+ *     иначе — жёлтая плашка «Решение ИИ — проверьте»;
  *   «В калькулятор» и «Поделиться»; решение сохраняется в историю с пометкой «по фото».
  * Фото только в памяти: не сохраняется ни на телефоне, ни на сервере.
  */
@@ -21,116 +23,91 @@ import { Reveal, TypingDots } from '@/components/reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing, SYSTEM_FONT, TileColors } from '@/constants/theme';
-import { haptic } from '@/hooks/haptics';
 import { useAiWaitText } from '@/hooks/use-ai-wait-text';
 import { useTheme } from '@/hooks/use-theme';
-import { AI_MATCHES, AI_NO_FINAL, AI_WRONG_STEPS, compareWithCalculator, parseSolution, solutionQuestion, type AnswerCheck, type ParsedSolution } from '@/calculators/ai-solution';
-import { calculate, formatNumber } from '@/calculators/expression';
-import { AI_SOLUTION_NOTICE } from '@/calculators/math-photo-client';
+import { calculate, formatNumber, numberForInput } from '@/calculators/expression';
+import { solveMath } from '@/calculators/math-photo-client';
 import { clearPhotoSolution, peekPhotoSolution, setCalcInput } from '@/calculators/photo-handoff';
 import { useCalcHistory } from '@/calculators/use-calc-history';
-import { sendChat } from '@/chat/client';
+import { answerText, verifySolution, VERIFY_TEXT, type MathSolution, type Verification } from '@/calculators/verify-solution';
 import { plainFormulas } from '@/chat/plain-formulas';
 import { useServerAddress } from '@/chat/use-server-address';
-import { groupLabel } from '@/profile/groups';
-import { useProfile } from '@/profile/profile-context';
 
-type Steps = { state: 'idle' } | { state: 'busy' } | { state: 'done'; solution: ParsedSolution } | { state: 'error'; message: string };
+type Solving =
+  | { state: 'idle' }
+  | { state: 'busy' }
+  | { state: 'done'; problem: string; solution: MathSolution; check: Verification }
+  | { state: 'error'; message: string };
 
 export default function CalcSolutionScreen() {
   const theme = useTheme();
   const router = useRouter();
   const address = useServerAddress();
-  const { profile } = useProfile();
   const history = useCalcHistory();
   // Данные с калькулятора; очищаются, когда экран закрыт (peek + clear, как у импорта расписания).
   const [input] = useState(() => peekPhotoSolution());
   useEffect(() => () => clearPhotoSolution(), []);
 
   const [text, setText] = useState(input?.text ?? '');
-  const [steps, setSteps] = useState<Steps>({ state: 'idle' });
+  const [solving, setSolving] = useState<Solving>({ state: 'idle' });
   const run = useRef(0);
-  const waitText = useAiWaitText(steps.state === 'busy', address.ok ? address.url : null, 'ИИ решает по шагам…');
+  const waitText = useAiWaitText(solving.state === 'busy', address.ok ? address.url : null, 'ИИ решает по шагам…');
 
-  const isExpression = input?.type === 'expression';
-  const calc = isExpression ? calculate(text) : null;
-  const calcValue = calc?.ok ? calc.value : null;
-  const check: AnswerCheck | null = steps.state === 'done' && calcValue !== null ? compareWithCalculator(steps.solution, calcValue) : null;
+  const done = solving.state === 'done' ? solving : null;
+  // Крупный ответ: если калькулятор поймал ошибку ИИ — ответ калькулятора.
+  const bigAnswer = done ? (done.check.kind === 'calc-wrong' || done.check.kind === 'calc-ok' ? formatNumber(done.check.value) : answerText(done.solution.answer)) : null;
+  // «В калькулятор»: числовое выражение — как есть; иначе — число-ответ, если он есть.
+  const calcInput = (() => {
+    const c = calculate(text);
+    if (c.ok && !text.includes('=')) return text.trim();
+    if (done?.solution.answer.kind === 'number') return numberForInput(done.solution.answer.value);
+    return null;
+  })();
 
-  // В историю — то, что на экране при уходе (исправленный текст тоже), с пометкой «по фото».
-  const latest = useRef<{ expression: string; result: string } | null>(null);
-  latest.current = isExpression
-    ? calcValue !== null
-      ? { expression: text.trim(), result: formatNumber(calcValue) }
-      : null
-    : steps.state === 'done' && steps.solution.final
-      ? { expression: text.trim(), result: steps.solution.final }
-      : null;
-  const addToHistory = history.add;
-  useEffect(
-    () => () => {
-      if (latest.current) addToHistory({ ...latest.current, photo: true });
-    },
-    [addToHistory],
-  );
-
-  async function solve(question: string) {
+  async function solve(problem: string) {
+    if (!input || problem.trim() === '') return;
     if (!address.ok) {
-      setSteps({ state: 'error', message: address.message });
+      setSolving({ state: 'error', message: address.message });
       return;
     }
-    if (question.trim() === '' || !input) return;
     const id = ++run.current;
-    setSteps({ state: 'busy' });
-    const r = await sendChat(address.url, {
-      question: solutionQuestion(question.trim(), input.type),
-      role: profile?.role ?? 'student',
-      group: profile ? groupLabel(profile.groupId) : 'не указана',
-      history: [],
-      mode: 'general',
-    });
+    setSolving({ state: 'busy' });
+    const r = await solveMath(address.url, { problem: problem.trim(), type: input.type });
     if (id !== run.current) return;
     if (!r.ok) {
-      haptic.error();
-      setSteps({ state: 'error', message: r.message });
+      setSolving({ state: 'error', message: r.message });
       return;
     }
-    const solution = parseSolution(plainFormulas(r.answer));
-    setSteps({ state: 'done', solution });
+    const solution: MathSolution = { ...r.solution, steps: r.solution.steps.map(plainFormulas) };
+    const check = verifySolution(problem, solution.answer);
+    // В историю — сразу (перерешали исправленный пример — ещё одна запись), с пометкой «по фото».
+    const result = check.kind === 'calc-ok' || check.kind === 'calc-wrong' ? formatNumber(check.value) : answerText(solution.answer);
+    history.add({ expression: problem.trim(), result, photo: true });
+    setSolving({ state: 'done', problem: problem.trim(), solution, check });
   }
 
-  // Уравнение или задача — решение ИИ сразу.
+  // Сразу после распознавания — решение ИИ для любого типа.
   useEffect(() => {
-    if (input && input.type !== 'expression') solve(input.text);
+    if (input) solve(input.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Сверка: ИИ ошибся — предупреждающая вибрация.
-  useEffect(() => {
-    if (check === 'mismatch') haptic.warning();
-  }, [check]);
 
   function onEdit(next: string) {
     setText(next);
     run.current++;
-    setSteps({ state: 'idle' });
+    setSolving({ state: 'idle' });
   }
 
   function toCalculator() {
-    if (calcValue === null) return;
-    haptic.light();
-    setCalcInput(text.trim());
+    if (!calcInput) return;
+    setCalcInput(calcInput);
     router.back();
   }
 
   async function share() {
-    const lines = [`Распознано: ${text.trim()}`];
-    if (calcValue !== null) lines.push(`Ответ (калькулятор): ${formatNumber(calcValue)}`);
-    if (steps.state === 'done') {
-      lines.push('', 'Решение ИИ:', ...steps.solution.steps.map((s, i) => `${i + 1}. ${s}`));
-      if (steps.solution.final) lines.push(`Ответ ИИ: ${steps.solution.final}`);
-      if (check === 'mismatch') lines.push(AI_WRONG_STEPS);
-      if (!isExpression) lines.push(AI_SOLUTION_NOTICE);
+    const lines = [`Пример: ${text.trim()}`];
+    if (done) {
+      lines.push('', 'Решение (ИИ):', ...done.solution.steps.map((s, i) => `${i + 1}. ${s}`), '', `Ответ: ${bigAnswer}`, checkLabel(done.check));
     }
     lines.push('', 'StructCheck — калькулятор');
     const message = lines.join('\n');
@@ -155,8 +132,6 @@ export default function CalcSolutionScreen() {
     );
   }
 
-  const label = isExpression ? 'Распознано' : input.type === 'equation' ? 'Распознано уравнение' : 'Распознана задача';
-
   return (
     <ThemedView type="background" style={styles.container}>
       <Stack.Screen options={{ title: 'Решение по фото' }} />
@@ -168,7 +143,7 @@ export default function CalcSolutionScreen() {
 
           <View style={styles.group}>
             <ThemedText type="small" themeColor="textSecondary">
-              {label} — можно исправить:
+              Распознано — можно исправить:
             </ThemedText>
             <TextInput
               value={text}
@@ -176,40 +151,17 @@ export default function CalcSolutionScreen() {
               multiline
               maxLength={200}
               style={[styles.field, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-              accessibilityLabel={label}
+              accessibilityLabel="Распознано"
               autoCorrect={false}
               autoCapitalize="none"
             />
           </View>
 
-          {isExpression && (
-            <View style={[styles.answerCard, { backgroundColor: theme.backgroundElement }]} accessibilityLabel={calcValue !== null ? `Ответ калькулятора: ${formatNumber(calcValue)}` : undefined}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Ответ — считает калькулятор
-              </ThemedText>
-              {calc?.ok ? (
-                <Text style={[styles.answer, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} selectable>
-                  = {formatNumber(calc.value)}
-                </Text>
-              ) : (
-                <Text style={[styles.answerError, { color: theme.danger }]}>{calc && !calc.ok ? calc.error : ''} — проверьте знаки и скобки.</Text>
-              )}
-            </View>
+          {solving.state === 'idle' && (
+            <PrimaryButton label="Перерешать" icon="refresh" color={TileColors.purple} disabled={text.trim() === ''} onPress={() => solve(text)} />
           )}
 
-          {!isExpression && <Notice icon="warning" text={AI_SOLUTION_NOTICE} tone="warning" />}
-
-          {steps.state === 'idle' && (
-            <PrimaryButton
-              label={isExpression ? 'Показать решение' : 'Решить заново'}
-              icon="list"
-              color={TileColors.purple}
-              disabled={text.trim() === '' || (isExpression && calcValue === null)}
-              onPress={() => solve(text)}
-            />
-          )}
-
-          {steps.state === 'busy' && (
+          {solving.state === 'busy' && (
             <View style={[styles.solving, { backgroundColor: theme.backgroundElement }]}>
               <TypingDots color={TileColors.purple} />
               <ThemedText type="small" themeColor="textSecondary">
@@ -218,21 +170,20 @@ export default function CalcSolutionScreen() {
             </View>
           )}
 
-          {steps.state === 'error' && (
+          {solving.state === 'error' && (
             <>
-              <Notice icon="alert-circle" text={steps.message} tone="danger" />
+              <Notice icon="alert-circle" text={solving.message} tone="danger" />
               <PrimaryButton label="Попробовать ещё раз" icon="refresh" color={TileColors.purple} onPress={() => solve(text)} />
             </>
           )}
 
-          {steps.state === 'done' && (
+          {done && (
             <>
-              {isExpression && check && <CheckNotice check={check} />}
               <View style={[styles.stepsCard, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.stepsTitle}>
                   Решение ИИ по шагам
                 </ThemedText>
-                {steps.solution.steps.map((s, i) => (
+                {done.solution.steps.map((s, i) => (
                   <Reveal key={i} delay={Math.min(i, 10) * 40} dy={6}>
                     <View style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
                       <View style={[styles.stepNum, { backgroundColor: TileColors.purple }]}>
@@ -244,26 +195,32 @@ export default function CalcSolutionScreen() {
                     </View>
                   </Reveal>
                 ))}
-                {steps.solution.final && (
-                  <View style={[styles.final, { borderTopColor: theme.border }]}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Ответ ИИ
-                    </ThemedText>
-                    <Text
-                      style={[styles.finalText, { color: check === 'mismatch' ? theme.danger : theme.text }, check === 'mismatch' && styles.strike]}
-                      selectable>
-                      {steps.solution.final}
-                    </Text>
-                  </View>
+              </View>
+
+              <View style={[styles.answerCard, { backgroundColor: theme.backgroundElement }]} accessibilityLabel={`Ответ: ${bigAnswer}. ${checkLabel(done.check)}`}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Ответ
+                </ThemedText>
+                <Text
+                  style={[styles.answer, { color: theme.text }, (bigAnswer?.length ?? 0) > 14 && styles.answerLong]}
+                  numberOfLines={3}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
+                  selectable>
+                  {bigAnswer}
+                </Text>
+                {done.check.kind === 'calc-wrong' && done.solution.answer.kind !== 'text' && (
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.strike}>
+                    у ИИ: {answerText(done.solution.answer)}
+                  </ThemedText>
                 )}
+                <CheckBadge check={done.check} />
               </View>
             </>
           )}
 
           <View style={styles.actions}>
-            {isExpression && (
-              <PrimaryButton label="В калькулятор" icon="calculator" onPress={toCalculator} disabled={calcValue === null} flex />
-            )}
+            <PrimaryButton label="В калькулятор" icon="calculator" onPress={toCalculator} disabled={!calcInput} flex />
             <SecondaryButton label="Поделиться" icon="share-outline" onPress={share} disabled={text.trim() === ''} />
           </View>
 
@@ -276,19 +233,39 @@ export default function CalcSolutionScreen() {
   );
 }
 
-function CheckNotice({ check }: { check: AnswerCheck }) {
-  const theme = useTheme();
-  if (check === 'match') {
-    return (
-      <View style={[styles.notice, { backgroundColor: theme.successSoft }]}>
-        <Ionicons name="checkmark-circle" size={18} color={theme.success} />
-        <ThemedText type="smallBold" style={[styles.flex, { color: theme.success }]}>
-          {AI_MATCHES}
-        </ThemedText>
-      </View>
-    );
+function checkLabel(c: Verification): string {
+  switch (c.kind) {
+    case 'calc-ok':
+      return VERIFY_TEXT.calcOk;
+    case 'calc-wrong':
+      return VERIFY_TEXT.calcWrong(c.value);
+    case 'subst-ok':
+      return VERIFY_TEXT.substOk;
+    case 'subst-fail':
+      return `${VERIFY_TEXT.substFail}: не подходит ${c.bad.map(formatNumber).join(', ')}`;
+    default:
+      return VERIFY_TEXT.unchecked;
   }
-  return <Notice icon="warning" text={check === 'mismatch' ? AI_WRONG_STEPS : AI_NO_FINAL} tone={check === 'mismatch' ? 'danger' : 'warning'} />;
+}
+
+/** Значок проверки кодом: зелёный (проверено), красный (ИИ ошибся), оранжевый (не проходит), жёлтый (не проверить). */
+function CheckBadge({ check }: { check: Verification }) {
+  const theme = useTheme();
+  const ok = check.kind === 'calc-ok' || check.kind === 'subst-ok';
+  const tone = ok
+    ? { bg: theme.successSoft, fg: theme.success, icon: 'checkmark-circle' as const }
+    : check.kind === 'calc-wrong'
+      ? { bg: theme.dangerSoft, fg: theme.danger, icon: 'close-circle' as const }
+      : { bg: theme.warningSoft, fg: theme.warningText, icon: 'warning' as const };
+  return (
+    <View style={[styles.badge, { backgroundColor: tone.bg }]} accessibilityRole={ok ? undefined : 'alert'}>
+      {/* У «✓ Проверено…» галочка уже в тексте — отдельный значок только у предупреждений. */}
+      {!ok && <Ionicons name={tone.icon} size={18} color={tone.fg} />}
+      <ThemedText type="smallBold" style={[styles.flex, { color: tone.fg }]}>
+        {checkLabel(check)}
+      </ThemedText>
+    </View>
+  );
 }
 
 function Notice({ icon, text, tone }: { icon: keyof typeof Ionicons.glyphMap; text: string; tone: 'danger' | 'warning' }) {
@@ -296,7 +273,7 @@ function Notice({ icon, text, tone }: { icon: keyof typeof Ionicons.glyphMap; te
   const bg = tone === 'warning' ? theme.warningSoft : theme.dangerSoft;
   const fg = tone === 'warning' ? theme.warningText : theme.danger;
   return (
-    <View style={[styles.notice, { backgroundColor: bg }]} accessibilityRole="alert">
+    <View style={[styles.badge, { backgroundColor: bg }]} accessibilityRole="alert">
       <Ionicons name={icon} size={18} color={fg} />
       <ThemedText type="smallBold" style={[styles.flex, { color: fg }]}>
         {text}
@@ -356,9 +333,6 @@ const styles = StyleSheet.create({
   previewImage: { width: '100%', height: '100%' },
   group: { gap: 6 },
   field: { fontSize: 20, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, minHeight: 52, fontFamily: SYSTEM_FONT },
-  answerCard: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'flex-end' },
-  answer: { fontSize: 52, lineHeight: 62, fontWeight: '300', fontVariant: ['tabular-nums'], fontFamily: SYSTEM_FONT },
-  answerError: { fontSize: 17, fontWeight: '600', paddingVertical: 6, alignSelf: 'stretch' },
   solving: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12 },
   stepsCard: { borderRadius: 14, paddingVertical: 6 },
   stepsTitle: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
@@ -366,10 +340,11 @@ const styles = StyleSheet.create({
   stepNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   stepNumText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   stepText: { flex: 1 },
-  final: { borderTopWidth: StyleSheet.hairlineWidth, marginHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 2 },
-  finalText: { fontSize: 24, fontWeight: '600', fontFamily: SYSTEM_FONT },
+  answerCard: { borderRadius: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 6 },
+  answer: { fontSize: 44, lineHeight: 52, fontWeight: '400', fontVariant: ['tabular-nums'], fontFamily: SYSTEM_FONT },
+  answerLong: { fontSize: 26, lineHeight: 32 },
   strike: { textDecorationLine: 'line-through' },
-  notice: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: 12 },
+  badge: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: 12 },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: 10 },
   primary: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14 },
