@@ -1,10 +1,10 @@
 /**
- * «Расчёты» (стиль iOS, цвет вкладки — оранжевый): крупный заголовок, сверху 2–3 крупные цветные
- * карточки (Стальная балка, Фото в PDF, Перевод единиц), поиск и один список с цветными значками —
- * все калькуляторы видны сразу,
- * по группам («По нормам», «Сопромат», «Единицы», «Площади и объёмы», «Уклоны», «Инструменты»).
- * Функции других специальностей (стальная балка для не-РПЗС) — в свёрнутом блоке «Дополнительно» внизу;
- * поиск находит их сразу. Выбор группы ничего не скрывает, только меняет порядок (решение автора 2026-12-15).
+ * «Расчёты» (стиль iOS, цвет вкладки — оранжевый): крупный заголовок, сверху крупные цветные карточки
+ * (инструмент своей школы и «Калькулятор», «Фото в PDF», «Перевод единиц»), поиск и один список
+ * с цветными значками («Сопромат», «Единицы», «Площади и объёмы», «Уклоны», «Инструменты»).
+ * У каждой школы свой инструмент наверху: строительства — «Стальная балка», инженерии — «Координаты»,
+ * архитектуры и дизайна — «Лестница»; у «Другое» — все три. Инструменты других школ — в свёрнутом
+ * блоке «Дополнительно» с подписью школы; поиск находит их сразу (решение автора 2026-12-16).
  */
 
 import { router } from 'expo-router';
@@ -18,11 +18,12 @@ import { LargeTitleScreen } from '@/components/large-title-screen';
 import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
 import { calcCountLabel, CALCULATORS, searchCalculators, topicTiles } from '@/calculators/registry';
-import { searchTools, specialtyName, splitTools } from '@/calculators/specialty-tools';
-import { NORMS_CALC_STYLE, TOOLS_STYLE, TOPIC_STYLE } from '@/calculators/topic-style';
+import { searchTools, splitTools } from '@/calculators/specialty-tools';
+import { TOOLS_STYLE, TOPIC_STYLE } from '@/calculators/topic-style';
 import type { CalculatorDef } from '@/calculators/types';
 import { HeroColors, TileColors } from '@/constants/theme';
 import { useProfile } from '@/profile/profile-context';
+import { schoolName } from '@/profile/schools';
 
 function openCalc(calc: CalculatorDef) {
   router.push({ pathname: '/calc/[id]', params: { id: calc.id } });
@@ -39,17 +40,19 @@ export default function CalcCatalogScreen() {
   const [extraOpen, setExtraOpen] = useState(false);
   if (profile === null) return null;
 
-  const tiles = topicTiles(profile.groupId);
+  const tiles = topicTiles(profile.schoolId);
   const searching = query.trim() !== '';
-  const found = searching ? searchCalculators(profile.groupId, query) : [];
+  const found = searching ? searchCalculators(profile.schoolId, query) : [];
   // «Фото в PDF» — только в приложении на телефоне: в веб-версии нет файлов на устройстве и Skia-фильтра.
   const withTools = Platform.OS !== 'web';
   const toolMatches = withTools && searching && /фото|pdf|пдф|скан/i.test(query);
   // Калькулятор есть везде, и в вебе.
   const calcMatches = searching && /кальк|посчит|счита|calc/i.test(query);
-  // Функции специальностей: свои — сверху, чужие — в «Дополнительно» (ничего не скрываем).
-  const special = splitTools(profile.groupId);
-  const specialFound = searchTools(profile.groupId, query);
+  // Инструменты школ: свой — сверху, чужие — в «Дополнительно» (ничего не скрываем).
+  const special = splitTools(profile.schoolId);
+  const specialFound = searchTools(profile.schoolId, query);
+  const allMine = profile.schoolId === 'other';
+  const own = special.mine.length === 1 ? special.mine[0] : null;
   const extraCount = special.extra.reduce((n, g) => n + g.tools.length, 0);
   const foundCount = found.length + (toolMatches ? 1 : 0) + (calcMatches ? 1 : 0) + specialFound.length;
 
@@ -59,17 +62,17 @@ export default function CalcCatalogScreen() {
     <LargeTitleScreen tab="calc" title="Расчёты" subtitle={subtitle} keyboardShouldPersistTaps="handled">
       {!searching && (
         <>
-          {/* Крупные карточки: главное — в одно нажатие. Балка — у групп, для которых она «своя» (РПЗС). */}
-          {/* Калькулятор — рядом с балкой (у РПЗС) или крупно первым (у остальных групп). */}
-          {special.mine.length > 0 ? (
+          {/* Крупные карточки: главное — в одно нажатие. Инструмент своей школы — рядом с калькулятором. */}
+          {/* У «Другое» инструментов три — калькулятор крупно, инструменты — списком ниже. */}
+          {own ? (
             <HeroRow>
               <HeroCard
                 size="compact"
-                icon="beam"
-                color={HeroColors.orange}
-                title="Стальная балка"
-                subtitle="Изгиб, срез, прогиб, PDF"
-                onPress={() => router.push(special.mine[0].href)}
+                icon={own.icon}
+                color={HeroColors[own.heroColor]}
+                title={own.short}
+                subtitle={own.heroText}
+                onPress={() => router.push(own.href)}
               />
               <HeroCard
                 size="compact"
@@ -135,10 +138,10 @@ export default function CalcCatalogScreen() {
           {specialFound.map((t) => (
             <ListRow
               key={t.id}
-              icon={NORMS_CALC_STYLE.icon}
-              color={NORMS_CALC_STYLE.color}
+              icon={t.listIcon}
+              color={TileColors[t.color]}
               title={t.title}
-              subtitle={special.mine.includes(t) ? t.text : `${specialtyName(t)} · ${t.text}`}
+              subtitle={special.mine.includes(t) && !allMine ? t.text : `${schoolName(t.school)} · ${t.text}`}
               onPress={() => router.push(t.href)}
             />
           ))}
@@ -160,9 +163,19 @@ export default function CalcCatalogScreen() {
       ) : (
         <>
           {special.mine.length > 0 && (
-            <ListSection header="По нормам РК" description={NORMS_CALC_STYLE.description} tint={NORMS_CALC_STYLE.color}>
+            <ListSection
+              header={allMine ? 'Инструменты школ' : schoolName(profile.schoolId)}
+              description={allMine ? 'Свой инструмент у каждой школы' : special.mine[0].badge}
+              tint={TileColors[special.mine[0].color]}>
               {special.mine.map((t) => (
-                <ListRow key={t.id} icon={NORMS_CALC_STYLE.icon} title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
+                <ListRow
+                  key={t.id}
+                  icon={t.listIcon}
+                  color={TileColors[t.color]}
+                  title={t.title}
+                  subtitle={allMine ? `${schoolName(t.school)} · ${t.text}` : t.text}
+                  onPress={() => router.push(t.href)}
+                />
               ))}
             </ListSection>
           )}
@@ -201,7 +214,7 @@ export default function CalcCatalogScreen() {
               {special.extra.map((g) => (
                 <ListSection key={g.name} header={g.name} tint={TileColors.gray}>
                   {g.tools.map((t) => (
-                    <ListRow key={t.id} icon={NORMS_CALC_STYLE.icon} title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
+                    <ListRow key={t.id} icon={t.listIcon} color={TileColors[t.color]} title={t.title} subtitle={t.text} onPress={() => router.push(t.href)} />
                   ))}
                 </ListSection>
               ))}
@@ -211,11 +224,8 @@ export default function CalcCatalogScreen() {
       )}
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-        {special.mine.length > 0
-          ? 'По нормам РК — «Стальная балка». Остальное — расчёты без норм: сопромат, геометрия, перевод единиц.'
-          : extraCount > 0
-            ? 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц. Расчёты других специальностей (например, стальная балка по нормам РК) — в блоке «Дополнительно».'
-            : 'Здесь расчёты без норм: сопромат, геометрия, перевод единиц.'}{' '}
+        По нормам РК — только «Стальная балка»; «Координаты» и «Лестница» — учебные расчёты по формулам. Остальное — расчёты без норм: сопромат, геометрия, перевод единиц.
+        {extraCount > 0 ? ' Инструменты других школ — в блоке «Дополнительно».' : ''}{' '}
         Все результаты — предварительные, не заменяют проверку инженером.
       </ThemedText>
     </LargeTitleScreen>

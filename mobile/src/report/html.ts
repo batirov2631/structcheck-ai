@@ -236,6 +236,20 @@ ${docFooterHtml()}
 </html>`;
 }
 
+/** Ход расчёта блоками: номер, название, формула, подстановка и итог. */
+export function stepsHtml(steps: CalcStep[]): string {
+  const e = escapeHtml;
+  return steps
+    .map(
+      (s, i) => `<div class="step">
+  <div class="step-head"><span class="step-n">${i + 1}</span>${e(s.title)}</div>
+  <div class="step-line"><span class="step-f">${formulaToHtml(s.formula)}</span></div>
+  <div class="step-line"><span class="step-f">${formulaToHtml(s.substituted)}</span><span class="step-r">= ${e(formatNumber(s.value, s.digits ?? 3))}${s.unit ? ` ${e(s.unit)}` : ''}</span></div>
+</div>`,
+    )
+    .join('');
+}
+
 /** Отчёт калькулятора (сопромат, единицы, площади, уклон): итог плашкой и карточками, исходные данные, шаги-блоки. */
 export function buildReportHtml(r: ReportData): string {
   const { calc } = r;
@@ -257,15 +271,7 @@ export function buildReportHtml(r: ReportData): string {
     })
     .join('');
 
-  const steps = r.steps
-    .map(
-      (s, i) => `<div class="step">
-  <div class="step-head"><span class="step-n">${i + 1}</span>${e(s.title)}</div>
-  <div class="step-line"><span class="step-f">${formulaToHtml(s.formula)}</span></div>
-  <div class="step-line"><span class="step-f">${formulaToHtml(s.substituted)}</span><span class="step-r">= ${e(formatNumber(s.value, s.digits ?? 3))}${s.unit ? ` ${e(s.unit)}` : ''}</span></div>
-</div>`,
-    )
-    .join('');
+  const steps = stepsHtml(r.steps);
 
   const body = `${reportHeaderHtml({ title: calc.title, subtitle: 'Расчёт без норм', date: r.date, author: r.author })}
 

@@ -176,6 +176,8 @@ function RootNavigator() {
         <Stack.Screen name="calculator" options={{ title: 'Калькулятор', ...withBackButton }} />
         <Stack.Screen name="calc-solution" options={{ title: 'Решение по фото', ...withBackButton }} />
         <Stack.Screen name="steel-beam" options={{ title: 'Стальная балка', ...withBackButton }} />
+        <Stack.Screen name="coordinates" options={{ title: 'Координаты', ...withBackButton }} />
+        <Stack.Screen name="stairs" options={{ title: 'Лестница', ...withBackButton }} />
         {/* Профиль открывается аватаркой в углу любой вкладки. */}
         <Stack.Screen name="profile" options={{ title: 'Профиль', headerShown: false }} />
         <Stack.Screen name="access-code" options={{ title: 'Код доступа', ...withBackButton }} />
@@ -190,9 +192,8 @@ function RootNavigator() {
       <Stack.Screen name="greeting" options={{ headerShown: false, gestureEnabled: false }} />
       {/* Шапку «Кто вы?» показываем при смене роли и при первом входе после аватара (см. welcome.tsx). */}
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
-      {/* Школа → Группа → Курс. У «Школы» в режиме regroup стрелки нет (см. school.tsx). */}
+      {/* Школа → Курс. У «Школы» в режиме reschool стрелки нет (см. school.tsx). */}
       <Stack.Screen name="school" options={{ title: 'Школа', ...withBackButton }} />
-      <Stack.Screen name="group" options={{ title: 'Группа', ...withBackButton }} />
       <Stack.Screen name="course" options={{ title: 'Курс', ...withBackButton }} />
     </Stack>,
   );

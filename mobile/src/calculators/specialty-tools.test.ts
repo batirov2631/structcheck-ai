@@ -1,45 +1,48 @@
-// «Расчёты» без скрытия: функции своей специальности сверху, чужие — в «Дополнительно».
+// «Расчёты»: у каждой школы свой инструмент наверху, чужие — в «Дополнительно» с подписью школы.
 import { describe, expect, it } from 'vitest';
-import { searchTools, SPECIALTY_TOOLS, splitTools, type SpecialtyTool } from './specialty-tools';
+import { searchTools, splitTools } from './specialty-tools';
 
-const tool = (id: string, groups: string[]): SpecialtyTool => ({
-  id,
-  title: id,
-  text: '',
-  badge: '',
-  href: '/steel-beam',
-  groups,
-  keywords: new RegExp(id),
-});
+const ids = (list: { id: string }[]) => list.map((t) => t.id);
 
-describe('splitTools', () => {
-  it('РПЗС: стальная балка сверху, блок «Дополнительно» пуст', () => {
-    const { mine, extra } = splitTools('rpzs');
-    expect(mine.map((t) => t.id)).toEqual(['steel-beam']);
+describe('splitTools: инструменты по школам', () => {
+  it('Школа строительства: балка наверху; координаты и лестница — в «Дополнительно» с подписью школы', () => {
+    const { mine, extra } = splitTools('construction');
+    expect(ids(mine)).toEqual(['steel-beam']);
+    expect(extra.map((g) => [g.name, ids(g.tools)])).toEqual([
+      ['Школа инженерии', ['coordinates']],
+      ['Школа архитектуры и дизайна', ['stairs']],
+    ]);
+  });
+
+  it('Школа инженерии: координаты наверху', () => {
+    const { mine, extra } = splitTools('engineering');
+    expect(ids(mine)).toEqual(['coordinates']);
+    expect(extra.map((g) => g.name)).toEqual(['Школа строительства', 'Школа архитектуры и дизайна']);
+  });
+
+  it('Школа архитектуры и дизайна: лестница наверху', () => {
+    const { mine, extra } = splitTools('arch-design');
+    expect(ids(mine)).toEqual(['stairs']);
+    expect(extra.map((g) => g.name)).toEqual(['Школа строительства', 'Школа инженерии']);
+  });
+
+  it('«Другое»: все инструменты одним списком, «Дополнительно» пуст', () => {
+    const { mine, extra } = splitTools('other');
+    expect(ids(mine)).toEqual(['steel-beam', 'coordinates', 'stairs']);
     expect(extra).toEqual([]);
   });
 
-  it.each(['tgv', 'tpgs', 'ad', 'kad', 'other'])('%s: балка не скрыта, а лежит в «Дополнительно → РПЗС»', (groupId) => {
-    const { mine, extra } = splitTools(groupId);
-    expect(mine).toEqual([]);
-    expect(extra).toEqual([{ name: 'РПЗС', tools: [SPECIALTY_TOOLS[0]] }]);
-  });
-
-  it('ни одна функция не пропадает и не повторяется', () => {
-    const tools = [tool('a', ['rpzs']), tool('b', ['tgv']), tool('c', ['tgv']), tool('d', ['rpzs', 'tgv'])];
-    for (const g of ['rpzs', 'tgv', 'other']) {
-      const { mine, extra } = splitTools(g, tools);
-      const all = [...mine, ...extra.flatMap((x) => x.tools)].map((t) => t.id).sort();
-      expect(all).toEqual(['a', 'b', 'c', 'd']);
-    }
-    expect(splitTools('other', tools).extra.map((x) => x.name)).toEqual(['РПЗС', 'ТГВ', 'РПЗС, ТГВ']);
+  it.each(['construction', 'engineering', 'arch-design', 'other'])('%s: ни один инструмент не пропадает и не повторяется', (s) => {
+    const { mine, extra } = splitTools(s);
+    expect([...ids(mine), ...extra.flatMap((g) => ids(g.tools))].sort()).toEqual(['coordinates', 'stairs', 'steel-beam']);
   });
 });
 
 describe('searchTools', () => {
-  it('балку находят все группы', () => {
-    expect(searchTools('rpzs', 'балка').map((t) => t.id)).toEqual(['steel-beam']);
-    expect(searchTools('tgv', 'двутавр').map((t) => t.id)).toEqual(['steel-beam']);
+  it('поиск находит инструменты любой школы, свои — первыми', () => {
+    expect(ids(searchTools('engineering', 'балка'))).toEqual(['steel-beam']);
+    expect(ids(searchTools('construction', 'площадь участка'))).toEqual(['coordinates']);
+    expect(ids(searchTools('engineering', 'ступени'))).toEqual(['stairs']);
     expect(searchTools('other', 'давление')).toEqual([]);
     expect(searchTools('other', '  ')).toEqual([]);
   });
