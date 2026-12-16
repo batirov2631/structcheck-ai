@@ -6,7 +6,7 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -48,8 +48,8 @@ import { goBackOr } from '@/navigation/safe-nav';
 import { appAlert } from '@/components/app-alert';
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
-/** Сколько закрывается окно «Настройки PDF» (pageSheet) — раньше «Поделиться» не откроется. */
-const SHEET_CLOSE_MS = 700;
+/** Запасной срок: если iOS не сообщила, что окно «Настройки PDF» закрылось, — собираем всё равно. */
+const SHEET_CLOSE_FALLBACK_MS = 1200;
 const ROW_GAP = Spacing.two;
 
 /** В веб-версии «Фото в PDF» скрыт: страницы хранятся файлами на телефоне, фильтр «Документ» — Skia. */
@@ -255,9 +255,27 @@ function ScanScreenNative() {
     setLastSize(null);
   }
 
-  async function buildAndShare() {
+  /**
+   * «Собрать и поделиться»: сначала закрываем окно настроек и ждём, пока iOS его уберёт (onDismiss).
+   * Иначе iPhone молча не показывает «Поделиться» поверх уезжающего окна — «ничего не происходит».
+   */
+  const buildRequested = useRef(false);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function requestBuild() {
+    buildRequested.current = true;
     setSettingsOpen(false);
-    const closedAt = Date.now();
+    setBusy('Собираю PDF…');
+    fallbackTimer.current = setTimeout(startBuild, SHEET_CLOSE_FALLBACK_MS);
+  }
+  function startBuild() {
+    if (!buildRequested.current) return;
+    buildRequested.current = false;
+    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    fallbackTimer.current = null;
+    buildAndShare();
+  }
+
+  async function buildAndShare() {
     setBusy('Собираю PDF…');
     let pdf: { uri: string; bytes: number };
     try {
@@ -275,9 +293,6 @@ function ScanScreenNative() {
     }
     setLastSize(formatBytes(pdf.bytes));
     setBusy(null);
-    // iPhone не откроет «Поделиться», пока закрывается окно «Настройки PDF»: ждём конца анимации.
-    const wait = SHEET_CLOSE_MS - (Date.now() - closedAt);
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     const shared = await sharePdfFile(pdf.uri);
     if (!shared.ok) alertPdfProblem('Не получилось поделиться', shared);
   }
@@ -392,13 +407,15 @@ function ScanScreenNative() {
         onDone={finishCrop}
       />
 
-      {settingsOpen && (
+      {hasPages && (
         <PdfSettingsSheet
+          visible={settingsOpen}
+          onDismiss={startBuild}
           pages={pages}
           settings={pdfSettings}
           onChange={setPdfSettings}
           onCancel={() => setSettingsOpen(false)}
-          onBuild={buildAndShare}
+          onBuild={requestBuild}
         />
       )}
 

@@ -30,6 +30,9 @@ const MARGINS = options(SETTING_LABELS.margin, ['none', 'narrow', 'normal']);
 const QUALITIES = options(SETTING_LABELS.quality, ['high', 'medium', 'small']);
 
 interface PdfSettingsSheetProps {
+  visible: boolean;
+  /** iOS: окно полностью закрылось — теперь можно открывать «Поделиться». */
+  onDismiss?: () => void;
   pages: readonly ScanPage[];
   settings: PdfSettings;
   onChange: (next: PdfSettings) => void;
@@ -37,12 +40,13 @@ interface PdfSettingsSheetProps {
   onBuild: () => void;
 }
 
-export function PdfSettingsSheet({ pages, settings, onChange, onCancel, onBuild }: PdfSettingsSheetProps) {
+export function PdfSettingsSheet({ visible, onDismiss, pages, settings, onChange, onCancel, onBuild }: PdfSettingsSheetProps) {
   const theme = useTheme();
   const [estimate, setEstimate] = useState<number | null>(null);
 
   // Размер пересчитываем после каждого изменения (с небольшой паузой, чтобы не считать на каждое касание).
   useEffect(() => {
+    if (!visible) return; // окно закрыто — не тратим силы на оценку
     let alive = true;
     setEstimate(null);
     const timer = setTimeout(() => {
@@ -54,7 +58,7 @@ export function PdfSettingsSheet({ pages, settings, onChange, onCancel, onBuild 
       alive = false;
       clearTimeout(timer);
     };
-  }, [pages, settings]);
+  }, [pages, settings, visible]);
 
   function set<K extends keyof PdfSettings>(key: K, value: PdfSettings[K]) {
     onChange({ ...settings, [key]: value });
@@ -65,7 +69,7 @@ export function PdfSettingsSheet({ pages, settings, onChange, onCancel, onBuild 
   const tooBig = estimate !== null && estimate > PDF_LIMIT_BYTES;
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel} onDismiss={onDismiss}>
       <ThemedView style={styles.root}>
         <SafeAreaView style={styles.root} edges={['bottom']}>
           <View style={styles.toolbar}>
