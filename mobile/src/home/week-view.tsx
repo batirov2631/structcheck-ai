@@ -211,7 +211,6 @@ export function WeekView() {
       </View>
 
       <ListSection
-        description="Лекции — синим, практика — оранжевым, лабы — зелёным"
         footer={lessons.length === 0 ? 'Расписание пустое. Добавьте пару или импортируйте его с фото.' : undefined}>
         <ListRow
           key="add"

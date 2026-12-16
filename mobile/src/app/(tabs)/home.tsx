@@ -1,9 +1,9 @@
 /**
  * Вкладка «Главная» (цвет вкладки — синий).
- * Сверху — крупные цветные карточки «Проверить балку» и «Спросить ИИ по нормам», ниже — «С чего начать»
+ * Сверху — крупная цветная карточка «Спросить ИИ по нормам», ниже — «С чего начать»
  * для новых пользователей (скрывается кнопкой «Скрыть»).
  *  Студент: переключатель «Сегодня | Неделя» — пары, дела и дедлайны на сегодня или расписание по неделям.
- *  Специалист: быстрый доступ к расчёту балки, ИИ, нормам и «Фото в PDF».
+ *  Специалист: быстрый доступ к ИИ, нормам и «Фото в PDF» (балка — в «Расчётах»).
  * Профиль — аватарка в углу крупного заголовка.
  */
 
@@ -19,7 +19,7 @@ import { HeroColors, TileColors } from '@/constants/theme';
 import { TodayView } from '@/home/today-view';
 import { WeekView } from '@/home/week-view';
 import { useNow } from '@/hooks/use-now';
-import { courseLabel, groupName } from '@/profile/profile';
+import { schoolAndCourse } from '@/profile/profile';
 import { useProfile } from '@/profile/profile-context';
 import { dateToIso, WEEKDAY_FULL, weekdayIndex } from '@/schedule/dates';
 import { formatDayMonthLong } from '@/today/today';
@@ -43,20 +43,10 @@ export default function HomeScreen() {
 
   if (profile === null) return null;
   const today = dateToIso(now);
-  const group = [groupName(profile), profile.role === 'student' ? courseLabel(profile.course) : null]
-    .filter(Boolean)
-    .join(' · ');
-  const subtitle = `${WEEKDAY_FULL[weekdayIndex(today)]}, ${formatDayMonthLong(today)} · ${group}`;
+  const subtitle = `${WEEKDAY_FULL[weekdayIndex(today)]}, ${formatDayMonthLong(today)} · ${schoolAndCourse(profile)}`;
 
   const heroes = (
     <>
-      <HeroCard
-        icon="beam"
-        color={HeroColors.blue}
-        title="Проверить балку"
-        subtitle="Изгиб, срез и прогиб стальной балки по СП РК EN 1993-1-1"
-        onPress={() => router.push('/steel-beam')}
-      />
       <HeroCard
         icon="sparkles"
         color={HeroColors.purple}

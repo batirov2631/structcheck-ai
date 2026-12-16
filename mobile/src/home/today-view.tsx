@@ -52,7 +52,6 @@ export function TodayView({ onOpenWeek }: { onOpenWeek: () => void }) {
     <>
       <ListSection
         header={`Пары · ${week.headline}`}
-        description="Лекции — синим, практика — оранжевым, лабы — зелёным"
         footer={allPast ? 'Пары на сегодня закончились.' : undefined}>
         {dayLessons.length === 0 ? (
           <ListRow
