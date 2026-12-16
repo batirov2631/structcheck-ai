@@ -9,6 +9,7 @@ import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { ReportFonts } from './font-face';
+import { PDF_TIMEOUTS, withTimeout } from './pdf-pipeline';
 
 export type { ReportFonts };
 
@@ -23,10 +24,14 @@ async function readAsset(module: number): Promise<Uint8Array> {
 }
 
 export function loadReportFonts(): Promise<ReportFonts> {
-  cache ??= Promise.all([
-    readAsset(require('@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf')),
-    readAsset(require('@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf')),
-  ])
+  // Ограничение по времени: зависшая загрузка (ноутбук с Metro недоступен) не должна застрять в кэше навсегда.
+  cache ??= withTimeout(
+    Promise.all([
+      readAsset(require('@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf')),
+      readAsset(require('@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf')),
+    ]),
+    PDF_TIMEOUTS.fonts,
+  )
     .then(([regular, bold]) => ({ regular, bold }))
     .catch((e) => {
       cache = null;

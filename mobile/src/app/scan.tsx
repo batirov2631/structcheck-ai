@@ -23,7 +23,9 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { haptic } from '@/hooks/haptics';
 import { useTheme } from '@/hooks/use-theme';
-import { sharePdfFile } from '@/report/share';
+import { alertPdfProblem } from '@/report/pdf-alert';
+import { errorText } from '@/report/pdf-pipeline';
+import { logPdfProblem, sharePdfFile } from '@/report/share';
 import {
   addPages,
   defaultScanName,
@@ -46,6 +48,8 @@ import { goBackOr } from '@/navigation/safe-nav';
 import { appAlert } from '@/components/app-alert';
 /** Высота строки страницы — по ней считаем, куда перетащили. */
 const ROW_HEIGHT = 112;
+/** Сколько закрывается окно «Настройки PDF» (pageSheet) — раньше «Поделиться» не откроется. */
+const SHEET_CLOSE_MS = 700;
 const ROW_GAP = Spacing.two;
 
 /** В веб-версии «Фото в PDF» скрыт: страницы хранятся файлами на телефоне, фильтр «Документ» — Skia. */
@@ -253,20 +257,29 @@ function ScanScreenNative() {
 
   async function buildAndShare() {
     setSettingsOpen(false);
+    const closedAt = Date.now();
     setBusy('Собираю PDF…');
+    let pdf: { uri: string; bytes: number };
     try {
-      const pdf = await buildScanPdf(pages, pdfSettings, scanFileName(name, new Date()), (done, total) =>
+      pdf = await buildScanPdf(pages, pdfSettings, scanFileName(name, new Date()), (done, total) =>
         setBusy(done < total ? `Собираю PDF… ${done + 1} из ${total}` : 'Сохраняю PDF…'),
       );
-      setLastSize(formatBytes(pdf.bytes));
+    } catch (e) {
+      logPdfProblem('scan-build', e);
       setBusy(null);
-      const shared = await sharePdfFile(pdf.uri);
-      if (!shared.ok) appAlert('Не получилось поделиться', shared.message);
-    } catch {
-      appAlert('PDF не создан', 'Попробуйте ещё раз, выберите качество поменьше или уберите часть страниц.');
-    } finally {
-      setBusy(null);
+      alertPdfProblem('PDF не создан', {
+        message: 'Попробуйте ещё раз, выберите качество поменьше или уберите часть страниц.',
+        detail: `scan-build: ${errorText(e)}`,
+      });
+      return;
     }
+    setLastSize(formatBytes(pdf.bytes));
+    setBusy(null);
+    // iPhone не откроет «Поделиться», пока закрывается окно «Настройки PDF»: ждём конца анимации.
+    const wait = SHEET_CLOSE_MS - (Date.now() - closedAt);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const shared = await sharePdfFile(pdf.uri);
+    if (!shared.ok) alertPdfProblem('Не получилось поделиться', shared);
   }
 
   const textPage = textPageId ? pages.find((p) => p.id === textPageId) : undefined;

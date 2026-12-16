@@ -27,6 +27,7 @@ import { sharePdf } from '@/report/share';
 import { useSettings } from '@/settings/settings-context';
 
 import { appAlert } from '@/components/app-alert';
+import { alertPdfProblem } from '@/report/pdf-alert';
 /**
  * Общий экран калькулятора: поля по описанию; результат — только по кнопке «Рассчитать».
  * Если поменять поле, старый результат скрывается. «Заполнить по фото» подставляет
@@ -108,7 +109,7 @@ function Calculator({ calc }: { calc: CalculatorDef }) {
     setPdfBusy(true);
     const shared = await sharePdf(html, reportFileName(calc, now));
     setPdfBusy(false);
-    if (!shared.ok) appAlert('PDF', shared.message);
+    if (!shared.ok) alertPdfProblem('PDF', shared);
   }
 
   async function fillFromPhoto(source: 'camera' | 'library') {

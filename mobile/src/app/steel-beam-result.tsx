@@ -37,7 +37,7 @@ import { buildExplainPayload, calcChipLabel, calcContextText, requestExplain, ty
 import { buildSteelReportHtml, steelReportFileName } from '@/steel/report';
 import { checkRows, verdictText, type CheckRow } from '@/steel/summary';
 
-import { appAlert } from '@/components/app-alert';
+import { alertPdfProblem } from '@/report/pdf-alert';
 type Computed =
   | { ok: true; form: SteelForm; input: SteelBeamInput; result: SteelBeamResult; fromPhoto: string[] }
   | { ok: false; message: string };
@@ -134,7 +134,7 @@ export default function SteelBeamResultScreen() {
     setPdfBusy(true);
     const shared = await sharePdf(html, steelReportFileName(form.designation, now));
     setPdfBusy(false);
-    if (!shared.ok) appAlert('PDF', shared.message);
+    if (!shared.ok) alertPdfProblem('PDF', shared);
   }
 
   const verdictIcon =
