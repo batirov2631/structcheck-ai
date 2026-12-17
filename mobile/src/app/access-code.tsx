@@ -8,7 +8,7 @@
 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { PressableScale } from '@/components/motion';
 import { ThemedText } from '@/components/themed-text';
@@ -146,7 +146,8 @@ export default function AccessCodeScreen() {
         )}
 
         <ThemedText type="small" themeColor="textSecondary">
-          Не больше 30 запросов к ИИ в час с одного устройства. Код хранится только в этом браузере.
+          Не больше 30 запросов к ИИ в час с одного устройства. Код хранится только{' '}
+          {Platform.OS === 'web' ? 'в этом браузере' : 'на этом устройстве'}.
         </ThemedText>
       </ScrollView>
     </ThemedView>

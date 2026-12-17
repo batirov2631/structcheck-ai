@@ -48,14 +48,22 @@ export function serverUrlFromHostUri(hostUri: string | null | undefined, port = 
 }
 
 /**
- * Адрес сервера в интернете для веб-версии (EXPO_PUBLIC_API_URL при сборке, например
- * https://structcheck-ai-server.onrender.com). Только https и только в браузере: в Expo Go — автоадрес ноутбука.
+ * Адрес сервера в интернете (EXPO_PUBLIC_API_URL при сборке, например
+ * https://structcheck-ai-server.onrender.com) — для веб-версии и для установленного приложения (APK).
+ * Только https. В Expo Go (installedApp = false) — null: там автоадрес ноутбука.
  */
-export function webServerUrl(platform: string, envValue: string | undefined, isDev = false): string | null {
-  if (platform !== 'web' || !envValue) return null;
+export function webServerUrl(
+  platform: string,
+  envValue: string | undefined,
+  isDev = false,
+  installedApp = false,
+): string | null {
+  if (!envValue) return null;
+  if (platform !== 'web' && !installedApp) return null;
   const n = normalizeServerUrl(envValue);
   if (!n.ok) return null;
   if (n.url.startsWith('https://')) return n.url;
+  if (platform !== 'web') return null;
   // Только при локальной разработке (npx expo start --web): сервер на этом же компьютере по http.
   // В сборке для structcheck.expo.app (__DEV__ = false) — только https.
   return isDev && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(n.url) ? n.url : null;

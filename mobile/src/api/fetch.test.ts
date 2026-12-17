@@ -134,6 +134,33 @@ describe('адрес сервера', () => {
     expect(resolveServerAddress('auto', '', '172.20.10.2:8081', null)).toEqual({ ok: true, url: 'http://172.20.10.2:8787', source: 'auto' });
   });
 
+  it('установленное приложение (APK): адрес сервера из сборки, только https; в Expo Go — по-прежнему автоадрес', () => {
+    const render = 'https://structcheck-ai-server.onrender.com';
+    // APK на Android: адрес из eas.json → Render.
+    expect(webServerUrl('android', render, false, true)).toBe(render);
+    expect(webServerUrl('android', render + '/', false, true)).toBe(render);
+    // Expo Go (installedApp = false) — null, остаётся автоадрес ноутбука.
+    expect(webServerUrl('android', render, false, false)).toBeNull();
+    expect(webServerUrl('ios', render, true)).toBeNull();
+    // В APK без https нельзя (даже localhost и даже при разработке); без адреса в сборке — null.
+    expect(webServerUrl('android', 'http://172.20.10.2:8787', false, true)).toBeNull();
+    expect(webServerUrl('android', 'http://localhost:8787', true, true)).toBeNull();
+    expect(webServerUrl('android', undefined, false, true)).toBeNull();
+    expect(webServerUrl('android', 'не адрес', false, true)).toBeNull();
+    // Итог для «Авто» в APK: адрес Render, хотя hostUri нет (приложение не из Expo).
+    expect(resolveServerAddress('auto', '', undefined, webServerUrl('android', render, false, true))).toEqual({
+      ok: true,
+      url: render,
+      source: 'web',
+    });
+    // «Вручную» в APK по-прежнему главнее «Авто».
+    expect(resolveServerAddress('manual', 'http://172.20.10.2:8787', undefined, render)).toEqual({
+      ok: true,
+      url: 'http://172.20.10.2:8787',
+      source: 'manual',
+    });
+  });
+
   it('https без порта — без «:8787»; http без порта — 8787, как раньше', () => {
     expect(normalizeServerUrl('https://srv.onrender.com')).toEqual({ ok: true, url: 'https://srv.onrender.com' });
     expect(normalizeServerUrl('192.168.1.34')).toEqual({ ok: true, url: 'http://192.168.1.34:8787' });
